@@ -68,6 +68,11 @@ export const eventsApi = {
     body.append('file', file)
     return apiRequest<ApiAttachment>(`/events/${encodeURIComponent(eventId)}/attachments/`, { method: 'POST', body })
   },
+  uploadAttachments(eventId: string, files: File[]) {
+    const body = new FormData()
+    files.forEach((file) => body.append('files', file))
+    return apiRequest<ApiAttachment[]>(`/events/${encodeURIComponent(eventId)}/attachments/`, { method: 'POST', body })
+  },
   deleteAttachment(eventId: string, attachmentId: string) {
     return apiRequest<void>(
       `/events/${encodeURIComponent(eventId)}/attachments/${encodeURIComponent(attachmentId)}/`,

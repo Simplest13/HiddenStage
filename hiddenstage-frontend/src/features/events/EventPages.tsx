@@ -194,15 +194,19 @@ export default function EventPages() {
   function pickFiles(picked: FileList | null) {
     if (!picked) return
     const next: PickedFile[] = []
+    let remaining = Math.max(0, 5 - existingAttachments.length + removedAttachments.length - files.length)
+    let rejectedForLimit = false
     for (const file of Array.from(picked)) {
       const ext = file.name.split('.').pop()?.toLowerCase() || ''
       const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'docx']
       if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) { setFileError(`${file.name} is not a valid JPG, PNG, WebP, PDF or DOCX file.`); continue }
       if (file.size > maxFileSize) { setFileError(`${file.name} is larger than 5 MB.`); continue }
+      if (remaining <= 0) { rejectedForLimit = true; continue }
       next.push({ id: cryptoKey(), file })
+      remaining -= 1
     }
     setFiles((current) => [...current, ...next])
-    if (next.length) setFileError('')
+    setFileError(rejectedForLimit ? 'An event can have up to 5 files. Remove a file to add another.' : next.length ? '' : fileError)
   }
 
   function validateThrough(lastStep: Step) {
@@ -309,7 +313,7 @@ export default function EventPages() {
       else { const created = await eventsApi.create(payload()); savedId = created.id; setDraftId(savedId) }
       const savedEventId = savedId
       await Promise.all(removedAttachments.map((attachmentId) => eventsApi.deleteAttachment(savedEventId, attachmentId)))
-      for (const picked of files) await eventsApi.uploadAttachment(savedEventId, picked.file)
+      if (files.length) await eventsApi.uploadAttachments(savedEventId, files.map((picked) => picked.file))
       if (mode === 'publish' && status === 'DRAFT') {
         await eventsApi.submit(savedEventId)
         if (targetProviderId) {

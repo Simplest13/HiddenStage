@@ -138,6 +138,21 @@ export type AdminAuditEntry = {
   created_at: string
 }
 
+/** First-class support triage surface: combined open items an admin can triage. */
+export type AdminTriageCase = {
+  type: 'event_request' | 'provider_verification'
+  id: string
+  title: string
+  status: string
+  created_at: string
+  customer_email: string
+  customer_name: string
+  location: string
+  meta: Record<string, unknown>
+}
+
+export type AdminTriageCaseWithNote = AdminTriageCase & { triage_note: string }
+
 export const adminApi = {
   overview() {
     return apiRequest<AdminOverviewData>('/admin/overview/')
@@ -241,5 +256,22 @@ export const adminApi = {
     if (params?.limit) query.set('limit', String(params.limit))
     const qs = query.toString()
     return apiRequest<AdminAuditEntry[]>(`/admin/audit/${qs ? `?${qs}` : ''}`)
+  },
+
+  /** Combined support triage queue: open event requests + providers awaiting review. */
+  listTriage() {
+    return apiRequest<AdminTriageCase[]>('/admin/triage/')
+  },
+
+  /** Record an administrative triage note on a support case. */
+  addTriageNote(
+    caseType: 'event_request' | 'provider_verification',
+    caseId: string,
+    payload: { triage_note: string; note?: string }
+  ) {
+    return apiRequest<AdminTriageCaseWithNote>(
+      `/admin/triage/${caseType}/${caseId}/note/`,
+      { method: 'POST', ...jsonBody(payload) }
+    )
   },
 }

@@ -79,13 +79,15 @@ already recorded in the deployment checklist.
 
 ## 4. Console and network observations
 
-- Two `403` responses to `GET /api/v1/auth/me/` on first load. Expected: the app
-  probes the session before the visitor signs in.
+- Two `401` responses to `GET /api/v1/auth/me/` were observed on first load at audit
+  time. Expected: the app probes the session before the visitor signs in. Since
+  BUG-26/HS-012 the endpoint answers `204 No Content` for anonymous visitors, so a
+  signed-out page load no longer records a failed request.
 - React logged DOM-nesting warnings on the registration screen
   (`In HTML, <…> cannot be a descendant of <…>`). Invalid HTML nesting, no
   behavioural effect; left unfixed as cosmetic and recorded here rather than
   silently ignored.
-- No failed XHR other than the pre-auth `403`s above. No 5xx observed in any
+- No failed XHR other than the pre-auth `401`s above. No 5xx observed in any
   journey. No unhandled promise rejections.
 
 ## 5. Not covered by browser QA

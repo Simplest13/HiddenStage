@@ -30,6 +30,16 @@ const LegacyEventRedirect = lazy(() => import('../../features/events/LegacyEvent
 const ThemePreviewPage = lazy(() => import('../../features/public/ThemePreviewPage'))
 const relativePath = (parentPath: string, fullPath: string) => fullPath.slice(parentPath.length).replace(/^\/+/, '')
 
+/** Build a legacy admin child path relative to /app/admin from the new-admin path.
+ *  The new-admin paths (/admin/triage, /admin/businesses, ...) do not start with the
+ *  legacy home (/app/admin), so a naive relativePath() would slice characters off the
+ *  front of "/admin/..." and produce garbage (e.g. "age"). Instead we reconstruct the
+ *  legacy full path as legacyHome + <segment> and then relativize it.
+ */
+function legacyChildPath(fullPath: string) {
+  return relativePath(routes.admin.legacyHome, routes.admin.legacyHome + fullPath.slice(routes.admin.home.length))
+}
+
 function lazyPage(Component: LazyExoticComponent<ComponentType>) {
   return (
     <Suspense fallback={<Spinner label="Loading page" />}>
@@ -45,6 +55,7 @@ const publicChildren: RouteObject[] = [
   { path: routes.serviceCategory, element: lazyPage(PublicPages), handle: { page: 'serviceCategory' } },
   { path: routes.providers, element: lazyPage(PublicPages), handle: { page: 'providers' } },
   { path: routes.providerDetail, element: lazyPage(PublicPages), handle: { page: 'providerDetail' } },
+  { path: routes.providerServiceDetail, element: lazyPage(PublicPages), handle: { page: 'providerServiceDetail' } },
   { path: routes.howItWorks, element: lazyPage(PublicPages), handle: { page: 'howItWorks' } },
   { path: routes.forProfessionals, element: lazyPage(PublicPages), handle: { page: 'forProfessionals' } },
   { path: routes.about, element: lazyPage(PublicPages), handle: { page: 'about' } },
@@ -112,11 +123,12 @@ const protectedChildren: RouteObject[] = [
   // Business workspace has no backend in this release; the URL stays reserved.
   { path: relativePath(routes.appBase, routes.business.home), element: <Navigate to={routes.forbidden} replace /> },
   { path: `${relativePath(routes.appBase, routes.business.home)}/*`, element: <Navigate to={routes.forbidden} replace /> },
-  { element: <RequireAdmin />, children: [{ path: relativePath(routes.appBase, routes.admin.legacyHome), element: <WorkspaceLayout audience="admin" />, children: [
+  { path: relativePath(routes.appBase, routes.admin.legacyHome), element: <RequireAdmin />, children: [{ element: <WorkspaceLayout audience="admin" />, children: [
     { index: true, element: lazyPage(AdminPages), handle: { page: 'adminOverview' } },
-    { path: relativePath(routes.admin.legacyHome, routes.admin.businesses), element: lazyPage(AdminPages), handle: { page: 'adminBusinesses' } },
-    { path: relativePath(routes.admin.legacyHome, routes.admin.reviews), element: lazyPage(AdminPages), handle: { page: 'adminReviews' } },
-    { path: relativePath(routes.admin.legacyHome, routes.admin.audit), element: lazyPage(AdminPages), handle: { page: 'adminAudit' } },
+    { path: legacyChildPath(routes.admin.businesses), element: lazyPage(AdminPages), handle: { page: 'adminBusinesses' } },
+    { path: legacyChildPath(routes.admin.reviews), element: lazyPage(AdminPages), handle: { page: 'adminReviews' } },
+    { path: legacyChildPath(routes.admin.triage), element: lazyPage(AdminPages), handle: { page: 'adminTriage' } },
+    { path: legacyChildPath(routes.admin.audit), element: lazyPage(AdminPages), handle: { page: 'adminAudit' } },
   ] }] },
 ]
 
@@ -134,6 +146,7 @@ export const routeConfig: RouteObject[] = [
           { index: true, element: lazyPage(AdminPages), handle: { page: 'adminOverview' } },
           { path: relativePath(routes.admin.home, routes.admin.businesses), element: lazyPage(AdminPages), handle: { page: 'adminBusinesses' } },
           { path: relativePath(routes.admin.home, routes.admin.reviews), element: lazyPage(AdminPages), handle: { page: 'adminReviews' } },
+          { path: relativePath(routes.admin.home, routes.admin.triage), element: lazyPage(AdminPages), handle: { page: 'adminTriage' } },
           { path: relativePath(routes.admin.home, routes.admin.audit), element: lazyPage(AdminPages), handle: { page: 'adminAudit' } },
         ],
       },

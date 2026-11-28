@@ -46,13 +46,15 @@ class CloudinaryStorageAndLimitsTests(TestCase):
                 raise ImproperlyConfigured("Cloudinary credentials required.")
 
     def test_portfolio_image_upload_limits(self):
-        # Valid image
-        f = SimpleUploadedFile("portfolio.png", b"fake-png-content", content_type="image/png")
+        # Valid image (real PNG signature, not just a .png name)
+        f = SimpleUploadedFile("portfolio.png", b"\x89PNG\r\n\x1a\n" + b"fake-png-content", content_type="image/png")
         kind = validate_portfolio_upload(f)
         self.assertEqual(kind, "IMAGE")
+        # Validation must not consume the stream the caller is about to store.
+        self.assertEqual(f.tell(), 0)
 
         # Oversized image (>10MB)
-        huge = SimpleUploadedFile("huge.jpg", b"x" * (MAX_PORTFOLIO_IMAGE_BYTES + 1), content_type="image/jpeg")
+        huge = SimpleUploadedFile("huge.jpg", b"\xff\xd8\xff" + b"x" * (MAX_PORTFOLIO_IMAGE_BYTES + 1), content_type="image/jpeg")
         with self.assertRaises(DRFValidationError) as ctx:
             validate_portfolio_upload(huge)
         self.assertIn("must not exceed 10MB", str(ctx.exception))
@@ -125,3 +127,40 @@ class CloudinaryStorageAndLimitsTests(TestCase):
         empty = SimpleUploadedFile("empty.png", b"", content_type="image/png")
         with self.assertRaises(DRFValidationError):
             validate_chat_attachment(empty)
+
+    def test_image_uploads_reject_spoofed_content(self):
+        """An image extension is not proof of an image (HS-016)."""
+        spoofed_portfolio = SimpleUploadedFile(
+            "portfolio.png",
+            b"<html><script>alert(1)</script>",
+            content_type="image/png",
+        )
+        with self.assertRaises(DRFValidationError) as ctx:
+            validate_portfolio_upload(spoofed_portfolio)
+        self.assertIn("not a valid", str(ctx.exception).lower())
+        self.assertEqual(spoofed_portfolio.tell(), 0)
+
+        spoofed_attachment = SimpleUploadedFile(
+            "attachment.jpg",
+            b"not-an-image-at-all",
+            content_type="image/jpeg",
+        )
+        with self.assertRaises(DRFValidationError) as ctx:
+            validate_chat_attachment(spoofed_attachment)
+        self.assertIn("not a valid", str(ctx.exception).lower())
+        self.assertEqual(spoofed_attachment.tell(), 0)
+
+    def test_supported_image_signatures_are_accepted(self):
+        signatures = {
+            "photo.jpg": b"\xff\xd8\xff\xe0" + b"rest",
+            "photo.png": b"\x89PNG\r\n\x1a\n" + b"rest",
+            "photo.gif": b"GIF89a" + b"rest",
+            "photo.webp": b"RIFF\x00\x00\x00\x00WEBP" + b"rest",
+        }
+        for name, content in signatures.items():
+            with self.subTest(name=name):
+                self.assertEqual(
+                    validate_portfolio_upload(SimpleUploadedFile(name, content)),
+                    "IMAGE",
+                )
+                validate_chat_attachment(SimpleUploadedFile(name, content))

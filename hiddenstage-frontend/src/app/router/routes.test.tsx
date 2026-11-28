@@ -82,7 +82,7 @@ describe('application routes', () => {
       user: {
         id: 'admin-1',
         fullName: 'Platform Admin',
-        email: 'admin@hiddenstage.in',
+        email: 'admin@example.com',
         phone: '',
         emailVerified: true,
         emailVerificationRequired: false,
@@ -93,6 +93,31 @@ describe('application routes', () => {
       },
     })
     expect(await screen.findByRole('heading', { name: 'Platform Operations' })).toBeInTheDocument()
+  })
+
+  it('renders the support triage inbox for a staff administrator', async () => {
+    renderRoute('/app/admin/triage', {
+      status: 'authenticated',
+      roles: ['CUSTOMER'],
+      user: {
+        id: 'admin-1',
+        fullName: 'Platform Admin',
+        email: 'admin@example.com',
+        phone: '',
+        emailVerified: true,
+        emailVerificationRequired: false,
+        profileCompleted: true,
+        accountType: 'CUSTOMER',
+        isStaff: true,
+        isSuperuser: true,
+      },
+    })
+    expect(await screen.findByRole('heading', { name: 'Support Triage Inbox' })).toBeInTheDocument()
+  })
+
+  it('keeps a non-staff customer out of the support triage inbox', async () => {
+    renderRoute('/app/admin/triage', customer)
+    expect(await screen.findByText('This space is for an approved administrator.')).toBeInTheDocument()
   })
 
   it('renders provider onboarding and specialty dynamic category flow', async () => {

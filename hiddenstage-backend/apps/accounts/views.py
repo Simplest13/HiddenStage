@@ -126,13 +126,18 @@ class LogoutView(APIView):
 class MeView(APIView):
     permission_classes = [AllowAny]
 
-    @extend_schema(responses={200: UserSerializer, 401: None})
+    @extend_schema(
+        responses={
+            200: UserSerializer,
+            204: OpenApiResponse(description="No active session (anonymous visitor)."),
+        }
+    )
     def get(self, request):
+        # Anonymous visitors poll this endpoint on every public page. Answering with
+        # 204 keeps the signed-out state a successful, cacheable response instead of a
+        # 401 that the browser records as a failed request on pages that are not private.
         if not request.user or not request.user.is_authenticated:
-            return Response(
-                {"detail": "Authentication credentials were not provided."},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
+            return Response(status=status.HTTP_204_NO_CONTENT)
         user = (
             User.objects.select_related("customer_profile", "provider_profile")
             .filter(pk=request.user.pk)

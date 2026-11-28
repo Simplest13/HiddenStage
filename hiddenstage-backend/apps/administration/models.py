@@ -21,6 +21,7 @@ class AdminAuditAction(models.TextChoices):
     COMMITMENT_RELEASED = "COMMITMENT_RELEASED", "Commitment released by admin"
     CATEGORY_CREATED = "CATEGORY_CREATED", "Service category created"
     CATEGORY_UPDATED = "CATEGORY_UPDATED", "Service category updated"
+    TRIAGE_NOTE_ADDED = "TRIAGE_NOTE_ADDED", "Support triage note added by admin"
 
 
 class AdminAuditLog(UUIDModel):

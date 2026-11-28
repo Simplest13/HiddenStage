@@ -4,10 +4,12 @@ from django.core.cache import cache
 from django.db.models import Count, Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.administration.models import AdminAuditAction, AdminAuditLog
 from apps.administration.serializers import (
     AdminBusinessSerializer,
     AdminBusinessUpdateSerializer,
@@ -17,6 +19,9 @@ from apps.administration.serializers import (
     AdminEventSerializer,
     AdminProviderSerializer,
     AdminReasonSerializer,
+    AdminTriageCaseSerializer,
+    AdminTriageCaseWithNoteSerializer,
+    AdminTriageNoteRequestSerializer,
     AdminUserSerializer,
     AdminUserUpdateSerializer,
     ProviderFeaturedActionSerializer,
@@ -24,12 +29,15 @@ from apps.administration.serializers import (
     UnifiedAuditEntrySerializer,
 )
 from apps.administration.services import (
+    add_triage_note,
     create_category_as_admin,
     get_overview_metrics,
     list_unified_audit_entries,
     release_commitment_as_admin,
     set_provider_featured,
     set_provider_verification,
+    triage_case_from_event,
+    triage_case_from_provider,
     update_business_admin,
     update_category_as_admin,
     update_user_admin,
@@ -374,6 +382,103 @@ class AdminCategoryDetailView(APIView):
             actor=request.user, category_id=pk, data=serializer.validated_data
         )
         return Response(AdminCategorySerializer(category).data)
+
+
+class AdminTriageListView(APIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(
+        responses={200: AdminTriageCaseSerializer(many=True)},
+        operation_id="admin_triage_list",
+    )
+    def get(self, request):
+        """Combined support triage queue: open event requests and provider profiles
+        awaiting verification review. This is the first triage surface; it reuses existing
+        admin-actionable items rather than a separate case store."""
+        event_ids = (
+            Event.objects.filter(status__in=["SUBMITTED", "DRAFT", "CLOSED"])
+            .order_by("-created_at")
+            .values_list("id", flat=True)[:100]
+        )
+        provider_ids = (
+            ProviderProfile.objects.filter(
+                verification_status__in=["UNVERIFIED", "PENDING", "REJECTED"]
+            )
+            .order_by("-created_at")
+            .values_list("id", flat=True)[:100]
+        )
+
+        cases: list[dict] = []
+        for eid in event_ids:
+            case = triage_case_from_event(event_id=eid)
+            if case:
+                cases.append(case)
+        for pid in provider_ids:
+            case = triage_case_from_provider(provider_id=pid)
+            if case:
+                cases.append(case)
+
+        cases.sort(key=lambda c: c["created_at"], reverse=True)
+        return Response(AdminTriageCaseSerializer(cases[:100], many=True).data)
+
+
+class AdminTriageNoteView(APIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(
+        request=AdminTriageNoteRequestSerializer,
+        responses={200: AdminTriageCaseWithNoteSerializer},
+        operation_id="admin_triage_note",
+    )
+    def post(self, request, case_type, case_id):
+        payload = AdminTriageNoteRequestSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        data = payload.validated_data
+
+        if case_type not in {"event_request", "provider_verification"}:
+            raise ValidationError({"case_type": "Unknown case type."})
+
+        case = triage_case_from_case_type(case_type, case_id)
+        if case is None:
+            raise NotFound(f"{case_type} case not found.")
+
+        add_triage_note(
+            actor=request.user,
+            case_type=case_type,
+            case_id=case_id,
+            triage_note=data["triage_note"],
+            note=data.get("note", ""),
+        )
+
+        updated = triage_case_with_note(case_type, case_id)
+        if updated is None:
+            raise NotFound(f"{case_type} case not found.")
+        return Response(AdminTriageCaseWithNoteSerializer(updated).data)
+
+
+def triage_case_from_case_type(case_type: str, case_id: str) -> dict | None:
+    if case_type == "event_request":
+        return triage_case_from_event(event_id=case_id)
+    if case_type == "provider_verification":
+        return triage_case_from_provider(provider_id=case_id)
+    return None
+
+
+def triage_case_with_note(case_type: str, case_id: str) -> dict | None:
+    case = triage_case_from_case_type(case_type, case_id)
+    if case is None:
+        return None
+    triage_note = triage_note_for_case(case_type, case_id)
+    return {**case, "triage_note": triage_note}
+
+
+def triage_note_for_case(case_type: str, case_id: str) -> str:
+    row = AdminAuditLog.objects.filter(
+        action=AdminAuditAction.TRIAGE_NOTE_ADDED, target_type=case_type, target_id=case_id
+    ).order_by("-created_at").first()
+    if row is None:
+        return ""
+    return (row.metadata or {}).get("triage_note", "")
 
 
 class AdminAuditListView(APIView):

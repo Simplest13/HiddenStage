@@ -34,7 +34,7 @@ export const workspaceConfig: Record<WorkspaceAudience, WorkspaceSettings> = {
   ] },
   admin: { title: 'Admin workspace', eyebrow: 'ADMINISTRATION', home: routes.admin.home, items: [
     { href: routes.admin.home, label: 'Overview', icon: 'layoutDashboard' }, { href: routes.admin.businesses, label: 'Business review', icon: 'building' },
-    { href: routes.admin.reviews, label: 'Moderation', icon: 'shield' }, { href: routes.admin.audit, label: 'Audit trail', icon: 'listChecks' },
+    { href: routes.admin.reviews, label: 'Moderation', icon: 'shield' },     { href: routes.admin.triage, label: 'Support triage', icon: 'circleAlert' }, { href: routes.admin.audit, label: 'Audit trail', icon: 'listChecks' },
   ] },
 }
 

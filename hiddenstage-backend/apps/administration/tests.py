@@ -174,3 +174,74 @@ class AdminWorkflowTests(TestCase):
         sources = {row["source"] for row in r_audit.data}
         self.assertEqual(sources, {"admin", "commitments"})
 
+    def test_triage_inbox_lists_open_event_requests_and_provider_cases(self):
+        ev = make_event(self.customer, submit=True)
+        profile = self.provider.provider_profile
+        r = self.client.get("/api/v1/admin/triage/")
+        self.assertEqual(r.status_code, 200, r.content)
+        types = {row["type"] for row in r.data}
+        self.assertIn("event_request", types)
+        self.assertIn("provider_verification", types)
+        self.assertTrue(
+            any(row["id"] == str(ev.id) and row["type"] == "event_request" for row in r.data)
+        )
+        self.assertTrue(
+            any(row["id"] == str(profile.id) and row["type"] == "provider_verification" for row in r.data)
+        )
+
+    def test_triage_note_records_and_reloads_case_with_note(self):
+        profile = self.provider.provider_profile
+        r = self.client.post(
+            f"/api/v1/admin/triage/provider_verification/{profile.id}/note/",
+            {"triage_note": "Check identity docs before verifying", "note": "Internal: follow up by phone"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data["type"], "provider_verification")
+        self.assertEqual(r.data["id"], str(profile.id))
+        self.assertIn("Check identity docs before verifying", r.data["triage_note"])
+
+        # JSON ``contains`` lookups are not supported on SQLite, so assert in Python
+        # against the same row. This keeps the test portable across both backends.
+        note_row = AdminAuditLog.objects.filter(
+            action=AdminAuditAction.TRIAGE_NOTE_ADDED,
+            target_type="provider_verification",
+            target_id=str(profile.id),
+        ).first()
+        self.assertIsNotNone(note_row)
+        self.assertIn("Check identity docs before verifying", note_row.metadata["triage_note"])
+        self.assertIn("Internal: follow up by phone", note_row.note)
+
+    def test_triage_note_rejects_unknown_case_type(self):
+        r = self.client.post(
+            "/api/v1/admin/triage/bad-type/ffffffff-ffff-ffff-ffff-ffffffffffff/note/",
+            {"triage_note": "nope"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 400, r.content)
+
+    def test_triage_note_returns_404_for_missing_case(self):
+        missing = "ffffffff-ffff-ffff-ffff-ffffffffffff"
+        r = self.client.post(
+            f"/api/v1/admin/triage/event_request/{missing}/note/",
+            {"triage_note": "missing"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 404, r.content)
+
+    def test_non_staff_cannot_access_triage_endpoints(self):
+        prov_client = APIClient()
+        prov_client.force_authenticate(self.provider)
+        self.assertIn(
+            prov_client.get("/api/v1/admin/triage/").status_code,
+            (401, 403),
+        )
+        self.assertIn(
+            prov_client.post(
+                f"/api/v1/admin/triage/provider_verification/{self.provider.provider_profile.id}/note/",
+                {"triage_note": "nope"},
+                format="json",
+            ).status_code,
+            (401, 403),
+        )
+

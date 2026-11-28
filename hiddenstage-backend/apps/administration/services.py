@@ -369,6 +369,104 @@ def update_category_as_admin(*, actor, category_id, data: dict) -> ServiceCatego
     return category
 
 
+def triage_case_from_event(*, event_id) -> dict | None:
+    """Case metadata for an open event request that admins can triage."""
+    from apps.events.models import Event
+
+    event = (
+        Event.objects.select_related("customer")
+        .annotate(requirement_count=Count("requirements"))
+        .filter(id=event_id)
+        .first()
+    )
+    if event is None:
+        return None
+    return {
+        "type": "event_request",
+        "id": str(event.id),
+        "title": event.name,
+        "status": event.status,
+        "created_at": event.created_at,
+        "customer_email": event.customer.email,
+        "customer_name": event.customer.full_name,
+        "location": f"{event.city}, {event.state}",
+        "meta": {
+            "event_type": event.event_type,
+            "event_date": event.event_date.isoformat() if event.event_date else None,
+            "requirement_count": event.requirement_count,
+        },
+    }
+
+
+def triage_case_from_provider(*, provider_id) -> dict | None:
+    """Case metadata for a provider profile awaiting verification review."""
+    profile = (
+        ProviderProfile.objects.select_related("user", "business")
+        .filter(id=provider_id)
+        .first()
+    )
+    if profile is None:
+        return None
+    return {
+        "type": "provider_verification",
+        "id": str(profile.id),
+        "title": profile.display_name,
+        "status": profile.verification_status,
+        "created_at": profile.created_at,
+        "customer_email": profile.user.email,
+        "customer_name": profile.user.full_name,
+        "location": profile.business.name if profile.business else "",
+        "meta": {
+            "kind": profile.kind,
+            "business_name": profile.business.name if profile.business else "",
+        },
+    }
+
+
+@transaction.atomic
+def add_triage_note(
+    *, actor, case_type: str, case_id: str, triage_note: str, note: str = ""
+) -> AdminAuditLog:
+    """Record an administrative triage action on a support case.
+
+    The triage note is stored on the existing AdminAuditLog ``note`` field so the
+    audit trail already surfaces it without a separate store.
+    """
+    if case_type not in {"event_request", "provider_verification"}:
+        raise ValidationError({"case_type": "Unknown case type."})
+
+    if case_type == "event_request":
+        event = Event.objects.select_related("customer").filter(id=case_id).first()
+        if event is None:
+            raise NotFound("Event request not found.")
+        target_label = f"{event.name} ({event.customer.email})"
+        target_id = str(event.id)
+    else:
+        profile = (
+            ProviderProfile.objects.select_related("user", "business").filter(id=case_id).first()
+        )
+        if profile is None:
+            raise NotFound("Provider profile not found.")
+        target_label = f"{profile.display_name} ({profile.user.email})"
+        target_id = str(profile.id)
+
+    admin_note = triage_note.strip() or "Administrative triage review: no note provided."
+    if note.strip():
+        combined_note = admin_note + "\n-------\nSupport note: " + note.strip()
+    else:
+        combined_note = admin_note
+    log = _log(
+        actor=actor,
+        action=AdminAuditAction.TRIAGE_NOTE_ADDED,
+        target_type=case_type,
+        target_id=target_id,
+        target_label=target_label[:255],
+        note=combined_note,
+        metadata={"case_type": case_type, "triage_note": admin_note},
+    )
+    return log
+
+
 def list_unified_audit_entries(*, source: str = "all", query: str = "", limit: int = 100) -> list[dict]:
     """Return newest-first audit entries across AdminAuditLog and CommitmentAudit."""
     entries: list[dict] = []

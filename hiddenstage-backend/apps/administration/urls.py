@@ -36,5 +36,11 @@ urlpatterns = [
     path("categories/", views.AdminCategoryListCreateView.as_view(), name="categories"),
     path("categories/<uuid:pk>/", views.AdminCategoryDetailView.as_view(), name="category-detail"),
     path("audit/", views.AdminAuditListView.as_view(), name="audit"),
+    path("triage/", views.AdminTriageListView.as_view(), name="triage"),
+    path(
+        "triage/<str:case_type>/<uuid:case_id>/note/",
+        views.AdminTriageNoteView.as_view(),
+        name="triage-note",
+    ),
 ]
 

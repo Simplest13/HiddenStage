@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.core.validators import URLValidator
 from django.db import transaction
 from django.utils import timezone
@@ -380,7 +381,18 @@ class ProviderPublicSerializer(serializers.ModelSerializer):
         return ProviderCoverageSerializer(locations, many=True).data
 
 
+class PortfolioMediaField(serializers.CharField):
+    """Accept a multipart upload before the view stores its URL in ``media``."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, UploadedFile):
+            return data
+        return super().to_internal_value(data)
+
+
 class PortfolioItemSerializer(serializers.ModelSerializer):
+    media = PortfolioMediaField(required=False, allow_blank=True)
+
     class Meta:
         model = PortfolioItem
         fields = [

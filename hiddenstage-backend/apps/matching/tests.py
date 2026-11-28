@@ -113,16 +113,21 @@ class ProviderDetailAccessTests(TestCase):
         self.assertEqual(unrelated_response.status_code, 200, unrelated_response.content)
         self.assertEqual(unrelated_response.data["contact"], "")
 
-    def test_matching_customer_retains_contact_after_commitment_release(self):
+    def test_active_commitment_grants_contact(self):
         client = APIClient()
         client.force_authenticate(self.customer)
         response = client.get(self.url)
+        self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.data["contact"], self.profile.contact)
 
+    def test_released_commitment_hides_contact(self):
+        client = APIClient()
+        client.force_authenticate(self.customer)
         release_commitment(actor=self.customer, commitment_id=self.commitment.id)
+
         released_response = client.get(self.url)
         self.assertEqual(released_response.status_code, 200, released_response.content)
-        self.assertEqual(released_response.data["contact"], self.profile.contact)
+        self.assertEqual(released_response.data["contact"], "")
 
     def test_commitment_to_another_provider_does_not_grant_contact(self):
         other_provider = make_provider("other-detail-provider@example.com")

@@ -203,6 +203,31 @@ class AdminCategoryUpdateSerializer(serializers.Serializer):
     is_active = serializers.BooleanField(required=False)
 
 
+class AdminTriageCaseSerializer(serializers.Serializer):
+    type = serializers.CharField()
+    id = serializers.CharField()
+    title = serializers.CharField()
+    status = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    customer_email = serializers.CharField()
+    customer_name = serializers.CharField()
+    location = serializers.CharField(allow_blank=True)
+    meta = serializers.DictField()
+
+
+class AdminTriageCaseWithNoteSerializer(AdminTriageCaseSerializer):
+    """A triage case plus its latest note, returned flat (case fields + note)."""
+
+    triage_note = serializers.CharField(allow_blank=True)
+
+
+class AdminTriageNoteRequestSerializer(serializers.Serializer):
+    """Request body for adding a note: no case data is accepted from the client."""
+
+    triage_note = serializers.CharField(allow_blank=True, required=False, default="")
+    note = serializers.CharField(allow_blank=True, required=False, default="")
+
+
 class UnifiedAuditEntrySerializer(serializers.Serializer):
     id = serializers.CharField()
     source = serializers.CharField()

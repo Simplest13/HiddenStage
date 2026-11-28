@@ -13,7 +13,9 @@ export default function AdminLoginPage() {
   const actions = useAuthActions()
   const navigate = useNavigate()
 
-  const [email, setEmail] = useState('admin@hiddenstage.in')
+  // Never pre-fill an operator identity: the admin portal accepts only
+  // credentials the operator types in. See BUG-01 / HS-001.
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [pending, setPending] = useState(false)

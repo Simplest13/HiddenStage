@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useMatches, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { Award, CircleCheck, FileText, Mail, ShieldCheck, Sparkles } from 'kubai-icons-react'
 import { Icon } from '../../shared/ui/Icon'
@@ -1332,6 +1332,7 @@ function PortfolioManager({
 
   const [activeAlbumTab, setActiveAlbumTab] = useState<string>('ALL')
   const [showAdd, setShowAdd] = useState(false)
+  const uploadHeadingRef = useRef<HTMLHeadingElement>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('')
@@ -1344,6 +1345,23 @@ function PortfolioManager({
   const [setAsCover, setSetAsCover] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!showAdd) return
+
+    const frame = window.requestAnimationFrame(() => {
+      const heading = uploadHeadingRef.current
+      if (!heading) return
+
+      heading.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      })
+      heading.focus({ preventScroll: true })
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [showAdd])
 
   // Compute dedicated service category albums from provider services and categories
   const serviceAlbums = useMemo(() => {
@@ -1439,7 +1457,8 @@ function PortfolioManager({
       formData.append('media_kind', mediaKind)
       if (externalUrl.trim()) formData.append('external_url', externalUrl.trim())
       formData.append('visibility', visibility)
-      if (file) formData.append('media', file)
+      // `media` is a string field in the serializer; uploads are read from `file`.
+      if (file) formData.append('file', file)
       if (setAsCover) formData.append('position', '0')
 
       await profilesApi.createPortfolioItem(formData)
@@ -1547,7 +1566,7 @@ function PortfolioManager({
         <div className="card portfolio-upload-card" style={{ padding: '1.5rem', marginBottom: '1.75rem', border: '1px solid var(--color-orange)' }}>
           <form onSubmit={handleAdd} noValidate>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h4 style={{ margin: 0 }}>Add Photo to Album</h4>
+              <h4 ref={uploadHeadingRef} tabIndex={-1} style={{ margin: 0 }}>Add Photo to Album</h4>
               <Badge tone="accent">
                 {serviceAlbums.find((a) => a.code === category)?.name || 'Select Category Album'}
               </Badge>

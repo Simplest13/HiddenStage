@@ -8,6 +8,7 @@ export const routes = {
   serviceCategory: '/services/:categorySlug',
   providers: '/providers',
   providerDetail: '/providers/:providerId',
+  providerServiceDetail: '/providers/:providerId/services/:serviceId',
   myNetworks: '/my-networks',
   howItWorks: '/how-it-works',
   forProfessionals: '/for-professionals',
@@ -73,6 +74,7 @@ export const routes = {
     login: '/admin/login',
     businesses: '/admin/businesses',
     reviews: '/admin/reviews',
+    triage: '/admin/triage',
     audit: '/admin/audit',
     legacyHome: '/app/admin',
   },
@@ -119,6 +121,7 @@ export const routeTitles: Record<string, string> = {
   [routes.admin.home]: 'Admin overview',
   [routes.admin.businesses]: 'Business review',
   [routes.admin.reviews]: 'Moderation queue',
+  [routes.admin.triage]: 'Support triage',
   [routes.admin.audit]: 'Audit trail',
 }
 
@@ -128,6 +131,12 @@ export function serviceCategoryPath(categorySlug: string) {
 
 export function providerDetailPath(providerId: string) {
   return routes.providerDetail.replace(':providerId', encodeURIComponent(providerId))
+}
+
+export function providerServiceDetailPath(providerId: string, serviceId: string) {
+  return routes.providerServiceDetail
+    .replace(':providerId', encodeURIComponent(providerId))
+    .replace(':serviceId', encodeURIComponent(serviceId))
 }
 
 export function customerEventPath(eventId: string) {

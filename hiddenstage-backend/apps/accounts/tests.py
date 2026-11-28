@@ -201,7 +201,7 @@ class SessionTests(TestCase):
         token = self._csrf_token()
         logout = self.client.post(LOGOUT, HTTP_X_CSRFTOKEN=token)
         self.assertEqual(logout.status_code, 204, logout.content)
-        self.assertIn(self.client.get(ME).status_code, (401, 403))
+        self.assertEqual(self.client.get(ME).status_code, 204)
 
     def test_session_write_requires_csrf_header(self):
         self.client.post(
@@ -210,8 +210,12 @@ class SessionTests(TestCase):
         # Authenticated by session but without the echoed CSRF token: rejected.
         self.assertEqual(self.client.post(LOGOUT).status_code, 403)
 
-    def test_anonymous_cannot_read_me(self):
-        self.assertIn(self.client.get(ME).status_code, (401, 403))
+    def test_anonymous_me_returns_no_content(self):
+        # 204, not 401: public pages probe the session and a signed-out visitor is a
+        # normal answer, not an authentication failure in the browser's network log.
+        response = self.client.get(ME)
+        self.assertEqual(response.status_code, 204, response.content)
+        self.assertEqual(response.content, b"")
 
     def test_login_with_wrong_password_fails_generically(self):
         response = self.client.post(

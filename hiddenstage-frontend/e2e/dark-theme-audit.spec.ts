@@ -2,6 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 
 const ARTIFACT_DIR = 'e2e-artifacts/dark-theme'
 
+// The admin journey needs a real staff session, but no staff identity or password
+// may live in the repository. Supply them through the environment instead (BUG-01).
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? ''
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? ''
+
 async function enableDarkMode(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('hiddenstage-theme', 'dark')
@@ -129,9 +134,13 @@ test.describe('Dark Theme Visual Audit — All Pages and User Roles', () => {
   })
 
   test('Admin post-login pages in dark mode', async ({ page }) => {
+    test.skip(
+      !ADMIN_EMAIL || !ADMIN_PASSWORD,
+      'Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run the admin journey',
+    )
     await page.goto('/admin/login')
-    await page.getByLabel('Admin email address').fill('admin@hiddenstage.in')
-    await page.getByLabel('Password', { exact: true }).fill('Admin@HiddenStage2026')
+    await page.getByLabel('Admin email address').fill(ADMIN_EMAIL)
+    await page.getByLabel('Password', { exact: true }).fill(ADMIN_PASSWORD)
     await page.getByRole('button', { name: 'Sign In to Admin Workspace' }).click()
     await expect(page).not.toHaveURL(/\/admin\/login/, { timeout: 30000 })
     await expect(page).toHaveURL(/\/admin(\/.*)?$/, { timeout: 30000 })

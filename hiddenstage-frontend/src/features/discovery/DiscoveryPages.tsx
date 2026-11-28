@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { providerDetailPath, routes, serviceCategoryPath } from '../../app/routes/routePaths'
+import { providerDetailPath, providerServiceDetailPath, routes, serviceCategoryPath } from '../../app/routes/routePaths'
 import { Badge, Button, ButtonLink, Card, Input, Select } from '../../shared/ui/primitives'
 import { EmptyState, Spinner } from '../../shared/ui/feedback'
 import { Modal } from '../../shared/ui/overlays'
@@ -631,12 +631,12 @@ function resolveServiceBackground(
 }
 
 export function ProviderProfilePage() {
-  const { providerId } = useParams()
+  const { providerId, serviceId } = useParams()
   const auth = useAuth()
   const user = auth.status === 'authenticated' ? auth.user : null
   const { showToast } = useToast()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState<'overview' | 'about' | 'services' | 'projects' | 'photos' | 'videos' | 'team' | 'coverage' | 'reviews'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'about' | 'services' | 'projects' | 'photos' | 'videos' | 'team' | 'coverage' | 'reviews'>(serviceId ? 'services' : 'overview')
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [showContactModal, setShowContactModal] = useState(false)
   const [connectingNetwork, setConnectingNetwork] = useState(false)
@@ -649,6 +649,11 @@ export function ProviderProfilePage() {
     [providerId]
   )
   const liveProvider = liveData.data
+
+  useEffect(() => {
+    if (!serviceId || !liveProvider) return
+    requestAnimationFrame(() => document.getElementById(`provider-service-${serviceId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+  }, [serviceId, liveProvider])
 
   const connectionsData = useApiData(
     () => (user ? networkApi.listConnections().catch(() => []) : Promise.resolve([])),
@@ -1155,14 +1160,16 @@ export function ProviderProfilePage() {
           {/* Services & Pricing Tab */}
           {activeTab === 'services' && (
             <div className="wmg-card-section">
-              <h2>Services & Package Offerings</h2>
-              <p style={{ color: 'var(--color-text-muted)', marginBottom: '1.5rem' }}>Every booking is custom tailored. Prices indicate starting budgets and guidelines.</p>
+              <h2>{serviceId ? 'Service details' : 'Services & Package Offerings'}</h2>
+              <p style={{ color: 'var(--color-text-muted)', marginBottom: '1.5rem' }}>{serviceId ? 'Details, pricing, and portfolio examples for this offering.' : 'Every booking is custom tailored. Prices indicate starting budgets and guidelines.'}</p>
+              {serviceId && <p style={{ marginBottom: '1rem' }}><Link to={providerDetailPath(p.id)}>Back to {p.display_name}'s profile</Link></p>}
               <div className="wmg-services-grid">
-                {(p.services || []).map((service) => {
+                {(p.services || []).filter((service) => !serviceId || service.id === serviceId).map((service) => {
                   const bgInfo = resolveServiceBackground(service, p.portfolio_items || [])
                   return (
                     <div
                       key={service.id}
+                      id={`provider-service-${service.id}`}
                       className={`wmg-service-card ${bgInfo.bgUrl ? 'wmg-service-card--has-bg' : ''}`}
                       style={bgInfo.bgUrl ? { backgroundImage: `url(${bgInfo.bgUrl})` } : undefined}
                     >
@@ -1175,7 +1182,7 @@ export function ProviderProfilePage() {
                             </span>
                           )}
                         </div>
-                        <h3 style={{ margin: '0.5rem 0' }}>{service.title || service.category_name}</h3>
+                        <h3 style={{ margin: '0.5rem 0' }}><Link to={providerServiceDetailPath(p.id, service.id)} aria-label={`View ${service.title || service.category_name} service details`}>{service.title || service.category_name}</Link></h3>
                         {service.description && <p style={{ fontSize: '0.9rem', lineHeight: 1.6 }}>{service.description}</p>}
                       </div>
                       <div>
@@ -1185,6 +1192,7 @@ export function ProviderProfilePage() {
                           </div>
                         )}
                         <div style={{ marginTop: '0.75rem', width: '100%' }}>
+                          <ButtonLink to={providerServiceDetailPath(p.id, service.id)} variant="quiet" size="sm">View service details</ButtonLink>
                           <ButtonLink
                             to={`${routes.customer.newRequest}?provider=${encodeURIComponent(p.id)}&category=${encodeURIComponent(service.category)}&providerName=${encodeURIComponent(p.display_name)}`}
                             variant="secondary"

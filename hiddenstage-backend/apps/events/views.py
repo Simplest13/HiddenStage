@@ -3,6 +3,7 @@
 import mimetypes
 import os
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.http import FileResponse
@@ -247,26 +248,52 @@ class EventAttachmentListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         event = self.get_event()
         ensure_event_editable(event)
-        upload = self.request.FILES.get("file")
-        if upload is None:
-            from rest_framework.exceptions import ValidationError
+        uploads = self.request.FILES.getlist("files")
+        self.batch_upload = bool(uploads)
+        if not uploads:
+            single_upload = self.request.FILES.get("file")
+            uploads = [single_upload] if single_upload else []
+        if not uploads:
+            raise ValidationError({"files": "Select at least one file to upload."})
 
-            raise ValidationError({"file": "Select a file to upload."})
-        content_type = validate_attachment_upload(
-            upload=upload,
-            declared_type=upload.content_type,
-            existing_count=event.attachments.count(),
-        )
-        attachment = serializer.save(
-            event=event,
-            uploaded_by=self.request.user,
-            original_name=upload.name[:255],
-            content_type=content_type,
-            size_bytes=upload.size,
-        )
-        attachment.scan_status = scan_attachment(attachment)
-        attachment.save(update_fields=["scan_status"])
-        return attachment
+        existing_count = event.attachments.count()
+        max_count = settings.ATTACHMENT_MAX_PER_EVENT
+        if existing_count + len(uploads) > max_count:
+            raise ValidationError(
+                {"files": f"An event can hold at most {max_count} attachments; {max_count - existing_count} slot(s) remain."}
+            )
+
+        content_types = [
+            validate_attachment_upload(
+                upload=upload,
+                declared_type=upload.content_type,
+                existing_count=existing_count + index,
+            )
+            for index, upload in enumerate(uploads)
+        ]
+        attachments = []
+        with transaction.atomic():
+            for upload, content_type in zip(uploads, content_types):
+                attachment = EventAttachment.objects.create(
+                    event=event,
+                    uploaded_by=self.request.user,
+                    file=upload,
+                    original_name=upload.name[:255],
+                    content_type=content_type,
+                    size_bytes=upload.size,
+                )
+                attachment.scan_status = scan_attachment(attachment)
+                attachment.save(update_fields=["scan_status"])
+                attachments.append(attachment)
+        self.created_attachments = attachments
+
+    def create(self, request, *args, **kwargs):
+        self.perform_create(None)
+        if self.batch_upload:
+            data = self.get_serializer(self.created_attachments, many=True).data
+        else:
+            data = self.get_serializer(self.created_attachments[0]).data
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 def _safe_filename(name: str) -> str:

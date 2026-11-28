@@ -82,7 +82,15 @@ export function AuthProvider({ children, state }: { children: ReactNode; state?:
 
   const refresh = useCallback(async (preloadedUser?: ApiUser) => {
     try {
-      const user = toSessionUser(preloadedUser ?? await sessionApi.me())
+      const payload = preloadedUser ?? await sessionApi.me()
+      // The session probe answers 204 for anonymous visitors, which resolves to
+      // no value; that is the signed-out state, not a failure.
+      if (!payload) {
+        setCachedSessionUser(null)
+        setAuthState(anonymousAuthState)
+        return null
+      }
+      const user = toSessionUser(payload)
       setCachedSessionUser(user)
       setAuthState(authenticated(user))
       if (user.themePreference && user.themePreference !== theme) {
@@ -104,7 +112,7 @@ export function AuthProvider({ children, state }: { children: ReactNode; state?:
     Promise.allSettled([sessionApi.bootstrap(), sessionApi.me()])
       .then(([, meResult]) => {
         if (!active) return
-        if (meResult.status === 'fulfilled') {
+        if (meResult.status === 'fulfilled' && meResult.value) {
           const user = toSessionUser(meResult.value)
           setCachedSessionUser(user)
           setAuthState(authenticated(user))

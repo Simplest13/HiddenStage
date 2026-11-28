@@ -637,7 +637,8 @@ export default function PublicPages() {
     case 'services': return <ServiceDiscoveryPage />
     case 'serviceCategory':
     case 'providers': return <ProviderDirectoryPage />
-    case 'providerDetail': return <ProviderProfilePage />
+    case 'providerDetail':
+    case 'providerServiceDetail': return <ProviderProfilePage />
     case 'howItWorks': return <HowItWorksPage />
     case 'forProfessionals': return <ProfessionalsPage />
     case 'about': return <AboutPage />

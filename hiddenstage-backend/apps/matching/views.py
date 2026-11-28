@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import UserRole
-from apps.commitments.models import Commitment
+from apps.commitments.models import Commitment, CommitmentStatus
 from apps.core.permissions import IsCustomer, IsProvider
 from apps.events.services import get_owned_event
 from apps.matching.serializers import (
@@ -266,6 +266,9 @@ class ProviderDetailView(APIView):
             and Commitment.objects.filter(
                 provider=provider.user,
                 customer=request.user,
+                # Contact is revealed for a live engagement only. A released
+                # commitment must not keep the provider's private contact public.
+                status=CommitmentStatus.ACTIVE,
             ).exists()
         )
 

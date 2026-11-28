@@ -88,6 +88,23 @@ DANGEROUS_EXTENSIONS = {
 }
 
 
+def _has_image_signature(head: bytes) -> bool:
+    """True when the first bytes match a JPEG, PNG, GIF or WebP signature."""
+    return (
+        head.startswith(b"\xff\xd8\xff")
+        or head.startswith(b"\x89PNG\r\n\x1a\n")
+        or head.startswith((b"GIF87a", b"GIF89a"))
+        or (head.startswith(b"RIFF") and head[8:12] == b"WEBP")
+    )
+
+
+def _image_bytes_are_valid(upload) -> bool:
+    """Check the file signature and restore the stream position for the caller."""
+    head = upload.read(16)
+    upload.seek(0)
+    return _has_image_signature(head)
+
+
 def validate_profile_image_upload(upload) -> str | None:
     """Validate an account avatar or public business profile image."""
     if upload.size <= 0:
@@ -101,15 +118,7 @@ def validate_profile_image_upload(upload) -> str | None:
         return "Only JPG, PNG, WebP, and GIF images are supported."
 
     # The extension alone is not proof of an image: verify its file signature.
-    head = upload.read(16)
-    upload.seek(0)
-    is_image = (
-        head.startswith(b"\xff\xd8\xff")
-        or head.startswith(b"\x89PNG\r\n\x1a\n")
-        or head.startswith((b"GIF87a", b"GIF89a"))
-        or (head.startswith(b"RIFF") and head[8:12] == b"WEBP")
-    )
-    if not is_image:
+    if not _image_bytes_are_valid(upload):
         return "The file is not a valid JPG, PNG, WebP, or GIF image."
 
     return None
@@ -144,6 +153,10 @@ def validate_portfolio_upload(upload) -> str:
         if upload.size > MAX_PORTFOLIO_IMAGE_BYTES:
             raise DRFValidationError(
                 {"media": f"Images must not exceed {MAX_PORTFOLIO_IMAGE_BYTES // (1024 * 1024)}MB."}
+            )
+        if not _image_bytes_are_valid(upload):
+            raise DRFValidationError(
+                {"media": "The file is not a valid JPG, PNG, WebP, or GIF image."}
             )
         return "IMAGE"
 
@@ -191,5 +204,10 @@ def validate_chat_attachment(upload) -> None:
     if upload.size > MAX_CHAT_ATTACHMENT_BYTES:
         raise DRFValidationError(
             {"attachment": f"Attachment must not exceed {MAX_CHAT_ATTACHMENT_BYTES // (1024 * 1024)}MB."}
+        )
+
+    if ext in ALLOWED_IMAGE_EXTS and not _image_bytes_are_valid(upload):
+        raise DRFValidationError(
+            {"attachment": "The file is not a valid JPG, PNG, WebP, or GIF image."}
         )
 
