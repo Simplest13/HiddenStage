@@ -114,6 +114,8 @@ const protectedChildren: RouteObject[] = [
     { path: relativePath(routes.provider.home, routes.provider.networkDiscover), element: lazyPage(NetworkPages), handle: { page: 'networkDiscover' } },
     { path: relativePath(routes.provider.home, routes.provider.assignments), element: lazyPage(NetworkPages), handle: { page: 'assignments' } },
     { path: relativePath(routes.provider.home, routes.provider.assignmentDetail), element: lazyPage(NetworkPages), handle: { page: 'assignmentDetail' } },
+    { path: relativePath(routes.provider.home, routes.provider.execution), element: lazyPage(ProviderPages), handle: { page: 'providerExecution' } },
+    { path: relativePath(routes.provider.home, routes.provider.analytics), element: lazyPage(ProviderPages), handle: { page: 'providerAnalytics' } },
     { path: relativePath(routes.provider.home, routes.provider.requests), element: lazyPage(ProviderPages), handle: { page: 'providerRequests' } },
     { path: relativePath(routes.provider.home, routes.provider.quotes), element: lazyPage(ProviderPages), handle: { page: 'providerQuotes' } },
     { path: relativePath(routes.provider.home, routes.provider.quoteForEvent), element: lazyPage(ProviderPages), handle: { page: 'providerQuoteEditor' } },

@@ -20,6 +20,15 @@ from apps.profiles.models import (
 )
 
 
+class TextListCompatibilityField(serializers.CharField):
+    """Accept legacy comma-list payloads for profile values stored as text."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, (list, tuple)) and all(isinstance(item, str) for item in data):
+            data = ", ".join(normalize_text(item) for item in data if normalize_text(item))
+        return super().to_internal_value(data)
+
+
 class ServiceCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceCategory
@@ -129,6 +138,9 @@ class ProviderServiceSerializer(serializers.ModelSerializer):
 
 
 class ProviderProfileSerializer(serializers.ModelSerializer):
+    specializations = TextListCompatibilityField(required=False, allow_blank=True, allow_null=True)
+    performance_styles = TextListCompatibilityField(required=False, allow_blank=True, allow_null=True)
+    languages = TextListCompatibilityField(required=False, allow_blank=True, allow_null=True)
     categories = serializers.ListField(
         child=serializers.SlugField(), write_only=True, required=False, allow_empty=True
     )

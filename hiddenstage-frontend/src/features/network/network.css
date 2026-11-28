@@ -102,3 +102,25 @@
   .modal-actions { flex-direction: column-reverse; }
   .modal-actions .button { width: 100%; }
 }
+
+/* Business context inside a professional conversation */
+.network-context-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-tint);
+}
+.network-context-strip > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
+.network-context-strip__label { color: var(--color-muted); font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.network-context-strip strong { color: var(--color-ink); font-size: 0.82rem; }
+.network-context-strip small { color: var(--color-muted); font-size: 0.72rem; }
+.network-context-strip__links { margin-left: auto; gap: 0.9rem !important; }
+.network-context-strip__links a { color: var(--color-orange); font-size: 0.76rem; font-weight: 650; text-decoration: none; }
+.network-context-strip__links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .network-context-strip { gap: 0.5rem 1rem; }
+  .network-context-strip__links { margin-left: 0; }
+}

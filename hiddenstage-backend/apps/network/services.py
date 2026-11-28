@@ -12,7 +12,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from apps.accounts.models import User
+from apps.accounts.models import Notification, User
 from apps.accounts.policy import verification_satisfied
 from apps.commitments.models import Commitment, CommitmentStatus
 from apps.core.exceptions import BusinessRuleViolation, Conflict
@@ -26,6 +26,19 @@ from apps.network.models import (
     NetworkInvitationStatus,
     WorkerAssignment,
 )
+
+# Independent Workers and Associated Service Providers both hold professional
+# accounts that a Manager may book after an accepted association. Team assistant
+# delegation is a separate permission system (ProfileTeamMember) and is never
+# implied by an association.
+ASSIGNABLE_PROVIDER_KINDS = (
+    ProviderKind.WORKER,
+    ProviderKind.ASSOCIATED_SERVICE_PROVIDER,
+)
+
+PROVIDER_ASSOCIATION_INBOX = "/app/provider/profile?tab=association"
+MANAGER_NETWORK_INBOX = "/app/provider/network"
+ASSIGNMENTS_INBOX = "/app/provider/assignments"
 
 BLOCKING_ASSIGNMENT_STATUSES = (
     AssignmentStatus.ACCEPTED,
@@ -70,8 +83,11 @@ def require_manager(user) -> ProviderProfile:
 
 
 def require_worker(user) -> ProviderProfile:
+    """A professional account that can receive and answer work requests."""
     if not user or not user.is_authenticated or not user.is_provider:
-        raise PermissionDenied("Only Worker accounts can perform this action.")
+        raise PermissionDenied(
+            "Only Worker or Associated Service Provider accounts can perform this action."
+        )
     if hasattr(user, "_cached_worker_profile"):
         return user._cached_worker_profile
     if hasattr(user, "_cached_provider_profile"):
@@ -80,8 +96,10 @@ def require_worker(user) -> ProviderProfile:
         profile = ProviderProfile.objects.filter(user=user).first()
         if profile:
             user._cached_provider_profile = profile
-    if profile is None or profile.kind != ProviderKind.WORKER:
-        raise PermissionDenied("Only Worker accounts can perform this action.")
+    if profile is None or profile.kind not in ASSIGNABLE_PROVIDER_KINDS:
+        raise PermissionDenied(
+            "Only Worker or Associated Service Provider accounts can perform this action."
+        )
     user._cached_worker_profile = profile
     return profile
 
@@ -89,6 +107,17 @@ def require_worker(user) -> ProviderProfile:
 def _require_verified(user):
     if not verification_satisfied(user):
         raise BusinessRuleViolation("Verify your email address before using the network.")
+
+
+def _notify(user, *, title: str, message: str, notification_type: str, action_url: str):
+    """Record one in-app notification for the account that must act next."""
+    Notification.objects.create(
+        user=user,
+        title=title,
+        message=message,
+        notification_type=notification_type,
+        action_url=action_url,
+    )
 
 
 def expire_stale_network_invitations(queryset=None) -> int:
@@ -105,7 +134,10 @@ def discover_workers(
     require_manager(manager)
     workers = (
         ProviderProfile.objects.filter(
-            kind=ProviderKind.WORKER,
+            kind__in=[
+                ProviderKind.WORKER,
+                ProviderKind.ASSOCIATED_SERVICE_PROVIDER,
+            ],
             completed_at__isnull=False,
             user__is_active=True,
             services__is_active=True,
@@ -182,7 +214,7 @@ def send_network_invitation(*, manager, worker_id, message: str = "") -> Network
     )
     try:
         with transaction.atomic():
-            return NetworkInvitation.objects.create(
+            invitation = NetworkInvitation.objects.create(
                 manager=manager,
                 worker=worker,
                 message=message,
@@ -191,6 +223,14 @@ def send_network_invitation(*, manager, worker_id, message: str = "") -> Network
                 expires_at=timezone.now()
                 + timedelta(days=getattr(settings, "NETWORK_INVITATION_TTL_DAYS", 14)),
             )
+            _notify(
+                worker,
+                title="New association request",
+                message=f"{manager.full_name} would like to add you to their Manager network.",
+                notification_type="NETWORK",
+                action_url=PROVIDER_ASSOCIATION_INBOX,
+            )
+            return invitation
     except IntegrityError as exc:
         raise Conflict("An active invitation already exists for this professional.") from exc
 
@@ -217,7 +257,7 @@ def request_network_association(*, professional, manager_id, message: str = "") 
     )
     try:
         with transaction.atomic():
-            return NetworkInvitation.objects.create(
+            invitation = NetworkInvitation.objects.create(
                 manager=manager,
                 worker=professional,
                 message=message,
@@ -226,6 +266,14 @@ def request_network_association(*, professional, manager_id, message: str = "") 
                 expires_at=timezone.now()
                 + timedelta(days=getattr(settings, "NETWORK_INVITATION_TTL_DAYS", 14)),
             )
+            _notify(
+                manager,
+                title="New association request",
+                message=f"{professional.full_name} asked to associate with your Manager account.",
+                notification_type="NETWORK",
+                action_url=MANAGER_NETWORK_INBOX,
+            )
+            return invitation
     except IntegrityError as exc:
         raise Conflict("An active request already exists with this Manager.") from exc
 
@@ -283,6 +331,43 @@ def respond_to_network_invitation(
     else:
         invitation.status = NetworkInvitationStatus.DECLINED
     invitation.save(update_fields=["status", "responded_at", "updated_at"])
+
+    # Tell the initiating side what happened; the responder is already looking
+    # at the request they just answered.
+    if invitation.initiated_by == InvitationInitiator.PROFESSIONAL_REQUESTS:
+        professional = invitation.worker
+        if accept:
+            _notify(
+                professional,
+                title="Association accepted",
+                message=f"{invitation.manager.full_name} accepted your association request.",
+                notification_type="NETWORK",
+                action_url=PROVIDER_ASSOCIATION_INBOX,
+            )
+        else:
+            _notify(
+                professional,
+                title="Association request declined",
+                message=f"{invitation.manager.full_name} declined your association request.",
+                notification_type="NETWORK",
+                action_url=PROVIDER_ASSOCIATION_INBOX,
+            )
+    elif accept:
+        _notify(
+            invitation.manager,
+            title="Association accepted",
+            message=f"{invitation.worker.full_name} accepted your association request.",
+            notification_type="NETWORK",
+            action_url=MANAGER_NETWORK_INBOX,
+        )
+    else:
+        _notify(
+            invitation.manager,
+            title="Association request declined",
+            message=f"{invitation.worker.full_name} declined your association request.",
+            notification_type="NETWORK",
+            action_url=MANAGER_NETWORK_INBOX,
+        )
     return invitation, association
 
 
@@ -314,6 +399,23 @@ def cancel_network_invitation(
     invitation.status = NetworkInvitationStatus.CANCELLED
     invitation.responded_at = timezone.now()
     invitation.save(update_fields=["status", "responded_at", "updated_at"])
+
+    if invitation.initiated_by == InvitationInitiator.PROFESSIONAL_REQUESTS:
+        _notify(
+            invitation.manager,
+            title="Association request withdrawn",
+            message=f"{invitation.worker.full_name} withdrew their association request.",
+            notification_type="NETWORK",
+            action_url=MANAGER_NETWORK_INBOX,
+        )
+    else:
+        _notify(
+            invitation.worker,
+            title="Association request withdrawn",
+            message=f"{invitation.manager.full_name} withdrew their association request.",
+            notification_type="NETWORK",
+            action_url=PROVIDER_ASSOCIATION_INBOX,
+        )
     return invitation
 
 
@@ -399,6 +501,20 @@ def end_network_association(*, association_id, actor, reason: str = "") -> Netwo
     association.save(
         update_fields=["status", "ended_at", "ended_by", "ended_reason"]
     )
+    counterpart = (
+        association.worker if actor.id == association.manager_id else association.manager
+    )
+    _notify(
+        counterpart,
+        title="Association ended",
+        message=f"{actor.full_name} ended your association. {reason}".strip(),
+        notification_type="NETWORK",
+        action_url=(
+            PROVIDER_ASSOCIATION_INBOX
+            if actor.id == association.manager_id
+            else MANAGER_NETWORK_INBOX
+        ),
+    )
     # Accepted assignments and independent commitments remain untouched.
     return association
 
@@ -427,8 +543,10 @@ def check_availability(
     if worker is None:
         raise ValidationError({"worker": "Unknown Worker account."})
     profile = _profile_for(worker)
-    if profile is None or profile.kind != ProviderKind.WORKER:
-        raise ValidationError({"worker": "This account is not a Worker."})
+    if profile is None or profile.kind not in ASSIGNABLE_PROVIDER_KINDS:
+        raise ValidationError(
+            {"worker": "This account cannot take work assignments."}
+        )
     if end_time <= start_time:
         raise ValidationError({"end_time": "The end time must be after the start time."})
     conflicts = assignment_conflicts(
@@ -469,10 +587,12 @@ def create_assignment(
     worker_profile = _profile_for(worker)
     if (
         worker_profile is None
-        or worker_profile.kind != ProviderKind.WORKER
+        or worker_profile.kind not in ASSIGNABLE_PROVIDER_KINDS
         or worker_profile.completed_at is None
     ):
-        raise ValidationError({"worker": "This account is not a completed Worker profile."})
+        raise ValidationError(
+            {"worker": "This account is not a completed professional profile."}
+        )
     if not NetworkAssociation.objects.filter(
         manager=manager, worker=worker, status=AssociationStatus.ACTIVE
     ).exists():
@@ -527,6 +647,17 @@ def create_assignment(
     if replaces is not None:
         replaces.status = AssignmentStatus.REASSIGNED
         replaces.save(update_fields=["status", "updated_at"])
+    if assignment.status == AssignmentStatus.SENT:
+        _notify(
+            worker,
+            title="New work request",
+            message=(
+                f"{manager.full_name} asked you to cover {role} on "
+                f"{assignment.event_date:%d %b %Y}."
+            ),
+            notification_type="ASSIGNMENT",
+            action_url=ASSIGNMENTS_INBOX,
+        )
     return assignment
 
 
@@ -607,6 +738,16 @@ def respond_to_assignment(
     assignment.save(
         update_fields=["status", "responded_at", "response_note", "accepted_at", "updated_at"]
     )
+    _notify(
+        assignment.manager,
+        title="Work request accepted" if accept else "Work request declined",
+        message=(
+            f"{worker.full_name} {'accepted' if accept else 'declined'} "
+            f"{assignment.role} on {assignment.event_date:%d %b %Y}."
+        ),
+        notification_type="ASSIGNMENT",
+        action_url=ASSIGNMENTS_INBOX,
+    )
     return assignment
 
 
@@ -677,6 +818,16 @@ def cancel_assignment(*, manager, assignment_id, reason: str = "") -> WorkerAssi
             "responded_at",
             "updated_at",
         ]
+    )
+    _notify(
+        assignment.worker,
+        title="Work request cancelled",
+        message=(
+            f"{manager.full_name} cancelled {assignment.role} on "
+            f"{assignment.event_date:%d %b %Y}."
+        ),
+        notification_type="ASSIGNMENT",
+        action_url=ASSIGNMENTS_INBOX,
     )
     return assignment
 

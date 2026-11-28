@@ -1948,3 +1948,62 @@
 [data-theme="dark"] .onboarding-review dd {
   color: #FFFFFF;
 }
+/* Grouped workspace navigation ------------------------------------------- */
+.workspace-nav__group { display: grid; gap: 0.15rem; }
+.workspace-nav__group + .workspace-nav__group { margin-top: 0.85rem; padding-top: 0.7rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.workspace-nav__group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.3rem 0.85rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #b9a69b;
+  font: 700 0.64rem/1.2 var(--font-ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+.workspace-nav__group-toggle:hover { color: var(--color-rose); }
+.workspace-nav__group-toggle > span:first-child { margin-right: auto; }
+.workspace-nav__group-chevron { display: inline-flex; transition: transform 160ms ease; }
+.workspace-nav__group--collapsed .workspace-nav__group-chevron { transform: rotate(-90deg); }
+.workspace-nav__group-count {
+  display: inline-flex;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(255, 122, 0, 0.25);
+  color: var(--color-orange);
+  font-size: 0.62rem;
+  letter-spacing: 0;
+}
+.workspace-nav__group-label {
+  padding: 0.3rem 0.85rem 0.25rem;
+  color: #b9a69b;
+  font: 700 0.64rem/1.2 var(--font-ui);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.workspace-nav__items { display: grid; gap: 0.2rem; }
+.workspace-nav__items[hidden] { display: none; }
+.workspace-nav__text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-nav__badge {
+  display: inline-flex;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--color-orange);
+  color: #1a0e08;
+  font: 700 0.66rem/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}

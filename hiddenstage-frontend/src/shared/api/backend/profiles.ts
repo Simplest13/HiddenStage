@@ -31,10 +31,10 @@ export type ProviderProfilePayload = {
   headline?: string
   primary_category?: string | null
   talent_category?: string
-  specializations?: string[]
-  performance_styles?: string[]
+  specializations?: string
+  performance_styles?: string
   experience_summary?: string
-  languages?: string[] | string
+  languages?: string
   website?: string
   instagram?: string
   youtube?: string

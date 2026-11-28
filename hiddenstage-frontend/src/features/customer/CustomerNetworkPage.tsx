@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { providerDetailPath } from '../../app/routes/routePaths'
+import { providerDetailPath, routes } from '../../app/routes/routePaths'
 import { networkApi } from '../../shared/api/backend/ecosystem'
+import { marketplaceApi } from '../../shared/api/backend/marketplace'
+import { formatPaise, revisionStatusLabels } from '../../shared/api/backend/format'
 import { subscribeToRealtime } from '../../shared/api/realtime'
-import type { ApiChatMessage, ApiConversation, ApiCustomerConnection } from '../../shared/api/backend/types'
-import { AvatarImage, Button, ButtonLink, Card, Spinner, useToast } from '../../shared/ui'
+import type { ApiChatMessage, ApiCommitment, ApiConversation, ApiCustomerConnection, ApiQuotation } from '../../shared/api/backend/types'
+import { AvatarImage, Badge, Button, ButtonLink, Card, Spinner, useToast } from '../../shared/ui'
 import { Icon } from '../../shared/ui/Icon'
 import { useAuth } from '../../app/auth/useAuth'
 import '../network/network.css'
@@ -65,6 +67,7 @@ export function CustomerNetworkPage() {
   const [messageText, setMessageText] = useState('')
   const [sending, setSending] = useState(false)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const [eventContext, setEventContext] = useState<{ quotation?: ApiQuotation; commitment?: ApiCommitment } | null>(null)
 
   // Live suggestions for left search bar
   const [liveSuggestions, setLiveSuggestions] = useState<any[]>([])
@@ -77,6 +80,22 @@ export function CustomerNetworkPage() {
   const [searchResults, setSearchResults] = useState<any[]>([])
   const [searching, setSearching] = useState(false)
   const [connectingId, setConnectingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const eventId = activeConv?.event
+    if (!isProvider || !eventId) { setEventContext(null); return }
+    let cancelled = false
+    Promise.all([marketplaceApi.listProviderQuotations(), marketplaceApi.listProviderCommitments()])
+      .then(([quotations, commitments]) => {
+        if (cancelled) return
+        setEventContext({
+          quotation: quotations.find((quotation) => quotation.event === eventId),
+          commitment: commitments.find((commitment) => commitment.event === eventId),
+        })
+      })
+      .catch(() => { if (!cancelled) setEventContext(null) })
+    return () => { cancelled = true }
+  }, [isProvider, activeConv?.event])
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -887,6 +906,34 @@ export function CustomerNetworkPage() {
                   </Button>
                 </div>
               </div>
+
+              {isProvider && activeConv.event && eventContext && (eventContext.quotation || eventContext.commitment) && (
+                <div className="network-context-strip">
+                  <div>
+                    <span className="network-context-strip__label">Related event</span>
+                    <strong>{eventContext.quotation?.event_name ?? eventContext.commitment?.event_name ?? 'Linked event'}</strong>
+                  </div>
+                  {eventContext.quotation && (() => {
+                    const latest = [...eventContext.quotation.revisions].sort((a, b) => b.revision_number - a.revision_number)[0]
+                    if (!latest) return null
+                    return <div>
+                      <span className="network-context-strip__label">Quotation</span>
+                      <strong>{formatPaise(latest.total_paise)}</strong>
+                      <Badge tone={latest.status === 'SUBMITTED' ? 'accent' : 'neutral'}>{revisionStatusLabels[latest.status]}</Badge>
+                    </div>
+                  })()}
+                  {eventContext.commitment && <div>
+                    <span className="network-context-strip__label">Confirmed booking</span>
+                    <strong>{formatPaise(eventContext.commitment.total_paise)}</strong>
+                    <Badge tone="success">Confirmed</Badge>
+                    <small>{eventContext.commitment.lines.length} service{eventContext.commitment.lines.length === 1 ? '' : 's'}</small>
+                  </div>}
+                  <div className="network-context-strip__links">
+                    <Link to={routes.provider.quotes}>Quotations</Link>
+                    <Link to={routes.provider.commitments}>Bookings</Link>
+                  </div>
+                </div>
+              )}
 
               {/* Chat Messages Body */}
               <div

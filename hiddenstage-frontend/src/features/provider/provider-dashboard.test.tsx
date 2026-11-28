@@ -41,6 +41,7 @@ function providerProfile(kind: ProviderKind): ApiProviderProfile {
   return {
     id: 'profile-1',
     display_name: 'Demo Professional',
+    headline: 'Event specialists',
     kind,
     description: '',
     contact: '',
@@ -73,6 +74,7 @@ function renderProviderDashboard(kind: ProviderKind) {
   vi.spyOn(marketplaceApi, 'listProviderInvitations').mockResolvedValue([])
   vi.spyOn(marketplaceApi, 'listProviderQuotations').mockResolvedValue([])
   vi.spyOn(marketplaceApi, 'listProviderCommitments').mockResolvedValue([])
+  vi.spyOn(profilesApi, 'listPortfolioItems').mockResolvedValue([])
   vi.spyOn(networkApi, 'listAssociations').mockResolvedValue([])
   vi.spyOn(networkApi, 'listInvitations').mockResolvedValue([])
   vi.spyOn(networkApi, 'listAssignments').mockResolvedValue([])
@@ -133,25 +135,38 @@ describe('provider dashboard configuration', () => {
     expect(screen.queryByRole('link', { name: 'Assignments' })).not.toBeInTheDocument()
   })
 
-  it('renders the Manager execution overview from existing workflow data', async () => {
+  it('renders the Manager business operations overview from existing workflow data', async () => {
     renderProviderDashboard('MANAGER')
-    expect(await screen.findByRole('heading', { name: /Coordinate accepted bookings with your team/ })).toBeInTheDocument()
-    expect(screen.getByText('Active commitments')).toBeInTheDocument()
-    expect(screen.getAllByText('Assignment invitations')).toHaveLength(2)
-    expect(screen.getByRole('link', { name: /Active commitments/ })).toHaveAttribute('href', routes.provider.commitments)
-    expect(screen.getAllByRole('link', { name: /Active Workers/ }).every((link) => link.getAttribute('href') === routes.provider.network)).toBe(true)
-    expect(screen.getAllByRole('link', { name: /Upcoming assignments/ }).every((link) => link.getAttribute('href') === routes.provider.assignments)).toBe(true)
-    expect(screen.getByRole('link', { name: /Profile Verified/ })).toHaveAttribute('href', routes.provider.profile)
-    expect(screen.getByRole('link', { name: 'Open assignments' })).toHaveAttribute('href', routes.provider.assignments)
+    expect(await screen.findByRole('heading', { name: /Your business. Your opportunities. Your operations./ })).toBeInTheDocument()
+    expect(screen.getByText('New Opportunities')).toBeInTheDocument()
+    expect(screen.getByText('Confirmed Bookings')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /New Opportunities/ })).toHaveAttribute('href', routes.provider.opportunities)
+    expect(screen.getByRole('link', { name: /Confirmed Bookings/ })).toHaveAttribute('href', routes.provider.commitments)
+    expect(screen.getByRole('link', { name: /Total Booking Value/ })).toHaveAttribute('href', routes.provider.commitments)
+    expect(screen.getAllByRole('link', { name: /Discover Opportunities/ }).every((link) => link.getAttribute('href') === routes.provider.opportunities)).toBe(true)
+    expect(screen.getByRole('link', { name: 'View Quotations' })).toHaveAttribute('href', routes.provider.quotes)
+    expect(screen.getByRole('link', { name: 'Manage Bookings' })).toHaveAttribute('href', routes.provider.commitments)
+    expect(screen.getByRole('heading', { name: 'Action required' })).toBeInTheDocument()
+    expect(screen.getByText('All clear')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Recent activity' })).toBeInTheDocument()
   })
 
-  it('renders the Talent-specific opportunity overview', async () => {
+  it('renders the same business metrics for other professional kinds', async () => {
     renderProviderDashboard('TALENT')
-    expect(await screen.findByRole('heading', { name: /Showcase your talent and find performances/ })).toBeInTheDocument()
-    expect(screen.getByText('Performance opportunities')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Performance opportunities/ })).toHaveAttribute('href', routes.provider.opportunities)
-    expect(screen.getByRole('link', { name: /Performance invitations/ })).toHaveAttribute('href', routes.provider.requests)
-    expect(screen.getByRole('link', { name: /Open quotations/ })).toHaveAttribute('href', routes.provider.quotes)
-    expect(screen.getAllByRole('link', { name: 'Update talent profile' }).map((link) => link.getAttribute('href'))).toContain(routes.provider.profile)
+    expect(await screen.findByRole('heading', { name: /Your business. Your opportunities. Your operations./ })).toBeInTheDocument()
+    expect(screen.getByText('Quotations Submitted')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Quotations Submitted/ })).toHaveAttribute('href', routes.provider.quotes)
+    expect(screen.getByRole('link', { name: 'Manage business profile' })).toHaveAttribute('href', routes.provider.profile)
+  })
+
+  it('groups Manager navigation into business and operations sections', () => {
+    const groups = getWorkspaceConfig('provider', 'MANAGER').groups
+    const labels = groups.map((group) => group.label)
+    expect(labels).toEqual(['Workspace', 'Business development', 'Event operations', 'Team & resources', 'Business settings'])
+    const operations = groups.find((group) => group.id === 'event-operations')?.items.map((item) => item.href)
+    expect(operations).toContain(routes.provider.commitments)
+    expect(operations).toContain(routes.provider.assignments)
+    expect(operations).toContain(routes.provider.execution)
   })
 })

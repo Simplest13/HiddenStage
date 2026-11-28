@@ -17,6 +17,43 @@ function destinationFor(user: SessionUser) {
   return user.profileCompleted ? routes.customer.home : routes.onboarding.customer
 }
 
+function destinationAfterLogin(user: SessionUser, requested?: string | null) {
+  const fallback = destinationFor(user)
+  if (!requested || requested === routes.auth.login) return fallback
+
+  let target: URL
+  try {
+    target = new URL(requested, 'https://hiddenstage.local')
+  } catch {
+    return fallback
+  }
+  if (target.origin !== 'https://hiddenstage.local') return fallback
+
+  const path = target.pathname
+  const isWithin = (base: string) => path === base || path.startsWith(`${base}/`)
+  const adminArea = isWithin(routes.admin.home) || isWithin(routes.admin.legacyHome)
+  const providerArea = isWithin(routes.provider.home) || isWithin(routes.onboarding.provider)
+  const customerArea = [
+    routes.customer.home,
+    routes.customer.bookings,
+    routes.customer.payments,
+    routes.customer.requests,
+    routes.customer.newRequest,
+    routes.customer.quotes,
+    routes.customer.commitments,
+    routes.customer.legacyHome,
+    routes.app.settings,
+    routes.onboarding.customer,
+  ].some(isWithin) || isWithin('/app/events')
+
+  if (path === routes.forbidden) return fallback
+  if (adminArea && !user.isStaff) return fallback
+  if (providerArea && user.accountType !== 'PROVIDER') return fallback
+  if (customerArea && user.accountType !== 'CUSTOMER' && !user.isStaff) return fallback
+
+  return `${path}${target.search}${target.hash}`
+}
+
 function errorText(caught: unknown) {
   return caught instanceof Error ? caught.message : 'Something went wrong. Try again.'
 }
@@ -72,7 +109,7 @@ export default function AuthPages() {
   useEffect(() => {
     if (auth.status === 'authenticated' && page !== 'verifyEmail') {
       const requested = (location.state as { from?: string } | null)?.from || searchParams.get('from') || searchParams.get('next')
-      navigate(requested && requested !== routes.auth.login ? requested : destinationFor(auth.user), { replace: true })
+      navigate(destinationAfterLogin(auth.user, requested), { replace: true })
     }
   }, [auth, page, navigate, location.state, searchParams])
 
@@ -118,7 +155,7 @@ export default function AuthPages() {
       } else if (page === 'login') {
         const user = await actions.login({ email, password })
         const requested = (location.state as { from?: string } | null)?.from || searchParams.get('from') || searchParams.get('next')
-        navigate(requested && requested !== routes.auth.login ? requested : destinationFor(user))
+        navigate(destinationAfterLogin(user, requested))
       } else if (page === 'forgotPassword') {
         await actions.requestPasswordReset(email)
         setNotice('If an account exists for that email, a reset link has been sent.')

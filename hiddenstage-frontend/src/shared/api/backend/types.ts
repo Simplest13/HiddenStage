@@ -383,6 +383,7 @@ export type ApiWorkerDiscovery = {
   id: string
   user_id: string
   display_name: string
+  kind: ProviderKind
   description: string
   verification_status: VerificationStatus
   categories: string[]
@@ -404,6 +405,9 @@ export type ApiNetworkInvitation = {
   worker_profile: ApiNetworkProfile | null
   message: string
   status: NetworkInvitationStatus
+  initiated_by: 'MANAGER_INVITES' | 'PROFESSIONAL_REQUESTS' | null
+  /** Which side of the request the authenticated account is on. */
+  direction: 'INCOMING' | 'OUTGOING' | null
   expires_at: string
   responded_at: string | null
   created_at: string

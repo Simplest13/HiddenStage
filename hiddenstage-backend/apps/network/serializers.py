@@ -6,6 +6,7 @@ from apps.network.models import (
     ChatMessage,
     Conversation,
     CustomerConnection,
+    InvitationInitiator,
     NetworkAssociation,
     NetworkInvitation,
     WorkerAssignment,
@@ -51,6 +52,7 @@ class ProviderSummarySerializer(serializers.Serializer):
 class NetworkInvitationSerializer(serializers.ModelSerializer):
     manager_profile = serializers.SerializerMethodField()
     worker_profile = serializers.SerializerMethodField()
+    direction = serializers.SerializerMethodField()
     manager_name = serializers.CharField(source="manager.full_name", read_only=True)
     worker_name = serializers.CharField(source="worker.full_name", read_only=True)
 
@@ -67,6 +69,7 @@ class NetworkInvitationSerializer(serializers.ModelSerializer):
             "message",
             "status",
             "initiated_by",
+            "direction",
             "expires_at",
             "responded_at",
             "created_at",
@@ -82,11 +85,33 @@ class NetworkInvitationSerializer(serializers.ModelSerializer):
     def get_worker_profile(self, obj) -> dict | None:
         return provider_summary(getattr(obj.worker, "provider_profile", None))
 
+    @extend_schema_field(
+        serializers.ChoiceField(choices=["INCOMING", "OUTGOING"], allow_null=True)
+    )
+    def get_direction(self, obj) -> str | None:
+        """Which side of the request the requesting account is on.
+
+        The recipient answers with their own session; the initiator may only
+        cancel. Both sides read the same list endpoint, so direction is explicit
+        rather than inferred from a role name.
+        """
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not getattr(user, "is_authenticated", False):
+            return None
+        recipient_id = (
+            obj.manager_id
+            if obj.initiated_by == InvitationInitiator.PROFESSIONAL_REQUESTS
+            else obj.worker_id
+        )
+        return "INCOMING" if user.id == recipient_id else "OUTGOING"
+
 
 class WorkerDiscoverySerializer(serializers.Serializer):
     id = serializers.UUIDField()
     user_id = serializers.UUIDField()
     display_name = serializers.CharField()
+    kind = serializers.CharField()
     description = serializers.CharField()
     verification_status = serializers.CharField()
     categories = serializers.ListField(child=serializers.CharField())

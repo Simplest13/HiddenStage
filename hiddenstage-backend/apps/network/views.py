@@ -99,6 +99,7 @@ def _worker_payload(item) -> dict:
         "id": provider.id,
         "user_id": provider.user_id,
         "display_name": provider.display_name,
+        "kind": provider.kind,
         "description": provider.description,
         "verification_status": provider.verification_status,
         "categories": provider.declared_categories(),
@@ -137,7 +138,10 @@ class WorkerDetailView(APIView):
         provider = (
             ProviderProfile.objects.filter(
                 user_id=user_id,
-                kind=ProviderKind.WORKER,
+                kind__in=[
+                    ProviderKind.WORKER,
+                    ProviderKind.ASSOCIATED_SERVICE_PROVIDER,
+                ],
                 completed_at__isnull=False,
                 user__is_active=True,
             )

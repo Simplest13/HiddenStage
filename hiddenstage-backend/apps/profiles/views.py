@@ -487,7 +487,9 @@ class ProfileTeamMemberListCreateView(generics.ListCreateAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return ProfileTeamMember.objects.filter(owner=self.request.user).select_related("member")
+        return ProfileTeamMember.objects.filter(
+            owner=self.request.user, is_active=True
+        ).select_related("member")
 
     def perform_create(self, serializer):
         user = self.request.user
@@ -502,7 +504,19 @@ class ProfileTeamMemberListCreateView(generics.ListCreateAPIView):
             raise ValidationError({"email": f"No active user found with email {email}."})
         if target_member.id == user.id:
             raise ValidationError({"email": "You cannot add yourself as a team member."})
-        serializer.save(owner=user, member=target_member)
+        permissions = serializer.validated_data.get("permissions", [])
+        membership, created = ProfileTeamMember.objects.get_or_create(
+            owner=user,
+            member=target_member,
+            defaults={"permissions": permissions, "is_active": True},
+        )
+        if not created:
+            membership.permissions = permissions
+            membership.is_active = True
+            membership.save(update_fields=["permissions", "is_active", "updated_at"])
+        # Keep the normal CreateAPIView response serializer tied to the record
+        # created or reactivated above.
+        serializer.instance = membership
 
 
 class ProfileTeamMemberDetailView(generics.RetrieveUpdateDestroyAPIView):

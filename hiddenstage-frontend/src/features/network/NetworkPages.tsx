@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useMatches, useParams, useSearchParams } from 'react-router-dom'
-import { routes } from '../../app/routes/routePaths'
+import { providerDetailPath, routes } from '../../app/routes/routePaths'
 import { eventsApi } from '../../shared/api/backend/events'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { networkApi } from '../../shared/api/backend/network'
@@ -92,6 +92,9 @@ function NetworkPage() {
   const active = associations.filter((item) => item.status === 'ACTIVE')
   const ended = associations.filter((item) => item.status === 'ENDED')
   const pending = invitations.filter((item) => item.status === 'PENDING')
+  const incoming = pending.filter((item) => item.direction !== 'OUTGOING')
+  const outgoing = pending.filter((item) => item.direction === 'OUTGOING')
+  const isManager = profile?.kind === 'MANAGER'
 
   async function respond(invitation: ApiNetworkInvitation, accept: boolean) {
     setBusy(invitation.id); setError('')
@@ -118,7 +121,7 @@ function NetworkPage() {
     setBusy(ending.id); setError('')
     try {
       await networkApi.endAssociation(ending.id, endReason.trim())
-      showToast(profile?.kind === 'WORKER' ? 'You left the network.' : 'Worker removed from your active network.', 'success')
+      showToast(!isManager ? 'You left the network.' : 'Professional removed from your active network.', 'success')
       setEnding(null); setEndReason(''); data.reload()
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not end the association.') }
     finally { setBusy('') }
@@ -130,8 +133,8 @@ function NetworkPage() {
   return <section className="customer-page">
     <PageHeading
       eyebrow="NETWORK"
-      title={profile?.kind === 'WORKER' ? 'Managers you work with' : 'Build your professional team'}
-      intro={profile?.kind === 'WORKER'
+      title={!isManager ? 'Managers you work with' : 'Build your professional team'}
+      intro={!isManager
         ? 'Your network is non-exclusive. You can work with several Managers while continuing to quote customers independently.'
         : 'Invite independent Workers, keep your team in one place, and assign them to accepted events. Workers can belong to several Managers.'}
       action={profile?.kind === 'MANAGER' ? <ButtonLink to={routes.provider.networkDiscover}>Discover Workers</ButtonLink> : <ButtonLink to={routes.provider.assignments} variant="secondary">My assignments</ButtonLink>}
@@ -140,8 +143,8 @@ function NetworkPage() {
 
     <div className="stat-grid network-stats">
       <CardLink className="dashboard-stat" to={routes.provider.customerNetwork}><span className="dashboard-stat__label">Connected Customers</span><strong>{customerConnections.length}</strong><p>Clients who added you to their network.</p></CardLink>
-      <CardLink className="dashboard-stat" to={`${routes.provider.network}#network-active`}><span className="dashboard-stat__label">{profile?.kind === 'WORKER' ? 'Active Managers' : 'Active Workers'}</span><strong>{active.length}</strong><p>Team network relationships.</p></CardLink>
-      <CardLink className="dashboard-stat" to={`${routes.provider.network}#network-invitations`}><span className="dashboard-stat__label">{profile?.kind === 'WORKER' ? 'Invitations to review' : 'Invitations sent'}</span><strong>{pending.length}</strong><p>{profile?.kind === 'WORKER' ? 'Managers waiting for your answer.' : 'Workers who have not answered yet.'}</p></CardLink>
+      <CardLink className="dashboard-stat" to={`${routes.provider.network}#network-active`}><span className="dashboard-stat__label">{!isManager ? 'Active Managers' : 'Active Workers'}</span><strong>{active.length}</strong><p>Team network relationships.</p></CardLink>
+      <CardLink className="dashboard-stat" to={`${routes.provider.network}#network-invitations`}><span className="dashboard-stat__label">{!isManager ? 'Invitations to review' : 'Invitations sent'}</span><strong>{pending.length}</strong><p>{!isManager ? 'Managers waiting for your answer.' : 'Workers who have not answered yet.'}</p></CardLink>
       <CardLink className="dashboard-stat" to={`${routes.provider.network}#network-previous`}><span className="dashboard-stat__label">Past associations</span><strong>{ended.length}</strong><p>History is retained when a relationship ends.</p></CardLink>
     </div>
 
@@ -202,24 +205,42 @@ function NetworkPage() {
       )}
     </section>
 
-    {(profile?.kind === 'MANAGER' || profile?.kind === 'WORKER') && <section className="network-section" id="network-invitations">
+    {profile && <section className="network-section" id="network-invitations">
       {pending.length > 0 ? <>
-      {profile.kind === 'MANAGER' && <>
-      <div className="section-toolbar"><div><h2>Pending invitations</h2><p>Workers who have not answered your invitation yet. Invitations expire automatically.</p></div><Badge>{pending.length}</Badge></div>
-      <div className="network-list">{pending.map((invitation) => <Card className="network-card" key={invitation.id}>
+      {isManager && <>
+      <div className="section-toolbar"><div><h2>Association requests</h2><p>Professionals asking to join your network, and invitations you have sent. Requests expire automatically.</p></div><Badge>{incoming.length}</Badge></div>
+      {incoming.length === 0 && <p className="muted-note">No professional has requested to join your network.</p>}
+      <div className="network-list">{incoming.map((invitation) => <Card className="network-card" key={invitation.id}>
         <div className="network-card__head">
-          <div className="network-card__identity"><Avatar name={invitation.worker_profile?.display_name ?? invitation.worker_name} /><div><h3>{invitation.worker_profile?.display_name ?? invitation.worker_name}</h3><p>{invitation.worker_profile?.description || 'Independent Worker'}</p></div></div>
-          <Badge tone="accent">Awaiting response</Badge>
+          <div className="network-card__identity"><Avatar name={invitation.worker_profile?.display_name ?? invitation.worker_name} /><div><h3>{invitation.worker_profile?.display_name ?? invitation.worker_name}</h3><p>{invitation.worker_profile?.description || 'Professional on HiddenStage'}</p></div></div>
+          <Badge tone="accent">Awaiting your response</Badge>
         </div>
         {invitation.message && <blockquote className="network-message">“{invitation.message}”</blockquote>}
-        <p className="network-meta">Sent {formatShortDate(invitation.created_at)} · expires {formatShortDate(invitation.expires_at)}</p>
-        <div className="network-actions"><Button type="button" size="sm" variant="quiet" disabled={busy === invitation.id} onClick={() => void cancel(invitation)}>Cancel invitation</Button></div>
+        <div className="network-tags">{(invitation.worker_profile?.categories ?? []).map((code) => <Badge key={code}>{code}</Badge>)}</div>
+        <p className="network-meta">Received {formatShortDate(invitation.created_at)} · expires {formatShortDate(invitation.expires_at)}</p>
+        <div className="network-actions">
+          <Button type="button" size="sm" disabled={busy === invitation.id} onClick={() => void respond(invitation, true)}>Accept request</Button>
+          <Button type="button" size="sm" variant="secondary" disabled={busy === invitation.id} onClick={() => void respond(invitation, false)}>Reject</Button>
+        </div>
       </Card>)}</div>
+      {outgoing.length > 0 && <>
+        <div className="section-toolbar" style={{ marginTop: '1.25rem' }}><div><h2>Invitations you sent</h2><p>Professionals who have not answered yet.</p></div><Badge>{outgoing.length}</Badge></div>
+        <div className="network-list">{outgoing.map((invitation) => <Card className="network-card" key={invitation.id}>
+          <div className="network-card__head">
+            <div className="network-card__identity"><Avatar name={invitation.worker_profile?.display_name ?? invitation.worker_name} /><div><h3>{invitation.worker_profile?.display_name ?? invitation.worker_name}</h3><p>{invitation.worker_profile?.description || 'Professional on HiddenStage'}</p></div></div>
+            <Badge tone="accent">Awaiting response</Badge>
+          </div>
+          {invitation.message && <blockquote className="network-message">“{invitation.message}”</blockquote>}
+          <p className="network-meta">Sent {formatShortDate(invitation.created_at)} · expires {formatShortDate(invitation.expires_at)}</p>
+          <div className="network-actions"><Button type="button" size="sm" variant="quiet" disabled={busy === invitation.id} onClick={() => void cancel(invitation)}>Cancel invitation</Button></div>
+        </Card>)}</div>
+      </>}
       </>}
 
-      {profile.kind === 'WORKER' && <>
-      <div className="section-toolbar"><div><h2>Network invitations</h2><p>Review the Manager and decide whether to join their network.</p></div><Badge>{pending.length}</Badge></div>
-      <div className="network-list">{pending.map((invitation) => <Card className="network-card" key={invitation.id}>
+      {!isManager && <>
+      <div className="section-toolbar"><div><h2>Association requests</h2><p>Review the Manager and decide whether to join their network. Accepting does not accept any work.</p></div><Badge>{incoming.length}</Badge></div>
+      {incoming.length === 0 && <p className="muted-note">No incoming association requests right now.</p>}
+      <div className="network-list">{incoming.map((invitation) => <Card className="network-card" key={invitation.id}>
         <div className="network-card__head">
           <div className="network-card__identity">
             <Avatar name={invitation.manager_profile?.display_name ?? invitation.manager_name} />
@@ -235,14 +256,25 @@ function NetworkPage() {
           <Button type="button" variant="secondary" disabled={busy === invitation.id} onClick={() => void respond(invitation, false)}>Decline</Button>
         </div>
       </Card>)}</div>
+      {outgoing.length > 0 && <>
+        <div className="section-toolbar" style={{ marginTop: '1.25rem' }}><div><h2>Requests you sent</h2><p>Waiting for the Manager to respond.</p></div><Badge>{outgoing.length}</Badge></div>
+        <div className="network-list">{outgoing.map((invitation) => <Card className="network-card" key={invitation.id}>
+          <div className="network-card__head">
+            <div className="network-card__identity"><Avatar name={invitation.manager_profile?.display_name ?? invitation.manager_name} /><div><h3>{invitation.manager_profile?.display_name ?? invitation.manager_name}</h3><p>Awaiting the Manager's response</p></div></div>
+            <Badge tone="accent">Pending</Badge>
+          </div>
+          <p className="network-meta">Sent {formatShortDate(invitation.created_at)} · expires {formatShortDate(invitation.expires_at)}</p>
+          <div className="network-actions"><Button type="button" size="sm" variant="quiet" disabled={busy === invitation.id} onClick={() => void cancel(invitation)}>Cancel request</Button></div>
+        </Card>)}</div>
       </>}
-      </> : <EmptyState title="No pending invitations" description="New network invitations will appear here when someone invites you or your team." />}
+      </>}
+      </> : <EmptyState title="No pending invitations" description="New association requests will appear here when a Manager invites you." />}
     </section>}
 
     <section className="network-section" id="network-active">
-      <div className="section-toolbar"><div><h2>{profile?.kind === 'WORKER' ? 'Your Managers' : 'Active Workers'}</h2><p>{profile?.kind === 'WORKER' ? 'Associations do not give a Manager ownership of your account or independent work.' : 'Workers remain independent and may also work with other Managers.'}</p></div><Badge>{active.length}</Badge></div>
+      <div className="section-toolbar"><div><h2>{!isManager ? 'Your Managers' : 'Active Workers'}</h2><p>{!isManager ? 'Associations do not give a Manager ownership of your account or independent work.' : 'Workers remain independent and may also work with other Managers.'}</p></div><Badge>{active.length}</Badge></div>
       {active.length === 0
-        ? <EmptyState title={profile?.kind === 'WORKER' ? 'No active Manager associations' : 'Your network is empty'} description={profile?.kind === 'WORKER' ? 'When you accept a Manager invitation, the association appears here.' : 'Discover independent Workers and invite them to join your network.'} action={profile?.kind === 'MANAGER' ? <ButtonLink to={routes.provider.networkDiscover}>Discover Workers</ButtonLink> : undefined} />
+        ? <EmptyState title={!isManager ? 'No active Manager associations' : 'Your network is empty'} description={!isManager ? 'When you accept a Manager invitation, the association appears here.' : 'Discover independent Workers and invite them to join your network.'} action={profile?.kind === 'MANAGER' ? <ButtonLink to={routes.provider.networkDiscover}>Discover Workers</ButtonLink> : undefined} />
         : <div className="network-list">{active.map((association) => <Card className="network-card" key={association.id}>
           <div className="network-card__head">
             <div className="network-card__identity">
@@ -254,10 +286,11 @@ function NetworkPage() {
           <div className="network-tags">{(association.counterpart_profile?.categories ?? []).map((code) => <Badge key={code}>{code}</Badge>)}</div>
           <p className="network-meta">Connected {formatShortDate(association.associated_at)} · {association.active_assignments} active · {association.completed_assignments} completed assignment{association.completed_assignments === 1 ? '' : 's'}</p>
           <div className="network-actions">
+            {profile?.kind === 'MANAGER' && association.counterpart_profile && <ButtonLink to={providerDetailPath(association.counterpart_profile.id)} size="sm" variant="secondary">Services &amp; coverage</ButtonLink>}
             {profile?.kind === 'MANAGER'
-              ? <ButtonLink to={`${routes.provider.assignments}?worker=${association.counterpart_user_id}`} size="sm">Assign Worker</ButtonLink>
+              ? <ButtonLink to={`${routes.provider.assignments}?worker=${association.counterpart_user_id}`} size="sm">Send work request</ButtonLink>
               : <ButtonLink to={routes.provider.assignments} size="sm" variant="secondary">View assignments</ButtonLink>}
-            <Button type="button" variant="quiet" size="sm" onClick={() => { setEnding(association); setEndReason('') }}>{profile?.kind === 'WORKER' ? 'Leave network' : 'Remove from network'}</Button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => { setEnding(association); setEndReason('') }}>{!isManager ? 'Leave network' : 'Remove from network'}</Button>
           </div>
         </Card>)}</div>}
     </section>
@@ -270,12 +303,12 @@ function NetworkPage() {
       </Card>)}</div> : <EmptyState title="No previous associations" description="Ended network relationships will stay available here." />}
     </section>
 
-    <Modal open={Boolean(ending)} title={profile?.kind === 'WORKER' ? 'Leave this network?' : 'Remove this Worker?'} onClose={() => setEnding(null)}>
-      <p>{profile?.kind === 'WORKER'
-        ? 'Your accepted assignments and independent customer commitments are not cancelled. Assignment history stays available to both sides.'
-        : 'The Worker is removed from your active network and cannot receive new assignments from you. Existing assignments and history remain.'}</p>
+    <Modal open={Boolean(ending)} title={!isManager ? 'Leave this network?' : 'Remove this professional?'} onClose={() => setEnding(null)}>
+      <p>{!isManager
+        ? 'Your accepted work requests and independent customer commitments are not cancelled. Assignment history stays available to both sides.'
+        : 'They are removed from your active network and cannot receive new work requests from you. Existing assignments and history remain.'}</p>
       <Textarea label="Reason (optional)" name="endReason" rows={3} maxLength={1000} value={endReason} onChange={(event) => setEndReason(event.target.value)} />
-      <div className="modal-actions"><Button type="button" variant="secondary" onClick={() => setEnding(null)} disabled={Boolean(busy)}>Cancel</Button><Button type="button" disabled={Boolean(busy)} onClick={() => void confirmEnd()}>{busy ? 'Ending…' : profile?.kind === 'WORKER' ? 'Leave network' : 'Remove Worker'}</Button></div>
+      <div className="modal-actions"><Button type="button" variant="secondary" onClick={() => setEnding(null)} disabled={Boolean(busy)}>Cancel</Button><Button type="button" disabled={Boolean(busy)} onClick={() => void confirmEnd()}>{busy ? 'Ending…' : !isManager ? 'Leave network' : 'Remove professional'}</Button></div>
     </Modal>
 
     <Modal open={Boolean(inspectingCustomer)} title={`Customer Details: ${inspectingCustomer?.business_name || inspectingCustomer?.provider_name || 'Customer'}`} onClose={() => setInspectingCustomer(null)}>
@@ -470,7 +503,7 @@ function AssignmentsPage() {
       onSaved={() => { data.reload(); showToast('Assignment sent to the Worker.', 'success') }}
     />}
 
-    {profile?.kind === 'WORKER' && <>
+    {profile && profile.kind !== 'MANAGER' && <>
       <AssignmentSection title="Assignment invitations" description="Review the Manager, role, schedule and location before accepting." items={pending} busy={busy} onAction={act} onDialog={requestAction} />
       <AssignmentSection title="Active work" description="Accepted and in-progress assignments." items={active} busy={busy} onAction={act} onDialog={requestAction} />
       <AssignmentSection title="Assignment history" description="Declined, cancelled, reassigned and completed work remains visible." items={history} busy={busy} onAction={act} onDialog={requestAction} />

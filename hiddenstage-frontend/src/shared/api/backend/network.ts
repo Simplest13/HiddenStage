@@ -54,7 +54,7 @@ export const networkApi = {
     })
   },
   requestAssociation(managerId: string, message = '') {
-    return apiRequest<ApiNetworkInvitation>('/network/invitations/', {
+    return apiRequest<ApiNetworkInvitation>('/network/managers/request/', {
       method: 'POST',
       ...jsonBody({ manager_id: managerId, message }),
     })
