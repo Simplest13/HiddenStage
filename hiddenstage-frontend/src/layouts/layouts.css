@@ -1051,23 +1051,20 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 0.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .workspace-nav::-webkit-scrollbar {
-  width: 4px;
-}
-
-.workspace-nav::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .workspace-nav a {
   position: relative;
   display: flex;
+  min-width: 0;
   min-height: 2.65rem;
   align-items: center;
   gap: 0.75rem;
@@ -1949,13 +1946,14 @@
   color: #FFFFFF;
 }
 /* Grouped workspace navigation ------------------------------------------- */
-.workspace-nav__group { display: grid; gap: 0.15rem; }
+.workspace-nav__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; min-width: 0; }
 .workspace-nav__group + .workspace-nav__group { margin-top: 0.85rem; padding-top: 0.7rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .workspace-nav__group-toggle {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   width: 100%;
+  min-width: 0;
   padding: 0.3rem 0.85rem 0.25rem;
   border: 0;
   background: transparent;
@@ -1991,7 +1989,7 @@
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
-.workspace-nav__items { display: grid; gap: 0.2rem; }
+.workspace-nav__items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-width: 0; }
 .workspace-nav__items[hidden] { display: none; }
 .workspace-nav__text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-nav__badge {
