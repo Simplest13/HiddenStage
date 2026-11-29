@@ -64,6 +64,10 @@ class Event(UUIDModel, TimeStampedModel):
     submitted_at = models.DateTimeField(null=True, blank=True)
     withdrawn_at = models.DateTimeField(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
+    # Customer delivery verification (PRD sections 12-13). An event closes when its
+    # scope is fully committed, which is not the same as the work being delivered, so
+    # delivery confirmation is tracked separately and gates post-event reviews.
+    delivery_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-event_date", "-created_at"]

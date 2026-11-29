@@ -506,6 +506,8 @@ export type ApiProviderProfile = {
   is_public?: boolean
   onboarding_step?: number
   onboarding_completed_at?: string | null
+  verification_note?: string
+  verification_submitted_at?: string | null
   role_data?: Record<string, unknown>
   description: string
   contact: string
@@ -647,6 +649,24 @@ export type ApiPublicDirectoryProvider = {
   rating?: number | null
   review_count: number
   is_featured?: boolean
+}
+
+export type ApiProviderReview = {
+  id: string
+  rating: number
+  comment: string
+  author_name: string
+  event_name: string
+  event_date?: string | null
+  provider_reply: string
+  provider_replied_at?: string | null
+  created_at: string
+}
+
+export type ApiProviderReviews = {
+  rating: number | null
+  review_count: number
+  results: ApiProviderReview[]
 }
 
 export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED'

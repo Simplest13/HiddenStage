@@ -17,10 +17,11 @@ export const bookingsApi = {
   get(id: string) {
     return apiRequest<ApiBooking>(`/events/bookings/${id}/`)
   },
-  complete(id: string, feedback = '') {
+  /** Marks the booking complete; a rating becomes a published review per specialist. */
+  complete(id: string, feedback = '', rating?: number) {
     return apiRequest<ApiBooking>(`/events/${id}/complete/`, {
       method: 'POST',
-      body: JSON.stringify({ feedback }),
+      body: JSON.stringify(rating ? { feedback, rating } : { feedback }),
     })
   },
 }

@@ -219,6 +219,9 @@ class ProviderProfile(UUIDModel):
     verification_status = models.CharField(
         max_length=20, choices=VerificationStatus.choices, default=VerificationStatus.UNVERIFIED
     )
+    # Provider-submitted evidence for the admin review queue (PRD section 17).
+    verification_note = models.TextField(blank=True)
+    verification_submitted_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

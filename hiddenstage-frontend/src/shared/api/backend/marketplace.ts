@@ -5,6 +5,7 @@ import type {
   ApiProviderDetail,
   ApiProviderMatch,
   ApiProviderOpportunity,
+  ApiProviderReviews,
   ApiPublicDirectoryProvider,
   ApiQuotation,
   ApiQuoteRevision,
@@ -68,6 +69,11 @@ export const marketplaceApi = {
   },
   providerDetail(providerId: string) {
     return apiRequest<ApiProviderDetail>(`/providers/${encodeURIComponent(providerId)}/`)
+  },
+
+  /** Published, eligibility-gated reviews for a provider profile. */
+  providerReviews(providerId: string) {
+    return apiRequest<ApiProviderReviews>(`/providers/${encodeURIComponent(providerId)}/reviews/`)
   },
 
   listEventInvitations(eventId: string) {

@@ -33,6 +33,7 @@ export function CustomerBookingsPage() {
   const [selectedBooking, setSelectedBooking] = useState<ApiBooking | null>(null)
   const [completeBooking, setCompleteBooking] = useState<ApiBooking | null>(null)
   const [feedbackText, setFeedbackText] = useState('')
+  const [rating, setRating] = useState(0)
   const [completing, setCompleting] = useState(false)
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null)
   const navigate = useNavigate()
@@ -40,12 +41,17 @@ export function CustomerBookingsPage() {
   async function handleCompleteEvent(booking: ApiBooking) {
     try {
       setCompleting(true)
-      await bookingsApi.complete(booking.id, feedbackText)
-      setFeedbackSuccess('Event marked as completed! Your feedback has been shared with your specialists.')
+      await bookingsApi.complete(booking.id, feedbackText, rating || undefined)
+      setFeedbackSuccess(
+        rating
+          ? 'Event completed. Your rating is now published on your specialists’ profiles.'
+          : 'Event completed. Your note has been sent to your specialists.'
+      )
       setTimeout(() => {
         setCompleteBooking(null)
         setFeedbackSuccess(null)
         setFeedbackText('')
+        setRating(0)
       }, 1500)
       await loadBookings()
     } catch (err: unknown) {
@@ -482,7 +488,7 @@ export function CustomerBookingsPage() {
                         {step.key === 'advance_paid_booking_confirmed' && 'Advance escrow deposit held securely by HiddenStage'}
                         {step.key === 'service_in_progress' && `Scheduled event day: ${formatShortDate(selectedBooking.event_date || '')}`}
                         {step.key === 'event_completed' && 'Celebration executed successfully'}
-                        {step.key === 'review_submitted' && 'Feedback submitted and ratings published'}
+                        {step.key === 'review_submitted' && 'Review published on your specialists’ profiles'}
                       </p>
                     </div>
                   </div>
@@ -548,9 +554,43 @@ export function CustomerBookingsPage() {
               <>
                 <p style={{ fontSize: '0.88rem', color: 'var(--color-ink)', lineHeight: 1.5, margin: '0 0 1rem' }}>
                   Marking your event completed confirms that your booked specialists have delivered their services.
-                  You can also leave a note of appreciation or review feedback that will be delivered directly to their
-                  communication channel.
+                  You can also rate them and leave a note. Ratings and notes appear publicly on each booked
+                  specialist’s profile as verified-client reviews.
                 </p>
+
+                <div style={{ marginBottom: '1.25rem' }}>
+                  <span
+                    style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--color-ink)' }}
+                  >
+                    RATE YOUR SPECIALISTS (OPTIONAL)
+                  </span>
+                  <div role="radiogroup" aria-label="Rating" style={{ display: 'flex', gap: '0.35rem' }}>
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={rating === value}
+                        aria-label={`${value} star${value > 1 ? 's' : ''}`}
+                        onClick={() => setRating(rating === value ? 0 : value)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          padding: '0.15rem',
+                          color: value <= rating ? 'var(--color-orange)' : 'var(--color-line)',
+                        }}
+                      >
+                        <Icon name="star" size={26} />
+                      </button>
+                    ))}
+                  </div>
+                  <p style={{ margin: '0.35rem 0 0', fontSize: '0.75rem', color: 'var(--color-muted)' }}>
+                    {rating
+                      ? `${rating} of 5 — published on each booked specialist’s public profile.`
+                      : 'A rating is published publicly. Without one, your note is only sent privately.'}
+                  </p>
+                </div>
 
                 <div style={{ marginBottom: '1.25rem' }}>
                   <label

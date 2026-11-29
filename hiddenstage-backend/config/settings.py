@@ -131,6 +131,7 @@ INSTALLED_APPS = [
     "apps.quotations",
     "apps.commitments",
     "apps.network",
+    "apps.reviews",
     "apps.administration",
 ]
 

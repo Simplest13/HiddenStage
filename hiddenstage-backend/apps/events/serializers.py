@@ -266,6 +266,20 @@ class CustomerBookingSerializer(serializers.ModelSerializer):
             "total_pending_paise": max(0, total_booked - total_paid),
         }
 
+    def _all_reviewed(self, obj, commits) -> bool:
+        """True when every active commitment on the event carries a published review."""
+        if not commits:
+            return False
+        if hasattr(obj, "_cached_all_reviewed"):
+            return obj._cached_all_reviewed
+        from apps.reviews.models import Review, ReviewVisibility
+
+        reviewed = Review.objects.filter(
+            commitment__in=commits, visibility=ReviewVisibility.PUBLIC
+        ).count()
+        obj._cached_all_reviewed = reviewed >= len(commits)
+        return obj._cached_all_reviewed
+
     def get_lifecycle_stage(self, obj) -> str:
         if hasattr(obj, "_cached_lifecycle_stage"):
             return obj._cached_lifecycle_stage
@@ -285,6 +299,9 @@ class CustomerBookingSerializer(serializers.ModelSerializer):
             # If event date has passed or customer confirmed event completion (closed_at set)
             if is_past or (obj.closed_at and (obj.event_date is None or obj.event_date <= today)):
                 stage = "event_completed" if (total_paid >= total_booked and total_booked > 0) else "final_payment_pending"
+                # Step 11 only becomes true when every booked specialist has a review.
+                if stage == "event_completed" and self._all_reviewed(obj, commits):
+                    stage = "review_submitted"
             elif is_today:
                 stage = "service_in_progress"
             elif total_paid > 0:

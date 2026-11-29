@@ -12,7 +12,9 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import User
+from django.utils import timezone
+
+from apps.accounts.models import Notification, User
 from apps.core.permissions import IsCustomer, IsProvider
 from apps.core.validators import (
     validate_portfolio_upload,
@@ -27,6 +29,7 @@ from apps.profiles.models import (
     ProviderProfile,
     ProviderService,
     ServiceCategory,
+    VerificationStatus,
 )
 from apps.profiles.serializers import (
     CustomerProfileSerializer,
@@ -137,6 +140,60 @@ class CustomerProfileView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save(user=request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProviderVerificationView(APIView):
+    """Provider submits evidence so Admin has something to review (PRD section 17).
+
+    Submission only ever moves an unverified or rejected profile into PENDING; it can
+    never mark a profile verified by itself. Approval stays with staff.
+    """
+
+    permission_classes = [IsProvider]
+
+    @extend_schema(request=None, responses={200: ProviderProfileSerializer})
+    def post(self, request):
+        note = (request.data.get("note") or "").strip()
+        if len(note) < 20:
+            raise ValidationError(
+                {"note": "Describe the evidence you can provide (at least 20 characters)."}
+            )
+        if len(note) > 2000:
+            raise ValidationError({"note": "Keep the description under 2000 characters."})
+
+        with transaction.atomic():
+            profile = (
+                ProviderProfile.objects.select_for_update()
+                .filter(user=request.user)
+                .first()
+            )
+            if profile is None:
+                return Response(
+                    {"detail": "Complete your professional profile first."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            if profile.verification_status == VerificationStatus.PENDING:
+                return Response(
+                    {"detail": "Your verification is already under review."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            if profile.verification_status == VerificationStatus.VERIFIED:
+                return Response(
+                    {"detail": "This profile is already verified."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            profile.verification_status = VerificationStatus.PENDING
+            profile.verification_note = note
+            profile.verification_submitted_at = timezone.now()
+            profile.save(
+                update_fields=[
+                    "verification_status",
+                    "verification_note",
+                    "verification_submitted_at",
+                    "updated_at",
+                ]
+            )
+        return Response(ProviderProfileSerializer(profile).data)
 
 
 class ProviderProfileView(APIView):

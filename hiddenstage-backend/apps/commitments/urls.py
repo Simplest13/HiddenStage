@@ -55,4 +55,9 @@ urlpatterns = [
         views.CommitmentReleaseView.as_view(),
         name="commitment-release",
     ),
+    path(
+        "provider/reports/commitments.csv",
+        views.ProviderCommitmentsExportView.as_view(),
+        name="provider-commitments-export",
+    ),
 ]

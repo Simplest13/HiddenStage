@@ -308,6 +308,8 @@ function ProfilePage() {
         }
       />
 
+      {profile && <VerificationCard profile={profile} onSubmitted={() => data.reload()} />}
+
       {profile && (
         <div style={{ background: 'var(--color-surface, #fff)', border: '1px solid var(--color-border)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -2112,4 +2114,96 @@ function CoveragePage() {
       </form>
     </Card>
   </section>
+}
+
+/**
+ * Verification is a staff decision; the provider can only submit evidence for
+ * review. Pending and verified profiles cannot resubmit.
+ */
+function VerificationCard({ profile, onSubmitted }: { profile: ApiProviderProfile; onSubmitted: () => void }) {
+  const { showToast } = useToast()
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const status = profile.verification_status ?? 'UNVERIFIED'
+  const canSubmit = status === 'UNVERIFIED' || status === 'REJECTED'
+
+  async function submitVerification() {
+    try {
+      setBusy(true)
+      setError('')
+      await profilesApi.submitProviderVerification(note)
+      showToast('Verification evidence submitted for review.', 'success')
+      setNote('')
+      onSubmitted()
+    } catch (err) {
+      setError((err as Error)?.message || 'Could not submit verification evidence.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      className="card"
+      style={{
+        padding: '1.25rem',
+        marginBottom: '1.5rem',
+        border: status === 'VERIFIED' ? '1px solid var(--color-success)' : '1px solid var(--color-border)',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+        <strong style={{ fontSize: '1.05rem' }}>Profile verification</strong>
+        <Badge tone={status === 'VERIFIED' ? 'success' : status === 'PENDING' ? 'warning' : 'neutral'}>
+          {verificationStatusLabels[status]}
+        </Badge>
+        {status === 'PENDING' && profile.verification_submitted_at ? (
+          <span style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>
+            Submitted {formatShortDate(profile.verification_submitted_at)} — our team reviews it before any badge appears.
+          </span>
+        ) : null}
+      </div>
+
+      {status === 'VERIFIED' ? (
+        <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-muted)' }}>
+          Your identity and business evidence were reviewed and approved. Only reviewed profiles show a verified badge.
+        </p>
+      ) : status === 'PENDING' ? (
+        <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-muted)' }}>
+          Your evidence is with the review team. You will be notified when the decision is recorded; profile completeness alone does not verify you.
+        </p>
+      ) : (
+        <>
+          <p style={{ margin: '0 0 0.75rem', fontSize: '0.88rem', color: 'var(--color-muted)' }}>
+            {status === 'REJECTED'
+              ? 'Your previous submission was not approved. Update the evidence below and submit again.'
+              : 'Describe the evidence you can provide — business registration or GST details, address proof, and references from events you have delivered.'}
+          </p>
+          {status === 'REJECTED' && profile.verification_note ? (
+            <p style={{ margin: '0 0 0.75rem', fontSize: '0.82rem', color: 'var(--color-muted)' }}>
+              <strong>Previous submission:</strong> {profile.verification_note}
+            </p>
+          ) : null}
+          <label htmlFor="verification-note" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem' }}>
+            VERIFICATION EVIDENCE
+          </label>
+          <textarea
+            id="verification-note"
+            rows={3}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="e.g. GSTIN 29XXXXX1234X1ZX, studio address proof in Koramangala, references from two corporate events in 2026."
+            style={{ width: '100%', padding: '0.65rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-line)', fontFamily: 'inherit', fontSize: '0.88rem', resize: 'vertical' }}
+          />
+          {error ? <p className="customer-error" role="alert">{error}</p> : null}
+          <div style={{ marginTop: '0.75rem' }}>
+            <Button type="button" disabled={busy || !canSubmit || note.trim().length < 20} onClick={() => void submitVerification()}>
+              {busy ? 'Submitting…' : 'Submit for review'}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  )
 }

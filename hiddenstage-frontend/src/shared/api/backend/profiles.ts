@@ -74,6 +74,13 @@ export const profilesApi = {
   patchProviderProfile(payload: Partial<ProviderProfilePayload>) {
     return apiRequest<ApiProviderProfile>('/me/provider-profile/', { method: 'PATCH', ...jsonBody(payload) })
   },
+  /** Submits evidence for admin review; never verifies the profile by itself. */
+  submitProviderVerification(note: string) {
+    return apiRequest<ApiProviderProfile>('/me/provider-profile/verification/', {
+      method: 'POST',
+      ...jsonBody({ note }),
+    })
+  },
   listProviderServices() {
     return apiRequest<ApiProviderService[]>('/me/provider-services/')
   },

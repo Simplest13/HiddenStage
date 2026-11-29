@@ -436,7 +436,12 @@ class PublicEventFeedView(APIView):
 
 
 class EventCompleteView(APIView):
-    """Customer confirms event delivery completion and optionally leaves feedback."""
+    """Customer confirms delivery completion and records a rating for each specialist.
+
+    A rating sent with the request becomes a real, publicly attributable review per
+    active commitment. Without a rating the optional note is only delivered as a
+    message, so the platform never implies a rating was published when it was not.
+    """
 
     permission_classes = [IsCustomer]
 
@@ -450,6 +455,22 @@ class EventCompleteView(APIView):
         from apps.network.models import ChatMessage, Conversation
 
         logger = logging.getLogger(__name__)
+
+        feedback = (request.data.get("feedback") or "").strip()
+        rating = request.data.get("rating")
+        if rating not in (None, ""):
+            try:
+                rating = int(rating)
+            except (TypeError, ValueError):
+                return Response(
+                    {"rating": "Rating must be a whole number from 1 to 5."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if rating < 1 or rating > 5:
+                return Response(
+                    {"rating": "Rating must be between 1 and 5."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         with transaction.atomic():
             event = Event.objects.select_for_update().filter(customer=request.user, pk=pk).first()
@@ -466,10 +487,31 @@ class EventCompleteView(APIView):
                 )
 
             event.status = EventStatus.CLOSED
-            event.closed_at = timezone.now()
-            event.save(update_fields=["status", "closed_at", "updated_at"])
+            now = timezone.now()
+            event.closed_at = event.closed_at or now
+            event.delivery_confirmed_at = now
+            event.save(
+                update_fields=[
+                    "status",
+                    "closed_at",
+                    "delivery_confirmed_at",
+                    "updated_at",
+                ]
+            )
 
-        feedback = (request.data.get("feedback") or "").strip()
+            if rating is not None:
+                from apps.reviews.models import Review
+                from apps.reviews.services import create_review
+
+                for commitment in commits:
+                    if Review.objects.filter(commitment=commitment).exists():
+                        continue
+                    create_review(
+                        commitment_id=commitment.id,
+                        actor=request.user,
+                        rating=rating,
+                        comment=feedback,
+                    )
 
         for c in commits:
             try:
@@ -484,7 +526,7 @@ class EventCompleteView(APIView):
             except Exception as e:
                 logger.warning("Failed to create provider completion notification: %s", e)
 
-            if feedback:
+            if feedback and rating is None:
                 try:
                     conv, _ = Conversation.objects.get_or_create(
                         customer=request.user,

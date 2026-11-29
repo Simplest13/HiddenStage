@@ -154,6 +154,8 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
     coverage = ProviderCoverageSerializer(many=True, required=False)
     services = ProviderServiceSerializer(many=True, read_only=True)
     verification_status = serializers.CharField(read_only=True)
+    verification_note = serializers.CharField(read_only=True)
+    verification_submitted_at = serializers.DateTimeField(read_only=True)
     onboarding_completed_at = serializers.DateTimeField(read_only=True)
 
     class Meta:
@@ -188,6 +190,8 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
             "coverage",
             "services",
             "verification_status",
+            "verification_note",
+            "verification_submitted_at",
             "completed_at",
             "created_at",
             "updated_at",

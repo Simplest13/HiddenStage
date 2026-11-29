@@ -23,6 +23,11 @@ urlpatterns = [
         name="provider-profile",
     ),
     path(
+        "me/provider-profile/verification/",
+        views.ProviderVerificationView.as_view(),
+        name="provider-verification-submit",
+    ),
+    path(
         "me/provider-profile/photo/",
         views.ProviderBusinessPhotoUploadView.as_view(),
         name="provider-business-photo",

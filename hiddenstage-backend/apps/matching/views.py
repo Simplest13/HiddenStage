@@ -22,6 +22,7 @@ from apps.matching.serializers import (
 )
 from apps.matching.services import discover_providers, provider_opportunities
 from apps.profiles.models import PortfolioItem, ProfileTeamMember, ProviderProfile
+from apps.reviews.services import provider_rating_summary, rating_for_provider
 
 
 class PublicDirectoryView(APIView):
@@ -84,6 +85,9 @@ class PublicDirectoryView(APIView):
 
         queryset = queryset.order_by("-is_featured", "display_name")
 
+        # One grouped query for every listed provider: real, published ratings only.
+        ratings = provider_rating_summary(p.user_id for p in queryset)
+
         results = []
         for p in queryset:
             coverages = list(p.coverage.all())
@@ -138,8 +142,8 @@ class PublicDirectoryView(APIView):
                     }
                     for c in coverages
                 ],
-                "rating": None,
-                "review_count": 0,
+                "rating": ratings.get(p.user_id, {}).get("rating"),
+                "review_count": ratings.get(p.user_id, {}).get("review_count", 0),
                 "is_featured": bool(getattr(p, "is_featured", False)),
             })
         data = PublicDirectoryProviderSerializer(results, many=True).data
@@ -273,6 +277,7 @@ class ProviderDetailView(APIView):
         )
 
         declared_cats = provider.declared_categories()
+        rating_summary = rating_for_provider(provider.user_id)
 
         payload = {
             "id": provider.id,
@@ -304,8 +309,8 @@ class ProviderDetailView(APIView):
             "portfolio": portfolio_items,
             "portfolio_items": portfolio_items,
             "team_members": team_members_data,
-            "rating": None,
-            "review_count": 0,
+            "rating": rating_summary["rating"],
+            "review_count": rating_summary["review_count"],
         }
         data = ProviderDetailSerializer(payload).data
         if not is_owner and not request.user.is_authenticated:

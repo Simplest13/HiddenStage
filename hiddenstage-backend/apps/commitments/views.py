@@ -1,5 +1,7 @@
+import csv
 from uuid import uuid4
 from django.db import transaction
+from django.http import HttpResponse
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
@@ -18,7 +20,7 @@ from apps.commitments.serializers import (
     ReleaseRequestSerializer,
 )
 from apps.commitments.services import accept_quotation, release_commitment
-from apps.core.permissions import IsCustomer, IsCustomerOrProvider
+from apps.core.permissions import IsCustomer, IsCustomerOrProvider, IsProvider
 
 COMMITMENT_QUERYSET = Commitment.objects.select_related(
     "event", "provider", "provider__provider_profile", "customer", "revision"
@@ -264,3 +266,58 @@ class SimulatePaymentView(APIView):
                 "invoice": InvoiceSerializer(invoice).data,
             }
         )
+
+
+def _rupees(paise: int) -> str:
+    """Render integer paise as a fixed two-decimal rupee string without floats."""
+    return f"{paise // 100}.{paise % 100:02d}"
+
+
+class ProviderCommitmentsExportView(APIView):
+    """CSV export of the provider's own commitments (PRD section 20).
+
+    Only persisted records the provider already owns are exported: no projected
+    revenue, no quote values dressed up as earnings.
+    """
+
+    permission_classes = [IsProvider]
+
+    @extend_schema(exclude=True)
+    def get(self, request):
+        commitments = (
+            Commitment.objects.filter(provider=request.user)
+            .select_related("event", "customer", "review")
+            .order_by("-accepted_at")
+        )
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = 'attachment; filename="hiddenstage-commitments.csv"'
+        writer = csv.writer(response)
+        writer.writerow(
+            [
+                "Commitment",
+                "Event",
+                "Event date",
+                "Customer",
+                "Accepted on",
+                "Amount (INR)",
+                "Status",
+                "Review rating",
+            ]
+        )
+        for commitment in commitments:
+            review = getattr(commitment, "review", None)
+            writer.writerow(
+                [
+                    str(commitment.id),
+                    commitment.event.name,
+                    commitment.event.event_date.isoformat()
+                    if commitment.event.event_date
+                    else "",
+                    commitment.customer.full_name,
+                    commitment.accepted_at.isoformat() if commitment.accepted_at else "",
+                    _rupees(commitment.total_paise),
+                    commitment.status,
+                    review.rating if review else "",
+                ]
+            )
+        return response

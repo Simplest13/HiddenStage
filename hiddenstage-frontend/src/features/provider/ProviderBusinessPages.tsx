@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { routes } from '../../app/routes/routePaths'
 import { useAuth } from '../../app/auth/useAuth'
-import { Badge, ButtonLink, Card, CardLink, EmptyState, ErrorState, Select, Spinner } from '../../shared/ui'
+import { Badge, Button, ButtonLink, Card, CardLink, EmptyState, ErrorState, Select, Spinner } from '../../shared/ui'
 import { Icon } from '../../shared/ui/Icon'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { networkApi } from '../../shared/api/backend/network'
@@ -254,7 +254,7 @@ export function ProviderAnalyticsPage() {
       eyebrow="BUSINESS ANALYTICS"
       title="Business analytics"
       intro="Performance derived from your confirmed bookings, quotations and matched requests. Quotation value, confirmed booking value and money received are different measures and are never combined here."
-      action={<Select label="Period" name="analyticsPeriod" value={String(months)} onChange={(event) => setMonths(Number(event.target.value))}><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12">Last 12 months</option></Select>}
+      action={<div style={{ display: 'flex', gap: '0.5rem', alignItems: 'end', flexWrap: 'wrap' }}><Select label="Period" name="analyticsPeriod" value={String(months)} onChange={(event) => setMonths(Number(event.target.value))}><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12">Last 12 months</option></Select><Button variant="secondary" onClick={() => { window.location.href = '/api/v1/provider/reports/commitments.csv' }}>Export commitments (CSV)</Button></div>}
     />
     {state.error && <ErrorState description={state.error} onRetry={state.reload} />}
     {state.loading && <Spinner label="Calculating analytics" />}

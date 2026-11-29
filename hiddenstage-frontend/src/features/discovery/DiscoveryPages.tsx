@@ -13,7 +13,7 @@ import { Clock, MapPin, Phone, ShieldCheck } from 'kubai-icons-react'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { networkApi } from '../../shared/api/backend/ecosystem'
 import { useApiData } from '../../shared/api/backend/useApiData'
-import { formatPaise } from '../../shared/api/backend/format'
+import { formatPaise, formatShortDate } from '../../shared/api/backend/format'
 import { useAuth } from '../../app/auth/useAuth'
 import { useToast } from '../../shared/ui/useToast'
 import { resolveMediaUrl } from '../../shared/api/client'
@@ -1382,13 +1382,13 @@ export function ProviderProfilePage() {
           {activeTab === 'reviews' && (
             <div className="wmg-card-section">
               <h2>Verified Client Reviews</h2>
-              <div style={{ padding: '2rem 1rem', textAlign: 'center', background: 'var(--color-surface-subtle, #f8f9fa)', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                <div style={{ marginBottom: '0.5rem' }}><Icon name="star" size={36} /></div>
-                <h3 style={{ margin: '0 0 0.5rem 0' }}>Verified Reviews & Ratings</h3>
-                <p style={{ maxWidth: '480px', margin: '0 auto', color: 'var(--color-text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                  Reviews on HiddenStage are submitted exclusively by verified clients upon event completion to prevent manufactured testimonials.
+              {liveProvider ? (
+                <ProviderReviewsPanel providerId={liveProvider.id} />
+              ) : (
+                <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
+                  Reviews load once this profile is available.
                 </p>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -1470,6 +1470,139 @@ export function ProviderProfilePage() {
           </div>
         </Modal>
       )}
+    </div>
+  )
+}
+
+function RatingStars({ value, size = 16 }: { value: number; size?: number }) {
+  return (
+    <span aria-label={`${value} out of 5`} style={{ display: 'inline-flex', gap: '2px' }}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Icon
+          key={star}
+          name="star"
+          size={size}
+          color={star <= Math.round(value) ? 'var(--color-orange)' : 'var(--color-line)'}
+        />
+      ))}
+    </span>
+  )
+}
+
+/**
+ * Published reviews only. Reviews are written by customers after they confirm a
+ * booking is complete, so nothing here is seeded, imported or invented.
+ */
+function ProviderReviewsPanel({ providerId }: { providerId: string }) {
+  const { data, loading, error } = useApiData(
+    () => marketplaceApi.providerReviews(providerId),
+    [providerId],
+    { key: `provider-reviews:${providerId}` }
+  )
+
+  if (loading && !data) {
+    return (
+      <div style={{ padding: '1.5rem', display: 'grid', placeItems: 'center' }}>
+        <Spinner />
+      </div>
+    )
+  }
+
+  if (error && !data) {
+    return (
+      <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
+        Reviews are unavailable right now. Please try again shortly.
+      </p>
+    )
+  }
+
+  const reviews = data?.results ?? []
+
+  if (reviews.length === 0) {
+    return (
+      <div
+        style={{
+          padding: '2rem 1rem',
+          textAlign: 'center',
+          background: 'var(--color-surface-subtle, #f8f9fa)',
+          borderRadius: '12px',
+          border: '1px solid var(--color-border)',
+        }}
+      >
+        <div style={{ marginBottom: '0.5rem' }}>
+          <Icon name="star" size={36} />
+        </div>
+        <h3 style={{ margin: '0 0 0.5rem 0' }}>No verified reviews yet</h3>
+        <p style={{ maxWidth: '480px', margin: '0 auto', color: 'var(--color-text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+          Reviews can only be written by customers after they confirm a booking is complete. This
+          profile has not been reviewed on HiddenStage yet.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: '1.25rem' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '1rem',
+          flexWrap: 'wrap',
+          padding: '1rem 1.25rem',
+          background: 'var(--color-surface-subtle, #f8f9fa)',
+          borderRadius: '12px',
+          border: '1px solid var(--color-border)',
+        }}
+      >
+        <strong style={{ fontSize: '2rem', lineHeight: 1 }}>
+          {data?.rating ? data.rating.toFixed(1) : '—'}
+        </strong>
+        <div>
+          <RatingStars value={data?.rating ?? 0} size={18} />
+          <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
+            {data?.review_count ?? reviews.length} verified {data?.review_count === 1 ? 'review' : 'reviews'}
+          </div>
+        </div>
+      </div>
+
+      {reviews.map((review) => (
+        <article
+          key={review.id}
+          style={{
+            padding: '1.1rem 1.25rem',
+            borderRadius: '12px',
+            border: '1px solid var(--color-border)',
+            display: 'grid',
+            gap: '0.45rem',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <strong style={{ fontSize: '0.95rem' }}>{review.author_name}</strong>
+            <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+              {formatShortDate(review.created_at)}
+            </span>
+          </div>
+          <RatingStars value={review.rating} />
+          {review.comment ? (
+            <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.6 }}>{review.comment}</p>
+          ) : null}
+          {review.provider_reply ? (
+            <div
+              style={{
+                marginTop: '0.35rem',
+                paddingLeft: '0.75rem',
+                borderLeft: '2px solid var(--color-border)',
+                fontSize: '0.85rem',
+                color: 'var(--color-text-muted)',
+              }}
+            >
+              <strong style={{ display: 'block', marginBottom: '0.15rem' }}>Reply from the specialist</strong>
+              {review.provider_reply}
+            </div>
+          ) : null}
+        </article>
+      ))}
     </div>
   )
 }

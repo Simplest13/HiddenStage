@@ -227,6 +227,23 @@ def set_provider_verification(
         note=note,
         metadata={"from": previous, "to": verification_status, "kind": profile.kind},
     )
+
+    # The provider must learn the outcome, otherwise submission is a dead end.
+    if verification_status in {VerificationStatus.VERIFIED, VerificationStatus.REJECTED}:
+        from apps.accounts.models import Notification
+
+        approved = verification_status == VerificationStatus.VERIFIED
+        Notification.objects.create(
+            user=profile.user,
+            title="Verification approved" if approved else "Verification needs attention",
+            message=(
+                "Your professional profile is now verified on HiddenStage."
+                if approved
+                else "Your verification request was rejected. Update your evidence and submit again."
+            ),
+            notification_type="VERIFICATION",
+            action_url="/app/provider/profile",
+        )
     return profile
 
 
