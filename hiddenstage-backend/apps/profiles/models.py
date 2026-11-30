@@ -278,17 +278,52 @@ class ProviderProfile(UUIDModel):
         else:
             has_active_service = self.services.filter(is_active=True).exists()
 
-        if hasattr(self, "_prefetched_objects_cache") and "coverage" in self._prefetched_objects_cache:
-            has_coverage = len(self.coverage.all()) > 0
+        if self.kind == ProviderKind.MANAGER:
+            has_location = self.operating_cities.exists() or self.coverage.exists()
         else:
-            has_coverage = self.coverage.exists()
+            if hasattr(self, "_prefetched_objects_cache") and "coverage" in self._prefetched_objects_cache:
+                has_location = len(self.coverage.all()) > 0
+            else:
+                has_location = self.coverage.exists()
 
         return bool(
             self.display_name
             and self.contact
             and has_active_service
-            and has_coverage
+            and has_location
         )
+
+    def get_operating_cities(self) -> list[dict]:
+        """Return list of operating cities (dicts with id, city, state, is_primary).
+        Falls back to distinct cities from ProviderCoverage if no ManagerOperatingCity configured.
+        """
+        cities = list(
+            self.operating_cities.all().values("id", "city", "state", "is_primary")
+        )
+        if cities:
+            return cities
+        # Backward-compatibility fallback: derive from ProviderCoverage
+        coverage_cities = (
+            self.coverage.values("city", "state")
+            .distinct()
+            .order_by("city")
+        )
+        res = []
+        for idx, item in enumerate(coverage_cities):
+            res.append({
+                "id": None,
+                "city": item["city"],
+                "state": item["state"],
+                "is_primary": idx == 0,
+            })
+        return res
+
+    def get_operating_city_names(self) -> list[str]:
+        """Return list of distinct city names for matching query."""
+        cities = list(self.operating_cities.values_list("city", flat=True))
+        if cities:
+            return cities
+        return list(self.coverage.values_list("city", flat=True).distinct())
 
     def refresh_completion(self):
         if self.is_complete() and self.completed_at is None:
@@ -356,6 +391,46 @@ class ProviderCoverage(UUIDModel):
 
     def __str__(self):
         return f"{self.locality}, {self.city} {self.pin_code}"
+
+
+class ManagerOperatingCity(UUIDModel):
+    """An explicit operating city configured by an Event Manager."""
+
+    provider = models.ForeignKey(
+        ProviderProfile, on_delete=models.CASCADE, related_name="operating_cities"
+    )
+    city = models.CharField(max_length=80)
+    state = models.CharField(max_length=80)
+    is_primary = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "manager operating cities"
+        ordering = ["-is_primary", "city"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "city", "state"],
+                name="uniq_manager_operating_city",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["city", "state"], name="op_city_state_idx"),
+            models.Index(fields=["provider", "is_primary"], name="op_city_provider_prim_idx"),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.city = normalize_text(self.city)
+        self.state = normalize_text(self.state)
+        # If this is the only operating city for this provider, make it primary automatically
+        if (self._state.adding or not ManagerOperatingCity.objects.filter(pk=self.pk).exists()) and not ManagerOperatingCity.objects.filter(provider=self.provider).exists():
+            self.is_primary = True
+        # If this city is marked primary, unset primary on other operating cities for this provider
+        if self.is_primary:
+            ManagerOperatingCity.objects.filter(provider=self.provider, is_primary=True).exclude(pk=self.pk).update(is_primary=False)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.city}, {self.state} ({'Primary' if self.is_primary else 'Secondary'})"
 
 
 class PortfolioMediaKind(models.TextChoices):

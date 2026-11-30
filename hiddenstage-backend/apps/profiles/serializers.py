@@ -8,6 +8,7 @@ from rest_framework import serializers
 from apps.core.validators import normalize_pin_code, normalize_text, validate_pin_code
 from apps.profiles.models import (
     CustomerProfile,
+    ManagerOperatingCity,
     PortfolioItem,
     PortfolioMediaKind,
     PortfolioVisibility,
@@ -113,6 +114,25 @@ class ProviderCoverageSerializer(serializers.ModelSerializer):
 
     def validate_state(self, value):
         return normalize_text(value)
+
+
+class ManagerOperatingCitySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ManagerOperatingCity
+        fields = ["id", "city", "state", "is_primary", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+    def validate_city(self, value):
+        val = normalize_text(value)
+        if len(val) < 2:
+            raise serializers.ValidationError("Enter a valid city name.")
+        return val
+
+    def validate_state(self, value):
+        val = normalize_text(value)
+        if len(val) < 2:
+            raise serializers.ValidationError("Enter a valid state name.")
+        return val
 
 
 class ProviderServiceSerializer(serializers.ModelSerializer):
@@ -517,6 +537,7 @@ class ManagerSearchSerializer(serializers.ModelSerializer):
 
 __all__ = [
     "CustomerProfileSerializer",
+    "ManagerOperatingCitySerializer",
     "ProviderCoverageSerializer",
     "ProviderProfileSerializer",
     "ProviderPublicSerializer",

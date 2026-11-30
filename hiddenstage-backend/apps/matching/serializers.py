@@ -106,6 +106,8 @@ class ProviderOpportunitySerializer(serializers.Serializer):
     locality = serializers.CharField()
     city = serializers.CharField()
     state = serializers.CharField()
+    submitted_at = serializers.DateTimeField(required=False, allow_null=True)
+    total_budget_paise = serializers.IntegerField(required=False, allow_null=True)
     requirements = OpportunityRequirementSerializer(many=True)
     invitation_status = serializers.CharField(allow_null=True)
     already_quoted = serializers.BooleanField()

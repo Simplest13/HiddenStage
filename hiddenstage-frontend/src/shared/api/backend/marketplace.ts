@@ -123,6 +123,31 @@ export const marketplaceApi = {
   listProviderOpportunities() {
     return apiRequest<ApiProviderOpportunity[]>('/provider/opportunities/')
   },
+  /** City-based published event requests for Event Managers in their operating cities. */
+  listManagerCityRequests(params?: {
+    city?: string
+    category?: string
+    event_type?: string
+    date_from?: string
+    date_to?: string
+    budget_min?: number
+    budget_max?: number
+    search?: string
+    sort?: string
+  }) {
+    const searchParams = new URLSearchParams()
+    if (params?.city) searchParams.set('city', params.city)
+    if (params?.category) searchParams.set('category', params.category)
+    if (params?.event_type) searchParams.set('event_type', params.event_type)
+    if (params?.date_from) searchParams.set('date_from', params.date_from)
+    if (params?.date_to) searchParams.set('date_to', params.date_to)
+    if (params?.budget_min !== undefined) searchParams.set('budget_min', String(params.budget_min))
+    if (params?.budget_max !== undefined) searchParams.set('budget_max', String(params.budget_max))
+    if (params?.search) searchParams.set('search', params.search)
+    if (params?.sort) searchParams.set('sort', params.sort)
+    const qs = searchParams.toString()
+    return apiRequest<ApiProviderOpportunity[]>(`/manager/city-requests/${qs ? `?${qs}` : ''}`)
+  },
 
   listProviderInvitations(status?: string) {
     return apiRequest<ApiInvitation[]>(`/provider/invitations/${queryString({ status })}`)

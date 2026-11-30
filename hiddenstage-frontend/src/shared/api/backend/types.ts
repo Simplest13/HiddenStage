@@ -361,11 +361,22 @@ export type ApiProviderOpportunity = {
   city: string
   state: string
   pin_code?: string
+  submitted_at?: string | null
+  total_budget_paise?: number | null
   requirements: ApiOpportunityRequirement[]
   invitation_status: InvitationStatus | null
   already_quoted: boolean
   quotation_status: QuotationStatus | null
   latest_revision_status: QuoteRevisionStatus | null
+}
+
+export type ApiManagerOperatingCity = {
+  id: string | null
+  city: string
+  state: string
+  is_primary: boolean
+  is_derived?: boolean
+  created_at?: string
 }
 
 export type ApiNetworkProfile = {

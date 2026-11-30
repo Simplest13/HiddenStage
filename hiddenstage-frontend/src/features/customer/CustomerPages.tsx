@@ -4,7 +4,7 @@ import { Award, Calendar, CircleCheck, Folder, Sparkles } from 'kubai-icons-reac
 import { Icon } from '../../shared/ui/Icon'
 import { customerEventPath, routes } from '../../app/routes/routePaths'
 import { useAuth, useAuthActions, useTheme } from '../../app/auth/useAuth'
-import { Avatar, Button, ButtonLink, Card, CardLink, EmptyState, ErrorState, Input, Select, Spinner } from '../../shared/ui'
+import { Avatar, Button, ButtonLink, Card, CardLink, EmptyState, ErrorState, Input, LocationSelector, Select, Spinner } from '../../shared/ui'
 import { eventsApi } from '../../shared/api/backend/events'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { profilesApi } from '../../shared/api/backend/profiles'
@@ -692,42 +692,23 @@ function SettingsPage() {
                     value={values.bio}
                     onChange={(e) => setValues((v) => ({ ...v, bio: e.target.value }))}
                   />
-                  <Input
-                    label="PIN Code"
-                    name="pinCode"
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    required
-                    value={values.pinCode}
-                    onChange={(e) => setValues((v) => ({ ...v, pinCode: e.target.value.replace(/\D/g, '') }))}
+                  <LocationSelector
+                    value={{
+                      pinCode: values.pinCode,
+                      locality: values.locality,
+                      city: values.city,
+                      state: values.state,
+                    }}
+                    onChange={(next) =>
+                      setValues((v) => ({
+                        ...v,
+                        pinCode: next.pinCode,
+                        locality: next.locality,
+                        city: next.city,
+                        state: next.state,
+                      }))
+                    }
                   />
-                  <Input
-                    label="Locality"
-                    name="locality"
-                    required
-                    minLength={2}
-                    value={values.locality}
-                    onChange={(e) => setValues((v) => ({ ...v, locality: e.target.value }))}
-                  />
-                  <div className="event-form-grid">
-                    <Input
-                      label="City"
-                      name="city"
-                      required
-                      minLength={2}
-                      value={values.city}
-                      onChange={(e) => setValues((v) => ({ ...v, city: e.target.value }))}
-                    />
-                    <Input
-                      label="State"
-                      name="state"
-                      required
-                      minLength={2}
-                      value={values.state}
-                      onChange={(e) => setValues((v) => ({ ...v, state: e.target.value }))}
-                    />
-                  </div>
                   {locationError && <p className="customer-error" role="alert">{locationError}</p>}
                   {locationNotice && <p className="form-success" role="status">{locationNotice}</p>}
                   <div className="customer-form__actions">

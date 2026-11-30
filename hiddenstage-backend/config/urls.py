@@ -38,6 +38,7 @@ urlpatterns = [
     path("", RootHealthView.as_view(), name="root-health"),
     path("admin/", admin.site.urls),
     path("api/v1/health/", include("apps.core.urls")),
+    path("api/v1/locations/", include("apps.core.location_urls")),
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/", include("apps.profiles.urls")),
     path("api/v1/", include("apps.events.urls")),

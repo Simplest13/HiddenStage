@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMatches, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../shared/ui/Icon'
 import { routes } from '../../app/routes/routePaths'
-import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, Modal, Select, Spinner, Textarea, useToast } from '../../shared/ui'
+import { Avatar, Badge, Button, ButtonLink, Card, Checkbox, EmptyState, ErrorState, FALLBACK_STATES, Input, LocationSelector, type LocationValue, Modal, Select, Spinner, Textarea, useToast } from '../../shared/ui'
+import { locationsApi } from '../../shared/api/backend/locations'
 import { networkApi } from '../../shared/api/backend/network'
 import { profilesApi } from '../../shared/api/backend/profiles'
 import { sessionApi } from '../../shared/api/backend/session'
@@ -31,6 +32,7 @@ import { ProviderAnalyticsPage, ProviderDashboardPage, ProviderExecutionPage } f
 import {
   CommitmentsPage,
   InboxPage,
+  ManagerCityRequestsPage,
   OpportunitiesPage,
   QuotationsPage,
   QuoteEditorPage,
@@ -44,7 +46,7 @@ import '../network/network.css'
 import './provider.css'
 import './workspace.css'
 
-type Page = 'providerHome' | 'providerProfile' | 'providerServices' | 'providerCoverage' | 'providerOpportunities' | 'providerRequests' | 'providerQuotes' | 'providerQuoteEditor' | 'providerCommitments' | 'providerAnalytics' | 'providerExecution'
+type Page = 'providerHome' | 'providerProfile' | 'providerServices' | 'providerCoverage' | 'providerOpportunities' | 'providerCityRequests' | 'providerRequests' | 'providerQuotes' | 'providerQuoteEditor' | 'providerCommitments' | 'providerAnalytics' | 'providerExecution'
 
 const providerKindLabels = {
   MANAGER: 'Manager',
@@ -69,6 +71,7 @@ export default function ProviderPages() {
   if (page === 'providerServices') return <ServicesPage />
   if (page === 'providerCoverage') return <CoveragePage />
   if (page === 'providerOpportunities') return <OpportunitiesPage />
+  if (page === 'providerCityRequests') return <ManagerCityRequestsPage />
   if (page === 'providerRequests') return <InboxPage />
   if (page === 'providerQuotes') return <QuotationsPage />
   if (page === 'providerQuoteEditor') return <QuoteEditorPage />
@@ -735,7 +738,7 @@ function ProfilePage() {
       )}
 
       {profile && activeTab === 'coverage' && (
-        <EmbeddedCoverageManager onCoverageChanged={() => data.reload()} />
+        <EmbeddedCoverageManager providerKind={kind} onCoverageChanged={() => data.reload()} />
       )}
 
       {profile && activeTab === 'portfolio' && (
@@ -771,17 +774,254 @@ function ProfilePage() {
   )
 }
 
-function EmbeddedCoverageManager({ onCoverageChanged }: { onCoverageChanged?: () => void }) {
+function ManagerOperatingCitiesSection({ onCitiesChanged }: { onCitiesChanged?: () => void }) {
+  const { showToast } = useToast()
+  const data = useApiData(() => profilesApi.listOperatingCities(), [])
+  const cities = data.data ?? []
+
+  const [states, setStates] = useState<string[]>(FALLBACK_STATES)
+  const [selectedState, setSelectedState] = useState('')
+  const [availableCities, setAvailableCities] = useState<string[]>([])
+  const [selectedCity, setSelectedCity] = useState('')
+  const [customCity, setCustomCity] = useState('')
+  const [isPrimary, setIsPrimary] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    locationsApi.getStates().then((res) => {
+      if (res.states && res.states.length > 0) setStates(res.states)
+    }).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!selectedState) {
+      setAvailableCities([])
+      setSelectedCity('')
+      return
+    }
+    locationsApi.getCities(selectedState).then((res) => {
+      setAvailableCities(res.cities || [])
+    }).catch(() => setAvailableCities([]))
+  }, [selectedState])
+
+  async function handleAddCity(e: FormEvent) {
+    e.preventDefault()
+    const targetCity = selectedCity === '__OTHER__' ? customCity.trim() : selectedCity.trim()
+    if (!selectedState) {
+      setError('Please select a state.')
+      return
+    }
+    if (!targetCity) {
+      setError('Please select or enter a city.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      await profilesApi.createOperatingCity({
+        state: selectedState,
+        city: targetCity,
+        is_primary: isPrimary || cities.length === 0,
+      })
+      showToast(`${targetCity}, ${selectedState} added as operating city.`, 'success')
+      setSelectedCity('')
+      setCustomCity('')
+      setIsPrimary(false)
+      data.reload()
+      onCitiesChanged?.()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not add operating city.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleSetPrimary(id: string, cityName: string) {
+    try {
+      await profilesApi.setPrimaryOperatingCity(id)
+      showToast(`${cityName} is now your primary operating city.`, 'success')
+      data.reload()
+      onCitiesChanged?.()
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : 'Could not set primary city.', 'error')
+    }
+  }
+
+  async function handleDelete(id: string, cityName: string) {
+    try {
+      await profilesApi.deleteOperatingCity(id)
+      showToast(`${cityName} removed from operating cities.`, 'success')
+      data.reload()
+      onCitiesChanged?.()
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : 'Could not remove operating city.', 'error')
+    }
+  }
+
+  return (
+    <div className="manager-operating-cities" style={{ marginBottom: '2.5rem' }}>
+      <div style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+          <h3 style={{ margin: 0 }}>Operating Cities ({cities.length})</h3>
+          <Badge tone="accent">Event Manager Scope</Badge>
+        </div>
+        <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-muted)' }}>
+          As an Event Manager, you discover and quote published event requests across entire cities. Configure your primary operating city and any additional regions you service.
+        </p>
+      </div>
+
+      {data.error && <ErrorState description={data.error} onRetry={data.reload} />}
+      {data.loading && <Spinner label="Loading operating cities" />}
+
+      {cities.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
+          {cities.map((item, idx) => (
+            <div
+              key={item.id || `${item.city}-${idx}`}
+              className="card"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '0.85rem 1.15rem',
+                borderLeft: item.is_primary ? '4px solid var(--color-orange, #ff7a00)' : undefined,
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <Icon name="mapPin" size={16} />
+                  <strong style={{ fontSize: '1rem' }}>{item.city}</strong>
+                  <span style={{ color: 'var(--color-muted)', fontSize: '0.875rem' }}>{item.state}</span>
+                  {item.is_primary && <Badge tone="accent">Primary Operating City</Badge>}
+                  {item.is_derived && <Badge tone="neutral">Derived from coverage</Badge>}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {!item.is_primary && item.id && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleSetPrimary(item.id!, item.city)}
+                  >
+                    Set as Primary
+                  </Button>
+                )}
+                {item.id && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="quiet"
+                    onClick={() => handleDelete(item.id!, item.city)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Card style={{ padding: '1.25rem' }}>
+        <h4 style={{ margin: '0 0 0.75rem 0' }}>Add an Operating City</h4>
+        <form onSubmit={handleAddCity} noValidate>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+            <Select
+              label="State / Union Territory"
+              name="opState"
+              required
+              value={selectedState}
+              onChange={(e) => {
+                setSelectedState(e.target.value)
+                setSelectedCity('')
+                setCustomCity('')
+              }}
+            >
+              <option value="">Select State...</option>
+              {states.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </Select>
+
+            {availableCities.length > 0 && selectedCity !== '__OTHER__' ? (
+              <Select
+                label="City"
+                name="opCity"
+                required
+                disabled={!selectedState}
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
+              >
+                <option value="">{selectedState ? 'Select City...' : 'Choose State first'}</option>
+                {availableCities.map((ct) => (
+                  <option key={ct} value={ct}>{ct}</option>
+                ))}
+                <option value="__OTHER__">Other (Enter custom city)</option>
+              </Select>
+            ) : (
+              <div>
+                <Input
+                  label="City"
+                  name="opCityCustom"
+                  required
+                  placeholder="Enter city name"
+                  value={selectedCity === '__OTHER__' ? customCity : selectedCity}
+                  onChange={(e) => {
+                    if (selectedCity === '__OTHER__') setCustomCity(e.target.value)
+                    else setSelectedCity(e.target.value)
+                  }}
+                />
+                {availableCities.length > 0 && (
+                  <button
+                    type="button"
+                    className="location-selector__mode-toggle"
+                    style={{ marginTop: '0.25rem', fontSize: '0.75rem' }}
+                    onClick={() => setSelectedCity('')}
+                  >
+                    Choose from list of {selectedState} cities
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div style={{ marginBottom: '1rem' }}>
+            <Checkbox
+              label="Set as primary operating city"
+              name="opIsPrimary"
+              checked={isPrimary || cities.length === 0}
+              disabled={cities.length === 0}
+              onChange={(e) => setIsPrimary(e.target.checked)}
+            />
+          </div>
+
+          {error && <p className="customer-error" role="alert" style={{ marginBottom: '1rem' }}>{error}</p>}
+
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Adding...' : '+ Add Operating City'}
+          </Button>
+        </form>
+      </Card>
+    </div>
+  )
+}
+
+function EmbeddedCoverageManager({ providerKind, onCoverageChanged }: { providerKind?: ProviderKind; onCoverageChanged?: () => void }) {
   const { showToast } = useToast()
   const data = useApiData(() => profilesApi.listProviderCoverage(), [])
   const coverage = data.data ?? []
-  const [values, setValues] = useState({ pinCode: '', locality: '', city: '', state: '' })
+  const [values, setValues] = useState<LocationValue>({ pinCode: '', locality: '', city: '', state: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!event.currentTarget.reportValidity()) return
+    if (!values.pinCode || !values.locality || !values.city || !values.state) {
+      setError('Please fill in PIN code, locality, city, and state.')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -804,10 +1044,15 @@ function EmbeddedCoverageManager({ onCoverageChanged }: { onCoverageChanged?: ()
 
   return (
     <div className="coverage-manager">
+      {/* Event Managers have operating cities */}
+      {providerKind === 'MANAGER' && (
+        <ManagerOperatingCitiesSection onCitiesChanged={onCoverageChanged} />
+      )}
+
       <div style={{ marginBottom: '1.5rem' }}>
-        <h3>Service Coverage Locations ({coverage.length})</h3>
+        <h3>Specific Service Coverage Locations ({coverage.length})</h3>
         <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-muted)' }}>
-          HiddenStage matches client event requests strictly by the exact PIN codes and localities you cover. A city name alone does not imply coverage of all areas.
+          HiddenStage matches individual service requests strictly by the exact PIN codes and localities you cover.
         </p>
       </div>
 
@@ -850,45 +1095,11 @@ function EmbeddedCoverageManager({ onCoverageChanged }: { onCoverageChanged?: ()
       <div className="card customer-form" style={{ padding: '1.25rem' }}>
         <h4 style={{ margin: '0 0 1rem 0' }}>Add a new coverage location</h4>
         <form onSubmit={submit} noValidate>
-          <div className="event-form-grid">
-            <Input
-              label="PIN code"
-              name="pinCode"
-              inputMode="numeric"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              required
-              value={values.pinCode}
-              onChange={(event) => setValues((current) => ({ ...current, pinCode: event.target.value.replace(/\D/g, '') }))}
-            />
-            <Input
-              label="Locality / Area"
-              name="locality"
-              required
-              minLength={2}
-              value={values.locality}
-              onChange={(event) => setValues((current) => ({ ...current, locality: event.target.value }))}
-            />
-          </div>
-          <div className="event-form-grid">
-            <Input
-              label="City"
-              name="city"
-              required
-              minLength={2}
-              value={values.city}
-              onChange={(event) => setValues((current) => ({ ...current, city: event.target.value }))}
-            />
-            <Input
-              label="State"
-              name="state"
-              required
-              minLength={2}
-              value={values.state}
-              onChange={(event) => setValues((current) => ({ ...current, state: event.target.value }))}
-            />
-          </div>
-          {error && <p className="customer-error" role="alert">{error}</p>}
+          <LocationSelector
+            value={values}
+            onChange={(next) => setValues(next)}
+          />
+          {error && <p className="customer-error" role="alert" style={{ marginTop: '1rem' }}>{error}</p>}
           <div style={{ marginTop: '1rem' }}>
             <Button type="submit" disabled={saving}>{saving ? 'Adding…' : '+ Add coverage location'}</Button>
           </div>

@@ -885,3 +885,325 @@ export function CommitmentsPage() {
   </section>
 }
 
+
+
+export function ManagerCityRequestsPage() {
+  const citiesState = useApiData(() => profilesApi.listOperatingCities(), [])
+  const operatingCities = citiesState.data ?? []
+
+  const [selectedCity, setSelectedCity] = useState<string>('ALL')
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('ALL')
+  const [eventType, setEventType] = useState('ALL')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [budgetMin, setBudgetMin] = useState('')
+  const [budgetMax, setBudgetMax] = useState('')
+  const [sort, setSort] = useState<'newest' | 'upcoming' | 'budget_high' | 'budget_low'>('newest')
+
+  const requestsState = useApiData(
+    () =>
+      marketplaceApi.listManagerCityRequests({
+        city: selectedCity !== 'ALL' ? selectedCity : undefined,
+        category: category !== 'ALL' ? category : undefined,
+        event_type: eventType !== 'ALL' ? eventType : undefined,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+        budget_min: budgetMin ? parseRupeesToPaise(budgetMin) ?? undefined : undefined,
+        budget_max: budgetMax ? parseRupeesToPaise(budgetMax) ?? undefined : undefined,
+        search: search.trim() || undefined,
+        sort,
+      }),
+    [selectedCity, category, eventType, dateFrom, dateTo, budgetMin, budgetMax, search, sort]
+  )
+
+  const requests: ApiProviderOpportunity[] = requestsState.data ?? []
+
+  const categories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          requests.flatMap((req) => req.requirements.map((r) => r.category_name).filter(Boolean))
+        )
+      ).sort(),
+    [requests]
+  )
+
+  const eventTypes = useMemo(
+    () => Array.from(new Set(requests.map((req) => req.event_type).filter(Boolean))).sort(),
+    [requests]
+  )
+
+  const hasFilters = Boolean(search || dateFrom || dateTo || budgetMin || budgetMax) || category !== 'ALL' || eventType !== 'ALL' || selectedCity !== 'ALL'
+
+  function resetFilters() {
+    setSelectedCity('ALL')
+    setSearch('')
+    setCategory('ALL')
+    setEventType('ALL')
+    setDateFrom('')
+    setDateTo('')
+    setBudgetMin('')
+    setBudgetMax('')
+    setSort('newest')
+  }
+
+  return (
+    <section className="customer-page">
+      <PageHeading
+        eyebrow="CITY DISCOVERY"
+        title="Explore City Requests"
+        intro="Discover and quote all published, active event requests in your configured operating cities. Venue addresses and customer contact information remain protected until a quotation is accepted."
+        action={
+          <ButtonLink to={`${routes.provider.profile}?tab=coverage`} variant="secondary">
+            Configure Operating Cities
+          </ButtonLink>
+        }
+      />
+
+      {operatingCities.length > 0 && (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+          <button
+            type="button"
+            className={`button button--sm ${selectedCity === 'ALL' ? 'button--primary' : 'button--secondary'}`}
+            onClick={() => setSelectedCity('ALL')}
+          >
+            All Operating Cities ({operatingCities.length})
+          </button>
+          {operatingCities.map((opCity, idx) => (
+            <button
+              key={opCity.id || `${opCity.city}-${idx}`}
+              type="button"
+              className={`button button--sm ${selectedCity.toLowerCase() === opCity.city.toLowerCase() ? 'button--primary' : 'button--secondary'}`}
+              onClick={() => setSelectedCity(opCity.city)}
+            >
+              <Icon name="mapPin" size={12} /> {opCity.city}
+              {opCity.is_primary && ' ★'}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {citiesState.loading && <Spinner label="Loading operating cities" />}
+
+      {!citiesState.loading && operatingCities.length === 0 && (
+        <EmptyState
+          title="No operating cities configured"
+          description="Configure the cities you operate in to automatically discover all active event requests published by organisers in those regions."
+          action={
+            <ButtonLink to={`${routes.provider.profile}?tab=coverage`}>
+              Set up operating cities
+            </ButtonLink>
+          }
+        />
+      )}
+
+      {requestsState.loading && <Spinner label="Loading city requests" />}
+      {requestsState.error && <ErrorState description={requestsState.error} onRetry={requestsState.reload} />}
+
+      {!requestsState.loading && !requestsState.error && operatingCities.length > 0 && (
+        <>
+          <Card className="filter-panel">
+            <div className="filter-panel__head">
+              <div>
+                <strong>{requests.length}</strong> {requests.length === 1 ? 'request' : 'requests'} found
+                {selectedCity !== 'ALL' && ` in ${selectedCity}`}
+              </div>
+              {hasFilters && (
+                <Button type="button" size="sm" variant="quiet" onClick={resetFilters}>
+                  Clear filters
+                </Button>
+              )}
+            </div>
+            <div className="filter-grid">
+              <Input
+                label="Search"
+                name="cityRequestSearch"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by event title, locality..."
+              />
+              <Select
+                label="Service category"
+                name="cityRequestCategory"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="ALL">All categories</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Event type"
+                name="cityRequestType"
+                value={eventType}
+                onChange={(e) => setEventType(e.target.value)}
+              >
+                <option value="ALL">All event types</option>
+                {eventTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                label="Date from"
+                name="cityRequestDateFrom"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+              />
+              <Input
+                label="Date to"
+                name="cityRequestDateTo"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+              />
+              <Input
+                label="Min budget (₹)"
+                name="cityRequestBudgetMin"
+                inputMode="numeric"
+                value={budgetMin}
+                onChange={(e) => setBudgetMin(e.target.value.replace(/[^0-9]/g, ''))}
+              />
+              <Input
+                label="Max budget (₹)"
+                name="cityRequestBudgetMax"
+                inputMode="numeric"
+                value={budgetMax}
+                onChange={(e) => setBudgetMax(e.target.value.replace(/[^0-9]/g, ''))}
+              />
+              <Select
+                label="Sort by"
+                name="cityRequestSort"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as typeof sort)}
+              >
+                <option value="newest">Newly published</option>
+                <option value="upcoming">Upcoming event date</option>
+                <option value="budget_high">Highest budget</option>
+                <option value="budget_low">Lowest budget</option>
+              </Select>
+            </div>
+          </Card>
+
+          {requests.length === 0 ? (
+            <EmptyState
+              title="No event requests found"
+              description={
+                hasFilters
+                  ? 'No requests match your current filters. Try clearing or widening your criteria.'
+                  : `There are currently no open requests published in ${
+                      selectedCity !== 'ALL' ? selectedCity : 'your operating cities'
+                    }. New customer requests will appear here automatically.`
+              }
+              action={
+                hasFilters ? (
+                  <Button type="button" variant="secondary" onClick={resetFilters}>
+                    Clear filters
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="opportunity-list">
+              {requests.map((request) => (
+                <Card as="article" className="opportunity-card" key={request.id}>
+                  <div className="opportunity-card__head">
+                    <div>
+                      <span className="eyebrow">{request.event_type.toUpperCase()}</span>
+                      <h2>{request.name}</h2>
+                      <p>
+                        {formatDate(request.event_date)} ·{' '}
+                        {formatTimeRange(request.start_time, request.end_time)} · {request.guest_count} guests
+                      </p>
+                      <p>
+                        <Icon name="mapPin" size={13} /> {request.locality}, {request.city}, {request.state}
+                      </p>
+                    </div>
+                    <div className="opportunity-card__status">
+                      {request.invitation_status === 'ACCEPTED' && (
+                        <Badge tone="success">Invitation accepted</Badge>
+                      )}
+                      {request.invitation_status === 'PENDING' && (
+                        <Badge tone="warning">Directly invited</Badge>
+                      )}
+                      {request.already_quoted && (
+                        <Badge tone="neutral">
+                          {request.latest_revision_status
+                            ? revisionStatusLabels[request.latest_revision_status]
+                            : 'Quotation submitted'}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <dl className="opportunity-card__facts">
+                    <div>
+                      <dt>Total budget</dt>
+                      <dd>
+                        {request.total_budget_paise
+                          ? formatPaise(request.total_budget_paise)
+                          : requirementBudgetRange(request) ?? 'Not specified'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Required services</dt>
+                      <dd>{request.requirements.length}</dd>
+                    </div>
+                    <div>
+                      <dt>Guests</dt>
+                      <dd>{request.guest_count}</dd>
+                    </div>
+                    {request.submitted_at && (
+                      <div>
+                        <dt>Published</dt>
+                        <dd>{formatDate(request.submitted_at.slice(0, 10))}</dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  <details className="opportunity-card__details">
+                    <summary>View required services ({request.requirements.length})</summary>
+                    <div className="opportunity-card__requirements">
+                      {request.requirements.map((req) => (
+                        <div key={req.id}>
+                          <strong>{req.title}</strong>
+                          <span>
+                            {req.category_name} ·{' '}
+                            {req.budget_paise === null
+                              ? 'No individual budget'
+                              : `Budget ${formatPaise(req.budget_paise)}`}
+                          </span>
+                          {req.description && <p>{req.description}</p>}
+                          {req.instructions && (
+                            <p className="provider-footnote">Instructions: {req.instructions}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+
+                  <div className="opportunity-card__actions">
+                    <ButtonLink to={providerQuotePath(request.id)}>
+                      {request.already_quoted ? 'Review quotation' : 'Prepare quotation'}
+                    </ButtonLink>
+                    {request.invitation_status === 'PENDING' && (
+                      <ButtonLink to={routes.provider.requests} variant="quiet">
+                        Respond to invitation
+                      </ButtonLink>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
+}

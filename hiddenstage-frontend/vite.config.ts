@@ -7,8 +7,36 @@ export default defineConfig({
   server: {
     // Same-origin API calls keep the Django session cookie and CSRF token intact.
     proxy: {
-      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
-      '/private-media': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        configure: (proxy) => {
+          process.nextTick(() => {
+            proxy.removeAllListeners('error')
+            proxy.on('error', (_err, _req, res) => {
+              if (res && 'writeHead' in res && typeof res.writeHead === 'function' && !res.headersSent) {
+                res.writeHead(503, { 'Content-Type': 'application/json' })
+                res.end(JSON.stringify({ detail: 'Backend server is offline on 127.0.0.1:8000' }))
+              }
+            })
+          })
+        },
+      },
+      '/private-media': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        configure: (proxy) => {
+          process.nextTick(() => {
+            proxy.removeAllListeners('error')
+            proxy.on('error', (_err, _req, res) => {
+              if (res && 'writeHead' in res && typeof res.writeHead === 'function' && !res.headersSent) {
+                res.writeHead(503, { 'Content-Type': 'application/json' })
+                res.end(JSON.stringify({ detail: 'Backend server is offline on 127.0.0.1:8000' }))
+              }
+            })
+          })
+        },
+      },
     },
   },
   test: {

@@ -53,6 +53,21 @@ urlpatterns = [
         name="provider-coverage-detail",
     ),
     path(
+        "me/provider-operating-cities/",
+        views.ManagerOperatingCityListCreateView.as_view(),
+        name="provider-operating-cities",
+    ),
+    path(
+        "me/provider-operating-cities/<uuid:pk>/",
+        views.ManagerOperatingCityDetailView.as_view(),
+        name="provider-operating-city-detail",
+    ),
+    path(
+        "me/provider-operating-cities/<uuid:pk>/primary/",
+        views.ManagerOperatingCitySetPrimaryView.as_view(),
+        name="provider-operating-city-set-primary",
+    ),
+    path(
         "profiles/managers/search/",
         views.ManagerSearchView.as_view(),
         name="manager-search",

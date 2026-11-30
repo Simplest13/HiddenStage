@@ -185,6 +185,7 @@ def _database_from_url(url: str) -> dict[str, object]:
     if not db_name:
         raise ImproperlyConfigured("DATABASE_URL must include a database name.")
     options: dict[str, str] = dict(parse_qsl(parsed.query, keep_blank_values=False))
+    options.setdefault("connect_timeout", "15")
     options.setdefault("keepalives", "1")
     options.setdefault("keepalives_idle", "30")
     options.setdefault("keepalives_interval", "10")
@@ -199,8 +200,8 @@ def _database_from_url(url: str) -> dict[str, object]:
         "PASSWORD": unquote(parsed.password or ""),
         "HOST": parsed.hostname or "",
         "PORT": str(parsed.port or 5432),
-        "CONN_MAX_AGE": env_int("POSTGRES_CONN_MAX_AGE", 600),
-        "CONN_HEALTH_CHECKS": env_bool("POSTGRES_CONN_HEALTH_CHECKS", not is_pooled),
+        "CONN_MAX_AGE": env_int("POSTGRES_CONN_MAX_AGE", 0 if is_pooled else 600),
+        "CONN_HEALTH_CHECKS": env_bool("POSTGRES_CONN_HEALTH_CHECKS", True),
         "OPTIONS": options,
     }
     if is_pooled:

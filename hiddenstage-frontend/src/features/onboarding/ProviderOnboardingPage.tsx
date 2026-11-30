@@ -9,7 +9,7 @@ import { profilesApi } from '../../shared/api/backend/profiles'
 import { sessionApi } from '../../shared/api/backend/session'
 import type { ApiCategory, ApiManagerSearchResult, ProviderKind } from '../../shared/api/backend/types'
 import { isApiError, resolveMediaUrl } from '../../shared/api/client'
-import { Avatar, Badge, Button, Input, Select, Textarea } from '../../shared/ui'
+import { Avatar, Badge, Button, Input, LocationSelector, Select, Textarea } from '../../shared/ui'
 import { Brand } from '../../layouts/PublicLayout'
 import '../customer/customer.css'
 
@@ -138,11 +138,15 @@ export default function ProviderOnboardingPage() {
 
   function toggleCategory(code: string) {
     if (code === 'other') {
-      setShowCustomCategory(true)
+      setShowCustomCategory((prev) => !prev)
       return
     }
-    if (kind === 'INDIVIDUAL_SERVICE_PROVIDER') setSelected([code])
-    else setSelected((items) => items.includes(code) ? items.filter((item) => item !== code) : [...items, code])
+    if (kind === 'INDIVIDUAL_SERVICE_PROVIDER') {
+      setSelected([code])
+      setShowCustomCategory(false)
+    } else {
+      setSelected((items) => items.includes(code) ? items.filter((item) => item !== code) : [...items, code])
+    }
   }
 
   async function handleCreateCustomCategory() {
@@ -171,16 +175,14 @@ export default function ProviderOnboardingPage() {
       setCustomCategoryName('')
       setCustomCategoryDesc('')
     } catch (err: unknown) {
-      setCustomCategoryError(err instanceof Error ? err.message : 'Could not create category.')
+      if (isApiError(err) && err.fields?.name) {
+        setCustomCategoryError(err.fields.name)
+      } else {
+        setCustomCategoryError(err instanceof Error ? err.message : 'Could not create category.')
+      }
     } finally {
       setCreatingCategory(false)
     }
-  }
-
-  function updateCoverage(index: number, field: keyof CoverageDraft, value: string) {
-    setCoverage((items) => items.map((item, itemIndex) => itemIndex === index
-      ? { ...item, [field]: field === 'pinCode' ? value.replace(/\D/g, '').slice(0, 6) : value }
-      : item))
   }
 
   async function uploadBusinessPhoto(file: File) {
@@ -535,7 +537,7 @@ export default function ProviderOnboardingPage() {
                     type={kind === 'INDIVIDUAL_SERVICE_PROVIDER' ? 'radio' : 'checkbox'}
                     name={kind === 'INDIVIDUAL_SERVICE_PROVIDER' ? 'primaryCategory' : undefined}
                     checked={showCustomCategory}
-                    onChange={() => setShowCustomCategory(true)}
+                    onChange={() => setShowCustomCategory((prev) => !prev)}
                   />
                   <span>Other</span>
                 </label>
@@ -604,13 +606,32 @@ export default function ProviderOnboardingPage() {
             <fieldset className="provider-onboarding__coverage">
               <legend>Coverage locations</legend>
               {coverage.map((location, index) => (
-                <div className="provider-onboarding__location" key={index}>
-                  <strong>Location {index + 1}</strong>
-                  <Input label="PIN code" name={`pin-${index}`} inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={location.pinCode} onChange={(event) => updateCoverage(index, 'pinCode', event.target.value)} />
-                  <Input label="Locality" name={`locality-${index}`} required value={location.locality} onChange={(event) => updateCoverage(index, 'locality', event.target.value)} />
-                  <Input label="City" name={`city-${index}`} required value={location.city} onChange={(event) => updateCoverage(index, 'city', event.target.value)} />
-                  <Input label="State" name={`state-${index}`} required value={location.state} onChange={(event) => updateCoverage(index, 'state', event.target.value)} />
-                  {coverage.length > 1 && <Button type="button" variant="secondary" onClick={() => setCoverage((items) => items.filter((_, itemIndex) => itemIndex !== index))}>Remove location</Button>}
+                <div className="provider-onboarding__location" key={index} style={{ marginBottom: '1.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <strong>Location {index + 1}</strong>
+                    {coverage.length > 1 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setCoverage((items) => items.filter((_, itemIndex) => itemIndex !== index))}
+                      >
+                        Remove location
+                      </Button>
+                    )}
+                  </div>
+                  <LocationSelector
+                    value={location}
+                    onChange={(next) => {
+                      setCoverage((items) =>
+                        items.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { pinCode: next.pinCode, locality: next.locality, city: next.city, state: next.state }
+                            : item
+                        )
+                      )
+                    }}
+                  />
                 </div>
               ))}
               <Button type="button" variant="secondary" onClick={() => setCoverage((items) => [...items, blankLocation()])}>Add coverage location</Button>

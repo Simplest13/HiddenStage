@@ -7,7 +7,7 @@ import { useApiData } from '../../shared/api/backend/useApiData'
 import { addDays, formatDate, formatPaise, formatTime, formatTimeRange } from '../../shared/api/backend/format'
 import type { ApiAttachment, ApiCategory, EventStatus } from '../../shared/api/backend/types'
 import { downloadApiFile, isApiError } from '../../shared/api/client'
-import { Badge, Button, ButtonLink, Card, ErrorState, Input, Modal, Select, Spinner, Textarea, useToast } from '../../shared/ui'
+import { Badge, Button, ButtonLink, Card, ErrorState, Input, LocationSelector, type LocationValue, Modal, Select, Spinner, Textarea, useToast } from '../../shared/ui'
 import { Icon } from '../../shared/ui/Icon'
 import './events.css'
 
@@ -795,14 +795,32 @@ function BasicDetails({ values, errors, onChange }: { values: EventValues; error
 }
 
 function Location({ values, errors, onChange }: { values: EventValues; errors: Record<string, string>; onChange: <K extends keyof EventValues>(field: K, value: EventValues[K]) => void }) {
+  const locationValue: LocationValue = {
+    pinCode: values.pinCode,
+    locality: values.locality,
+    city: values.city,
+    state: values.state,
+  }
+
+  const handleLocationChange = (next: LocationValue) => {
+    onChange('pinCode', next.pinCode)
+    onChange('locality', next.locality)
+    onChange('city', next.city)
+    onChange('state', next.state)
+  }
+
   return <>
     <FormHeading number="02" title="Where is it happening?" intro="Professionals are matched on the PIN code and city you enter. Nearby areas are never assumed." />
-    <Input label="PIN code" name="pinCode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} required value={values.pinCode} onChange={(event) => onChange('pinCode', event.target.value.replace(/\D/g, ''))} error={errors.pinCode} />
-    <Input label="Locality or area" name="locality" autoComplete="address-level3" required minLength={2} value={values.locality} onChange={(event) => onChange('locality', event.target.value)} error={errors.locality} />
-    <div className="event-form-grid">
-      <Input label="City" name="city" autoComplete="address-level2" required minLength={2} value={values.city} onChange={(event) => onChange('city', event.target.value)} error={errors.city} />
-      <Input label="State" name="state" autoComplete="address-level1" required minLength={2} value={values.state} onChange={(event) => onChange('state', event.target.value)} error={errors.state} />
-    </div>
+    <LocationSelector
+      value={locationValue}
+      onChange={handleLocationChange}
+      errors={{
+        pinCode: errors.pinCode,
+        locality: errors.locality,
+        city: errors.city,
+        state: errors.state,
+      }}
+    />
     <Input label="Venue name (optional)" name="venueName" value={values.venueName} onChange={(event) => onChange('venueName', event.target.value)} hint="For example the hotel, hall or garden." />
     <Input label="Street address (optional)" name="address" autoComplete="street-address" value={values.address} onChange={(event) => onChange('address', event.target.value)} hint="Only shared with the supplier you choose." />
   </>

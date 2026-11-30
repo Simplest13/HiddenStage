@@ -1,3 +1,5 @@
+import { apiUrl } from './client'
+
 export type RealtimeEvent = {
   type: string
   data: any
@@ -10,8 +12,11 @@ class RealtimeClient {
   private listeners = new Set<RealtimeListener>()
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null
   private isConnecting = false
+  private retryCount = 0
+  private visibilityHandlerAttached = false
 
   subscribe(listener: RealtimeListener): () => void {
+    this.ensureVisibilityListener()
     this.listeners.add(listener)
     if (!this.eventSource && !this.isConnecting) {
       this.connect()
@@ -24,13 +29,45 @@ class RealtimeClient {
     }
   }
 
+  private ensureVisibilityListener() {
+    if (this.visibilityHandlerAttached || typeof document === 'undefined') return
+    this.visibilityHandlerAttached = true
+    document.addEventListener('visibilitychange', () => {
+      if (
+        document.visibilityState === 'visible' &&
+        this.listeners.size > 0 &&
+        !this.eventSource &&
+        !this.isConnecting
+      ) {
+        if (this.reconnectTimeout) {
+          clearTimeout(this.reconnectTimeout)
+          this.reconnectTimeout = null
+        }
+        this.retryCount = 0
+        this.connect()
+      }
+    })
+  }
+
   private connect() {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || typeof EventSource === 'undefined') return
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
     this.isConnecting = true
 
     try {
-      const es = new EventSource('/api/v1/network/stream/', { withCredentials: true })
+      const url = apiUrl('/network/stream/') || '/api/v1/network/stream/'
+      const es = new EventSource(url, { withCredentials: true })
       this.eventSource = es
+
+      es.addEventListener('open', () => {
+        this.isConnecting = false
+        this.retryCount = 0
+      })
+
+      es.addEventListener('connected', () => {
+        this.isConnecting = false
+        this.retryCount = 0
+      })
 
       es.addEventListener('message', (e) => {
         try {
@@ -41,19 +78,21 @@ class RealtimeClient {
         }
       })
 
-      es.addEventListener('connected', () => {
-        this.isConnecting = false
-      })
-
       es.onerror = () => {
         this.disconnect()
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+          return
+        }
         if (!this.reconnectTimeout) {
+          this.retryCount++
+          // Exponential backoff: 5s, 7.5s, 11s, 17s... capped at 60s
+          const delay = Math.min(60000, 5000 * Math.pow(1.5, Math.min(this.retryCount, 8)))
           this.reconnectTimeout = setTimeout(() => {
             this.reconnectTimeout = null
             if (this.listeners.size > 0) {
               this.connect()
             }
-          }, 5000)
+          }, delay)
         }
       }
     } catch {
@@ -65,6 +104,10 @@ class RealtimeClient {
     if (this.eventSource) {
       this.eventSource.close()
       this.eventSource = null
+    }
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout)
+      this.reconnectTimeout = null
     }
     this.isConnecting = false
   }

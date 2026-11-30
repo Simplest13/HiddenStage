@@ -2,6 +2,7 @@ import { apiRequest, jsonBody } from '../client'
 import type {
   ApiCoverage,
   ApiCustomerProfile,
+  ApiManagerOperatingCity,
   ApiManagerSearchResult,
   ApiPortfolioItem,
   ApiProfileTeamMember,
@@ -104,6 +105,18 @@ export const profilesApi = {
   },
   deleteProviderCoverage(coverageId: string) {
     return apiRequest<void>(`/me/provider-coverage/${encodeURIComponent(coverageId)}/`, { method: 'DELETE' })
+  },
+  listOperatingCities() {
+    return apiRequest<ApiManagerOperatingCity[]>('/me/provider-operating-cities/')
+  },
+  createOperatingCity(payload: { city: string; state: string; is_primary?: boolean }) {
+    return apiRequest<ApiManagerOperatingCity>('/me/provider-operating-cities/', { method: 'POST', ...jsonBody(payload) })
+  },
+  deleteOperatingCity(id: string) {
+    return apiRequest<void>(`/me/provider-operating-cities/${encodeURIComponent(id)}/`, { method: 'DELETE' })
+  },
+  setPrimaryOperatingCity(id: string) {
+    return apiRequest<ApiManagerOperatingCity>(`/me/provider-operating-cities/${encodeURIComponent(id)}/primary/`, { method: 'POST' })
   },
   listPortfolioItems() {
     return apiRequest<ApiPortfolioItem[]>('/profiles/portfolio/')

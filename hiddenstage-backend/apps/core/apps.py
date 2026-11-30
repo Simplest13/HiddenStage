@@ -28,5 +28,9 @@ class CoreConfig(AppConfig):
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT 1;")
             except Exception:
-                pass
+                try:
+                    from django.db import connection
+                    connection.close()
+                except Exception:
+                    pass
             time.sleep(180)

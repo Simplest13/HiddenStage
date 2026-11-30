@@ -109,6 +109,7 @@ const protectedChildren: RouteObject[] = [
     { path: relativePath(routes.provider.home, routes.provider.services), element: lazyPage(ProviderPages), handle: { page: 'providerServices' } },
     { path: relativePath(routes.provider.home, routes.provider.coverage), element: <Navigate to={`${routes.provider.profile}?tab=coverage`} replace /> },
     { path: relativePath(routes.provider.home, routes.provider.opportunities), element: lazyPage(ProviderPages), handle: { page: 'providerOpportunities' } },
+    { path: relativePath(routes.provider.home, routes.provider.cityRequests), element: lazyPage(ProviderPages), handle: { page: 'providerCityRequests' } },
     { path: relativePath(routes.provider.home, routes.provider.network), element: lazyPage(NetworkPages), handle: { page: 'network' } },
     { path: relativePath(routes.provider.home, routes.provider.customerNetwork), element: lazyPage(CustomerNetworkPage), handle: { page: 'customerNetwork' } },
     { path: relativePath(routes.provider.home, routes.provider.networkDiscover), element: lazyPage(NetworkPages), handle: { page: 'networkDiscover' } },

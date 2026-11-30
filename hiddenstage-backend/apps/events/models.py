@@ -75,6 +75,7 @@ class Event(UUIDModel, TimeStampedModel):
             models.Index(fields=["customer", "status"], name="event_customer_status_idx"),
             models.Index(fields=["status", "event_date"], name="event_status_date_idx"),
             models.Index(fields=["pin_code", "city"], name="event_pin_city_idx"),
+            models.Index(fields=["status", "city", "event_date"], name="event_status_city_date_idx"),
         ]
         constraints = [
             models.CheckConstraint(

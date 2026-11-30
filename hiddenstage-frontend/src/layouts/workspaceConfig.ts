@@ -90,6 +90,7 @@ function providerGroups(kind?: ProviderKind | null): NavGroup[] {
 
   const businessDevelopment: NavItem[] = [
     { href: routes.provider.opportunities, label: 'Discover Opportunities', icon: 'search' },
+    ...(isManager ? [{ href: routes.provider.cityRequests, label: 'Explore City Requests', icon: 'mapPin' as IconName }] : []),
     { href: routes.provider.requests, label: 'Invitations', icon: 'mail', badgeKey: 'invitations' },
     { href: routes.provider.quotes, label: 'Quotations', icon: 'fileText' },
     { href: routes.provider.customerNetwork, label: 'Customer Network', icon: 'message' },

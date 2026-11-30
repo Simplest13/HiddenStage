@@ -12,5 +12,10 @@ urlpatterns = [
         views.ProviderOpportunityListView.as_view(),
         name="provider-opportunities",
     ),
+    path(
+        "manager/city-requests/",
+        views.ManagerCityRequestsView.as_view(),
+        name="manager-city-requests",
+    ),
     path("providers/<str:pk>/", views.ProviderDetailView.as_view(), name="provider-detail"),
 ]

@@ -68,6 +68,8 @@ export function NotificationDropdown() {
   }
 
   useEffect(() => {
+    if (auth.status !== 'authenticated') return
+
     void loadNotifications()
 
     // Realtime push notification listener
@@ -85,7 +87,7 @@ export function NotificationDropdown() {
       unsubscribe()
       clearInterval(timer)
     }
-  }, [])
+  }, [auth.status])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

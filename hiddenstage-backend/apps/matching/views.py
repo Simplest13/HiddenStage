@@ -2,7 +2,7 @@ import uuid
 
 from django.core.cache import cache
 from django.db.models import Min, Q
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -20,7 +20,11 @@ from apps.matching.serializers import (
     ProviderOpportunitySerializer,
     PublicDirectoryProviderSerializer,
 )
-from apps.matching.services import discover_providers, provider_opportunities
+from apps.matching.services import (
+    discover_providers,
+    manager_city_requests,
+    provider_opportunities,
+)
 from apps.profiles.models import PortfolioItem, ProfileTeamMember, ProviderProfile
 from apps.reviews.services import provider_rating_summary, rating_for_provider
 
@@ -202,6 +206,43 @@ class ProviderOpportunityListView(APIView):
     @extend_schema(responses={200: ProviderOpportunitySerializer(many=True)})
     def get(self, request):
         payload = provider_opportunities(request.user)
+        return Response(ProviderOpportunitySerializer(payload, many=True).data)
+
+
+class ManagerCityRequestsView(APIView):
+    """Event requests in an Event Manager's operating cities."""
+
+    permission_classes = [IsProvider]
+
+    @extend_schema(
+        summary="Manager city-based request discovery",
+        description="Returns published, active event requests matching the Event Manager's configured operating cities.",
+        parameters=[
+            OpenApiParameter(name="city", description="Filter by a specific operating city", required=False, type=str),
+            OpenApiParameter(name="category", description="Filter by service category slug", required=False, type=str),
+            OpenApiParameter(name="event_type", description="Filter by event type", required=False, type=str),
+            OpenApiParameter(name="date_from", description="Earliest event date (YYYY-MM-DD)", required=False, type=str),
+            OpenApiParameter(name="date_to", description="Latest event date (YYYY-MM-DD)", required=False, type=str),
+            OpenApiParameter(name="budget_min", description="Minimum budget in paise", required=False, type=int),
+            OpenApiParameter(name="budget_max", description="Maximum budget in paise", required=False, type=int),
+            OpenApiParameter(name="search", description="Search in event name, type, locality, description", required=False, type=str),
+            OpenApiParameter(name="sort", description="Sort order: 'newest', 'upcoming', 'budget_high', 'budget_low'", required=False, type=str),
+        ],
+        responses={200: ProviderOpportunitySerializer(many=True)},
+    )
+    def get(self, request):
+        filters = {
+            "city": request.query_params.get("city"),
+            "category": request.query_params.get("category"),
+            "event_type": request.query_params.get("event_type"),
+            "date_from": request.query_params.get("date_from"),
+            "date_to": request.query_params.get("date_to"),
+            "budget_min": request.query_params.get("budget_min"),
+            "budget_max": request.query_params.get("budget_max"),
+            "search": request.query_params.get("search"),
+            "sort": request.query_params.get("sort"),
+        }
+        payload = manager_city_requests(request.user, filters)
         return Response(ProviderOpportunitySerializer(payload, many=True).data)
 
 

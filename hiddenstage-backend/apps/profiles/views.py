@@ -22,6 +22,7 @@ from apps.core.validators import (
 )
 from apps.profiles.models import (
     CustomerProfile,
+    ManagerOperatingCity,
     PortfolioItem,
     ProfileTeamMember,
     ProviderCoverage,
@@ -33,6 +34,7 @@ from apps.profiles.models import (
 )
 from apps.profiles.serializers import (
     CustomerProfileSerializer,
+    ManagerOperatingCitySerializer,
     ManagerSearchSerializer,
     PortfolioItemSerializer,
     ProfileTeamMemberSerializer,
@@ -81,7 +83,9 @@ class CustomCategoryCreateView(APIView):
         from django.utils.text import slugify
         code = slugify(name)[:60]
         if not code:
-            raise ValidationError({"name": ["Enter a valid category name."]})
+            code = slugify(name, allow_unicode=True)[:60]
+        if not code:
+            code = f"custom-{uuid.uuid4().hex[:8]}"
 
         existing = ServiceCategory.objects.filter(
             Q(code=code) | Q(name__iexact=name)
@@ -94,15 +98,39 @@ class CustomCategoryCreateView(APIView):
                 cache.delete("categories:all_active")
             return Response(ServiceCategorySerializer(existing).data, status=status.HTTP_200_OK)
 
-        category = ServiceCategory.objects.create(
-            code=code,
-            name=name,
-            description=description,
-            sort_order=100,
-            is_active=True,
-            is_custom=True,
-            created_by=request.user,
-        )
+        user = request.user if request.user and request.user.is_authenticated else None
+        from django.db import IntegrityError
+        try:
+            category = ServiceCategory.objects.create(
+                code=code,
+                name=name,
+                description=description,
+                sort_order=100,
+                is_active=True,
+                is_custom=True,
+                created_by=user,
+            )
+        except IntegrityError:
+            category = ServiceCategory.objects.filter(
+                Q(code=code) | Q(name__iexact=name)
+            ).first()
+            if category:
+                if not category.is_active:
+                    category.is_active = True
+                    category.save(update_fields=["is_active"])
+                cache.delete("categories:all_active")
+                return Response(ServiceCategorySerializer(category).data, status=status.HTTP_200_OK)
+            unique_code = f"{code[:50]}-{uuid.uuid4().hex[:6]}"
+            category = ServiceCategory.objects.create(
+                code=unique_code,
+                name=name,
+                description=description,
+                sort_order=100,
+                is_active=True,
+                is_custom=True,
+                created_by=user,
+            )
+
         cache.delete("categories:all_active")
         return Response(ServiceCategorySerializer(category).data, status=status.HTTP_201_CREATED)
 
@@ -363,6 +391,108 @@ class ProviderCoverageDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return ProviderCoverage.objects.filter(provider__user=self.request.user)
+
+
+class ManagerOperatingCityListCreateView(APIView):
+    permission_classes = [IsProvider]
+
+    @extend_schema(responses={200: ManagerOperatingCitySerializer(many=True)})
+    def get(self, request):
+        profile = getattr(request.user, "provider_profile", None)
+        if profile is None:
+            return Response([])
+        cities = list(profile.operating_cities.all().order_by("-is_primary", "city"))
+        if cities:
+            return Response(ManagerOperatingCitySerializer(cities, many=True).data)
+        derived = profile.get_operating_cities()
+        return Response([
+            {
+                "id": None,
+                "city": d["city"],
+                "state": d["state"],
+                "is_primary": d.get("is_primary", False),
+                "is_derived": True,
+            }
+            for d in derived
+        ])
+
+    @extend_schema(request=ManagerOperatingCitySerializer, responses={201: ManagerOperatingCitySerializer})
+    def post(self, request):
+        profile, _ = ProviderProfile.objects.get_or_create(
+            user=request.user,
+            defaults={
+                "display_name": request.user.full_name or "Event Manager",
+                "contact": request.user.phone or request.user.email,
+                "kind": ProviderKind.MANAGER,
+            },
+        )
+        serializer = ManagerOperatingCitySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        city = serializer.validated_data["city"]
+        state = serializer.validated_data["state"]
+        is_primary = serializer.validated_data.get("is_primary", False)
+
+        existing = ManagerOperatingCity.objects.filter(
+            provider=profile, city__iexact=city, state__iexact=state
+        ).first()
+        if existing:
+            return Response(
+                {"detail": f"{city}, {state} is already configured as an operating city."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not profile.operating_cities.exists():
+            is_primary = True
+
+        op_city = ManagerOperatingCity.objects.create(
+            provider=profile,
+            city=city,
+            state=state,
+            is_primary=is_primary,
+        )
+        profile.refresh_completion()
+        return Response(ManagerOperatingCitySerializer(op_city).data, status=status.HTTP_201_CREATED)
+
+
+class ManagerOperatingCityDetailView(APIView):
+    permission_classes = [IsProvider]
+
+    def delete(self, request, pk):
+        profile = getattr(request.user, "provider_profile", None)
+        if profile is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        op_city = ManagerOperatingCity.objects.filter(provider=profile, pk=pk).first()
+        if not op_city:
+            return Response({"detail": "Operating city not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        was_primary = op_city.is_primary
+        op_city.delete()
+
+        if was_primary:
+            remaining = profile.operating_cities.first()
+            if remaining:
+                remaining.is_primary = True
+                remaining.save(update_fields=["is_primary"])
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ManagerOperatingCitySetPrimaryView(APIView):
+    permission_classes = [IsProvider]
+
+    def post(self, request, pk):
+        profile = getattr(request.user, "provider_profile", None)
+        if profile is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        op_city = ManagerOperatingCity.objects.filter(provider=profile, pk=pk).first()
+        if not op_city:
+            return Response({"detail": "Operating city not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        ManagerOperatingCity.objects.filter(provider=profile, is_primary=True).exclude(pk=op_city.pk).update(is_primary=False)
+        op_city.is_primary = True
+        op_city.save(update_fields=["is_primary"])
+
+        return Response(ManagerOperatingCitySerializer(op_city).data)
 
 
 class ManagerSearchView(APIView):
