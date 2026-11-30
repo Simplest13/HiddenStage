@@ -134,6 +134,19 @@ class AttachmentStorageTests(TestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(EventAttachment.objects.count(), 0)
 
+    def test_can_upload_various_image_types(self):
+        # GIF
+        gif_bytes = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
+        res_gif = self.upload(name="animation.gif", payload=gif_bytes, content_type="image/gif")
+        self.assertEqual(res_gif.status_code, 201, res_gif.content)
+        self.assertEqual(res_gif.data["content_type"], "image/gif")
+
+        # SVG
+        svg_bytes = b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><circle r='5'/></svg>"
+        res_svg = self.upload(name="badge.svg", payload=svg_bytes, content_type="image/svg+xml")
+        self.assertEqual(res_svg.status_code, 201, res_svg.content)
+        self.assertEqual(res_svg.data["content_type"], "image/svg+xml")
+
 
 class MediaStorageConfigurationTests(TestCase):
     """The storage switch must fail loudly instead of silently falling back."""

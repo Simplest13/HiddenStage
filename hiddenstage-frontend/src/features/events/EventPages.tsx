@@ -46,9 +46,218 @@ type PickedFile = { id: string; file: File }
 
 const eventTypes = ['Wedding', 'Birthday', 'Anniversary', 'Corporate event', 'Engagement', 'Housewarming', 'Festival', 'Other']
 const stepLabels = ['Basic details', 'Location', 'Services', 'Attachments', 'Review']
-const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx']
+const allowedTypes = [
+  'image/*',
+  'application/pdf',
+  '.pdf',
+  '.docx',
+  '.doc',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]
 const maxFileSize = 5 * 1024 * 1024
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+const maxAllowedDate = () => {
+  const now = new Date()
+  const year = now.getFullYear() + 5
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+function isValidIsoDate(str: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return false
+  const [y, m, d] = str.split('-').map(Number)
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false
+  const dateObj = new Date(y, m - 1, d)
+  return dateObj.getFullYear() === y && dateObj.getMonth() === m - 1 && dateObj.getDate() === d
+}
+
+interface ServiceCategoryExample {
+  titleHint: string
+  titlePlaceholder: string
+  descriptionHint: string
+  descriptionPlaceholder: string
+  budgetHint: string
+  instructionsHint: string
+  sampleTitle: string
+  sampleDescription: string
+  sampleInstructions?: string
+  quickPicks: Array<{
+    title: string
+    description: string
+    budget?: string
+    instructions?: string
+  }>
+}
+
+const CATEGORY_EXAMPLES: Record<string, ServiceCategoryExample> = {
+  'dj-and-sound': {
+    titleHint: 'For example: "Bollywood & Commercial DJ with JBL sound setup".',
+    titlePlaceholder: 'e.g. Bollywood & Commercial DJ with JBL sound setup',
+    descriptionHint: 'Music genres, performance duration, sound console & stage lighting needed.',
+    descriptionPlaceholder: 'e.g. 4-hour DJ performance for evening Sangeet. Need JBL audio console, bass subs, 2 cordless microphones, party lighting.',
+    budgetHint: 'e.g. ₹20,000 – ₹50,000 (leave blank to let DJ quote)',
+    instructionsHint: 'e.g. Setup by 6:00 PM; music starts at 7:30 PM. Needs 16A power socket.',
+    sampleTitle: 'Bollywood & EDM DJ for 4 hours with sound & lighting rig',
+    sampleDescription: 'Looking for an energetic DJ for an evening Sangeet party (150 guests). Need JBL sound setup, 2 wireless mics, DJ console, bass subwoofers, and moving-head stage lights. Playlist: 70% Bollywood/Punjabi hits, 30% English commercial.',
+    sampleInstructions: 'Venue has indoor power hookup. Setup required by 5:00 PM; music starts at 7:00 PM.',
+    quickPicks: [
+      { title: 'Bollywood & Punjabi Sangeet DJ', description: 'High-energy DJ performance for wedding Sangeet. Includes JBL sound console, bass subs, 2 cordless microphones, and party lighting for 4 hours.', budget: '35000', instructions: 'Sound setup to be ready 1 hour prior to guest arrival.' },
+      { title: 'Commercial EDM & Club DJ', description: 'DJ set for college fest / cocktail evening. English commercial pop & EDM mixes with Pioneer console setup and monitor speakers.', budget: '30000', instructions: 'Coordinate playlist with event manager 2 days prior.' },
+      { title: 'Acoustic Sound & PA Setup with Sound Engineer', description: 'Professional PA audio system with 4 line-array speakers, 4 cordless microphones, and live audio technician for speeches and ceremonies.', budget: '20000', instructions: 'Sound check 90 minutes before ceremony.' },
+    ],
+  },
+  'food-and-drink': {
+    titleHint: 'For example: "Vegetarian buffet dinner with live chaat counters for 120 guests".',
+    titlePlaceholder: 'e.g. Vegetarian buffet dinner with live counters for 120 guests',
+    descriptionHint: 'Starters, main course, live counters, dessert preferences and cuisine style.',
+    descriptionPlaceholder: 'e.g. Full dinner catering: 3 starters, 2 live chaat & pasta counters, rich main course, and 2 traditional desserts.',
+    budgetHint: 'e.g. ₹800 – ₹1,500 per plate or total budget',
+    instructionsHint: 'e.g. Setup 2 hours before dinner. 100% vegetarian; 10 Jain meals required.',
+    sampleTitle: 'Vegetarian buffet dinner with live counters for 120 guests',
+    sampleDescription: 'Full dinner catering for wedding reception. 3 starters (paneer tikka, spring rolls, dahi kabab), 2 live counters (chaat & pasta), main course (dal makhani, paneer butter masala, breads, biryani), and 2 desserts (gulab jamun, rasmalai).',
+    sampleInstructions: 'Service staff and chafing dishes included. Setup required 2 hours prior to dinner at 8:00 PM.',
+    quickPicks: [
+      { title: 'Multi-Cuisine Dinner Buffet (100 guests)', description: '3 starters, soup, 2 live counters (chaat & pasta), 4 main courses, assorted breads, pulao, and 2 desserts with fine cutlery and service staff.', budget: '120000', instructions: 'Uniformed service staff and water dispensers included.' },
+      { title: 'High Tea & Evening Snack Spread', description: 'Tea, coffee, 3 hot savouries (samosas, cutlets, dhokla), live jalebi counter, and dry snacks for 60 guests.', budget: '35000', instructions: 'High tea service between 4:30 PM and 6:30 PM.' },
+      { title: 'Barbecue & Cocktail Finger Food', description: 'Live grill counter with skewers, sliders, loaded nachos, dips, and mocktails for 80 guests.', budget: '75000', instructions: 'Outdoor grill setup with fire safety.' },
+    ],
+  },
+  'photography': {
+    titleHint: 'For example: "Candid wedding photography & traditional coverage for 2 days".',
+    titlePlaceholder: 'e.g. Candid wedding photography & traditional coverage for 2 days',
+    descriptionHint: 'Candid or traditional style, number of photographers, album requirements, event timeline.',
+    descriptionPlaceholder: 'e.g. Lead candid photographer + traditional photographer for Sangeet and Wedding. High-res edited photos, teasers, and 1 premium album.',
+    budgetHint: 'e.g. ₹40,000 – ₹90,000',
+    instructionsHint: 'e.g. Deliver soft copies within 2 weeks, printed album in 4 weeks.',
+    sampleTitle: 'Candid wedding photography & traditional coverage for 2 days',
+    sampleDescription: 'Coverage for Mehendi, Sangeet and Wedding Ceremony. Need 1 lead candid photographer and 1 traditional photographer. High-resolution edited digital copies (min 300 photos) and 1 premium printed photo album.',
+    sampleInstructions: 'Deliver all raw photos within 1 week, final album within 4 weeks.',
+    quickPicks: [
+      { title: 'Candid & Traditional Wedding Photography', description: 'Two photographers covering Haldi, Sangeet, and Wedding. Candid moments, family portraits, and 300+ edited colour-graded photos.', budget: '65000', instructions: 'Raw preview link delivered in 5 days.' },
+      { title: 'Pre-Wedding Outdoor Couple Shoot', description: 'Half-day outdoor portrait session at 2 scenic locations. 3 costume changes, 40 edited high-res digital frames with signature tones.', budget: '25000', instructions: 'Client will provide transport between shooting locations.' },
+      { title: 'Birthday / Anniversary Event Photography (3 hrs)', description: 'One photographer capturing decor details, cake cutting, guest arrivals, and candid moments over 3 hours.', budget: '15000', instructions: 'Online digital gallery delivered within 72 hours.' },
+    ],
+  },
+  'videography': {
+    titleHint: 'For example: "Cinematic 4K wedding teaser & full documentary film".',
+    titlePlaceholder: 'e.g. Cinematic 4K wedding teaser & full documentary film',
+    descriptionHint: 'Teaser reel, documentary video, drone coverage, delivery format and length.',
+    descriptionPlaceholder: 'e.g. 2 cinematographers with gimbal and drone coverage. 3-minute cinematic Instagram teaser + 45-minute edited documentary film.',
+    budgetHint: 'e.g. ₹50,000 – ₹1,20,000',
+    instructionsHint: 'e.g. Drone flight permissions to be coordinated at outdoor resort.',
+    sampleTitle: 'Cinematic 4K wedding teaser & full documentary film',
+    sampleDescription: '2 cinematographers with gimbal and drone coverage for outdoor venue. Need a 3-minute cinematic highlight reel for Instagram/family, plus a 40-minute edited ceremony film in 4K.',
+    sampleInstructions: 'Drone permissions to be managed at outdoor farm venue. Deliver teaser in 10 days.',
+    quickPicks: [
+      { title: 'Cinematic 4K Wedding Highlight Reel', description: '3-minute cinematic highlight video set to music, covering bride/groom preparations, vows, and reception highlights in 4K.', budget: '50000', instructions: 'Include licensed background audio.' },
+      { title: 'Full Event Multicam Video Recording', description: 'Dual camera setup recording the entire stage ceremony, speeches, and performances in full HD with direct audio feed from mixer.', budget: '40000', instructions: 'Direct line-in audio recording from stage mixer.' },
+      { title: 'Drone Aerial Venue & Entry Shoot', description: 'Licensed drone operator for aerial shots of venue landscape, grand guest arrival, and fireworks entry.', budget: '25000', instructions: 'Safety clearance required for outdoor lawn.' },
+    ],
+  },
+  'spaces': {
+    titleHint: 'For example: "Open-air banquet lawn or terrace hall for 150 guests".',
+    titlePlaceholder: 'e.g. Open-air banquet lawn or terrace hall for 150 guests',
+    descriptionHint: 'Capacity, lawn/hall type, parking, changing rooms, outdoor vs indoor preferences.',
+    descriptionPlaceholder: 'e.g. Outdoor lawn or banquet space with parking for 40 cars, green rooms/restrooms, and basic ambient lighting for an evening party.',
+    budgetHint: 'e.g. ₹60,000 – ₹2,50,000',
+    instructionsHint: 'e.g. Access required from 2:00 PM for decor; event runs 6:30 PM to 11:30 PM.',
+    sampleTitle: 'Open-air banquet lawn or terrace hall for 150 guests',
+    sampleDescription: 'Need an outdoor lawn or covered terrace venue in South Bangalore for an evening anniversary party. Must have guest parking for 40 cars, green rooms/restrooms, and basic ambient lighting.',
+    sampleInstructions: 'Venue access needed from 2:00 PM for decor setup; event runs 6:00 PM to 11:30 PM.',
+    quickPicks: [
+      { title: 'Lawn with Indoor Banquet Hall (150 guests)', description: 'Spacious green lawn connected to air-conditioned hall. Includes changing rooms, round tables, chairs, and valet parking area.', budget: '120000', instructions: 'Kitchen prep space required for caterers.' },
+      { title: 'Rooftop Terrace Venue for Evening Party', description: 'Open rooftop terrace with panoramic city views, weather canopy, bar counter area, and ambient string lights for 80 guests.', budget: '70000', instructions: 'Elevator access and service lift required.' },
+      { title: 'Private Villa / Farmhouse for Day Event', description: 'Private farmhouse with swimming pool, lawn, and 3 bedrooms for day-long family get-together and celebrations.', budget: '55000', instructions: 'Poolside safety and check-in from 10:00 AM.' },
+    ],
+  },
+  'music-and-performance': {
+    titleHint: 'For example: "Live acoustic trio / Sufi fusion band for 2-hour set".',
+    titlePlaceholder: 'e.g. Live acoustic trio / Sufi fusion band for 2-hour set',
+    descriptionHint: 'Genre, band size, instrument requirements, set duration and guest vibe.',
+    descriptionPlaceholder: 'e.g. 3-piece acoustic band (vocals, guitar, cajon/percussion) performing Bollywood retro acoustic covers and soulful fusion.',
+    budgetHint: 'e.g. ₹30,000 – ₹80,000',
+    instructionsHint: 'e.g. Band brings instruments; venue provides PA speakers and 3 vocal mics.',
+    sampleTitle: 'Live acoustic trio / Sufi fusion band for 2-hour set',
+    sampleDescription: '3-piece acoustic band (vocals, acoustic guitar, percussion/cajon) for an intimate cocktail evening. Mix of Bollywood retro acoustic covers, semi-classical and soulful fusion.',
+    sampleInstructions: 'Band to bring own instruments. Venue has PA system and monitors.',
+    quickPicks: [
+      { title: 'Live Acoustic Duo (Vocals + Guitar)', description: 'Chilled-out acoustic setup playing romantic Bollywood melodies, pop classics, and soft rock for 2 hours during cocktail dinner.', budget: '25000', instructions: 'Sound check 45 minutes prior.' },
+      { title: 'Sufi & Bollywood Fusion Band', description: '5-piece live band with lead singer, keyboard, drums, guitar, and flute for an energetic evening celebration.', budget: '65000', instructions: 'Stage space of at least 15x12 ft required.' },
+      { title: 'Classical Instrumental (Flute, Sitar & Tabla)', description: 'Traditional Indian classical trio creating a serene cultural ambience for morning wedding or housewarming ceremony.', budget: '28000', instructions: 'Carpeted floor seating on raised platform.' },
+    ],
+  },
+  'decor-and-styling': {
+    titleHint: 'For example: "Boho floral stage backdrop & fairy light canopy for reception".',
+    titlePlaceholder: 'e.g. Boho floral stage backdrop & fairy light canopy for reception',
+    descriptionHint: 'Color palette, floral preferences, stage backdrop, photobooth, seating styling.',
+    descriptionPlaceholder: 'e.g. Pastel floral stage backdrop (roses, hydrangeas, baby\'s breath), fairy light tunnel entry, 10 table centerpieces, and photo booth.',
+    budgetHint: 'e.g. ₹40,000 – ₹1,80,000',
+    instructionsHint: 'e.g. Fresh flowers preferred. Decor setup must be completed 2 hours prior.',
+    sampleTitle: 'Boho floral stage backdrop & fairy light canopy for reception',
+    sampleDescription: 'Pastel floral stage backdrop (roses, hydrangeas, baby\'s breath), fairy light tunnel entry, 10 dining table floral centerpieces, and decorative photo booth.',
+    sampleInstructions: 'Fresh flowers preferred over artificial. Teardown immediately following the event at midnight.',
+    quickPicks: [
+      { title: 'Floral Stage Backdrop & Welcome Arch', description: 'Custom flower wall stage backdrop with warm LED spotlighting, printed welcome easel board, and floral walkway arch.', budget: '60000', instructions: 'Setup between 12:00 PM and 4:00 PM.' },
+      { title: 'Fairy Light Canopy & Ambient Garden Lighting', description: 'Overhead warm fairy light canopy across lawn, tree uplighting, vintage lanterns, and illuminated photo booth.', budget: '45000', instructions: 'Requires reliable outdoor power distribution.' },
+      { title: 'Traditional Marigold & Brass Decor (Haldi / Mehendi)', description: 'Vibrant yellow and orange marigold drapes, brass urli with floating flowers, traditional jhula (swing) decor, and props.', budget: '35000', instructions: 'Fresh marigold garlands with eco-friendly cleanup.' },
+    ],
+  },
+  'event-hosting': {
+    titleHint: 'For example: "Bilingual Emcee / Anchor for wedding reception & games".',
+    titlePlaceholder: 'e.g. Bilingual Emcee / Anchor for wedding reception & games',
+    descriptionHint: 'Language fluency, hosting tone (formal/humorous), games, duration and crowd size.',
+    descriptionPlaceholder: 'e.g. Charismatic bilingual host (English + Hindi) to coordinate couple entry, lead interactive stage games, and engage 150 guests.',
+    budgetHint: 'e.g. ₹15,000 – ₹40,000',
+    instructionsHint: 'e.g. Pre-event call with family to finalize schedule, games, and VIP names.',
+    sampleTitle: 'Bilingual Emcee / Anchor for wedding reception & games',
+    sampleDescription: 'Charismatic, energetic bilingual host (English + Hindi) to coordinate bridal couple entry, facilitate stage games, invite family speakers, and engage 200 guests over 3 hours.',
+    sampleInstructions: 'Pre-event coordination call with the family 3 days prior to finalize schedule & names.',
+    quickPicks: [
+      { title: 'Bilingual Wedding Reception & Sangeet Emcee', description: 'Warm and witty anchor to host the evening, conduct couple trivia & audience games, announce dance performances, and manage flow.', budget: '25000', instructions: 'Briefing session 2 days before event.' },
+      { title: 'Corporate Conference & Awards Host', description: 'Poised professional host for keynote introductions, award presentations, and panel transition management.', budget: '30000', instructions: 'Teleprompter or cue cards will be provided.' },
+      { title: 'Kids Birthday Party Host & Game Master', description: 'Fun entertainer leading musical chairs, treasure hunt, quiz games, and cake cutting celebration for children.', budget: '12000', instructions: 'Host brings own props and game gifts.' },
+    ],
+  },
+  'planning': {
+    titleHint: 'For example: "End-to-end wedding day coordinator & vendor manager".',
+    titlePlaceholder: 'e.g. End-to-end wedding day coordinator & vendor manager',
+    descriptionHint: 'Full planning vs on-site coordination, timeline creation, vendor supervision.',
+    descriptionPlaceholder: 'e.g. On-site event coordinator to manage vendor arrivals (caterer, DJ, decor), keep itinerary on schedule, and assist guests.',
+    budgetHint: 'e.g. ₹35,000 – ₹90,000',
+    instructionsHint: 'e.g. Available on-site from 8:00 AM until wrap-up. Direct coordination with 6 vendors.',
+    sampleTitle: 'End-to-end wedding day coordinator & vendor manager',
+    sampleDescription: 'Full-day on-site event coordinator to manage vendor arrivals (catering, sound, decor), keep itinerary on schedule, oversee guest hospitality, and troubleshoot emergencies.',
+    sampleInstructions: 'Available on-site from 8:00 AM until wrap-up. Will coordinate with 6 independent suppliers.',
+    quickPicks: [
+      { title: 'Day-of Event Coordinator (On-Site)', description: 'Dedicated coordinator managing timeline, coordinating vendors on arrival, cues for stage entries, and handling guest inquiries.', budget: '40000', instructions: 'Single point of contact for all service providers.' },
+      { title: 'Full Wedding Planning & Vendor Sourcing', description: 'Comprehensive planning covering vendor selection, contracts, mood boards, run-sheets, and 3-day on-site event team management.', budget: '120000', instructions: 'Weekly progress reviews over video call.' },
+      { title: 'Corporate Gala Itinerary & Hospitality Lead', description: 'Logistics coordination, guest check-in desk management, VIP handling, and schedule adherence for annual corporate summit.', budget: '50000', instructions: 'Coordinate with company HR committee.' },
+    ],
+  },
+  'other': {
+    titleHint: 'For example: "Professional Bridal Mehendi artist with assistants".',
+    titlePlaceholder: 'e.g. Professional Bridal Mehendi artist with assistants',
+    descriptionHint: 'Explain the custom service required, specifications, duration, and setup needed.',
+    descriptionPlaceholder: 'e.g. Intricate bridal henna design (feet & hands to elbow), plus 2 assistant artists for 15 family members over 4 hours.',
+    budgetHint: 'e.g. ₹10,000 – ₹35,000',
+    instructionsHint: 'e.g. Organic chemical-free henna only. Natural daylight seating required.',
+    sampleTitle: 'Professional Mehendi artist for bride & 15 family members',
+    sampleDescription: 'Bridal mehendi up to elbows and calves with intricate Arabic/Rajasthani fusion patterns, plus 2 assistant artists for 15 guests.',
+    sampleInstructions: 'Organic herbal henna paste only. Require setup in natural light area.',
+    quickPicks: [
+      { title: 'Bridal & Guest Henna / Mehendi Artists', description: 'Lead artist for intricate bridal work up to elbows/shins, plus 2 assistants applying guest mehendi for 20 family members.', budget: '20000', instructions: '100% natural herbal dark-stain henna paste.' },
+      { title: 'Drone Videography & FPV Fly-Through', description: 'Custom indoor & outdoor FPV drone fly-through capture for dynamic social media content and cinematic perspectives.', budget: '30000', instructions: 'Requires propeller guards for indoor flight.' },
+      { title: 'Cold Pyrotechnics & Low Fog Grand Entry', description: 'Cold pyro sparkular fountains (smoke-free) and dry ice heavy low fog machine for bride & groom stage entry.', budget: '22000', instructions: 'Indoor fire-safe cold spark technology only.' },
+    ],
+  },
+}
 const blankValues = (): EventValues => ({
   name: '', type: '', customType: '', description: '', date: '', endDate: '', startTime: '', endTime: '',
   guests: '50', pinCode: '', locality: '', city: '', state: '', venueName: '', address: '',
@@ -196,10 +405,16 @@ export default function EventPages() {
     const next: PickedFile[] = []
     let remaining = Math.max(0, 5 - existingAttachments.length + removedAttachments.length - files.length)
     let rejectedForLimit = false
+    const allowedImageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'bmp', 'tiff', 'tif', 'ico', 'avif', 'heic', 'heif']
+    const allowedDocExts = ['pdf', 'docx', 'doc']
     for (const file of Array.from(picked)) {
       const ext = file.name.split('.').pop()?.toLowerCase() || ''
-      const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'docx']
-      if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) { setFileError(`${file.name} is not a valid JPG, PNG, WebP, PDF or DOCX file.`); continue }
+      const isImage = file.type.startsWith('image/') || allowedImageExts.includes(ext)
+      const isDoc = allowedDocExts.includes(ext) || file.type.includes('pdf') || file.type.includes('word') || file.type.includes('officedocument')
+      if (!isImage && !isDoc) {
+        setFileError(`${file.name} is not a supported file. Please upload an image (JPG, PNG, WebP, GIF, SVG, etc.) or document (PDF, DOCX).`)
+        continue
+      }
       if (file.size > maxFileSize) { setFileError(`${file.name} is larger than 5 MB.`); continue }
       if (remaining <= 0) { rejectedForLimit = true; continue }
       next.push({ id: cryptoKey(), file })
@@ -217,10 +432,28 @@ export default function EventPages() {
       else if (values.type === 'Other' && (!values.customType || values.customType.trim().length < 2)) {
         next.customType = 'Specify what type of event this is.'
       }
-      if (!values.date) next.date = 'Choose the event date.'
-      else if (values.date < today()) next.date = 'The event date cannot be in the past.'
-      if (values.endDate && values.endDate < values.date) {
-        next.endDate = 'The end date cannot be before the start date.'
+      const minDate = today()
+      const maxDate = maxAllowedDate()
+      if (!values.date) {
+        next.date = 'Choose the event date.'
+      } else if (!isValidIsoDate(values.date)) {
+        next.date = 'Enter a valid date in DD-MM-YYYY format.'
+      } else if (values.date < minDate) {
+        next.date = 'The event date cannot be in the past. Choose today or a future date.'
+      } else if (values.date > maxDate || Number(values.date.split('-')[0]) > new Date().getFullYear() + 5) {
+        next.date = `The event date cannot be beyond year ${new Date().getFullYear() + 5}.`
+      }
+
+      if (values.endDate) {
+        if (!isValidIsoDate(values.endDate)) {
+          next.endDate = 'Enter a valid end date.'
+        } else if (values.endDate < minDate) {
+          next.endDate = 'The end date cannot be in the past.'
+        } else if (values.endDate < values.date) {
+          next.endDate = 'The end date cannot be before the start date.'
+        } else if (values.endDate > maxDate || Number(values.endDate.split('-')[0]) > new Date().getFullYear() + 5) {
+          next.endDate = `The end date cannot be beyond year ${new Date().getFullYear() + 5}.`
+        }
       }
       if (!values.startTime) next.startTime = 'Add a start time.'
       if (!values.endTime) next.endTime = 'Add an end time.'
@@ -491,14 +724,45 @@ function BasicDetails({ values, errors, onChange }: { values: EventValues; error
           />
         </div>
       )}
-      <Input label="Event start date" name="date" type="date" min={today()} required value={values.date} onChange={(event) => onChange('date', event.target.value)} error={errors.date} />
+      <Input
+        label="Event start date"
+        name="date"
+        type="date"
+        min={today()}
+        max={maxAllowedDate()}
+        required
+        value={values.date}
+        onChange={(event) => {
+          let val = event.target.value
+          if (val) {
+            const parts = val.split('-')
+            if (parts[0] && parts[0].length > 4) {
+              parts[0] = parts[0].slice(0, 4)
+              val = parts.join('-')
+            }
+          }
+          onChange('date', val)
+        }}
+        error={errors.date}
+      />
       <Input
         label="Event end date"
         name="endDate"
         type="date"
         min={values.date || today()}
+        max={maxAllowedDate()}
         value={values.endDate || (isOvernight ? computedEndDate : values.date)}
-        onChange={(event) => onChange('endDate', event.target.value)}
+        onChange={(event) => {
+          let val = event.target.value
+          if (val) {
+            const parts = val.split('-')
+            if (parts[0] && parts[0].length > 4) {
+              parts[0] = parts[0].slice(0, 4)
+              val = parts.join('-')
+            }
+          }
+          onChange('endDate', val)
+        }}
         error={errors.endDate}
         hint="For multi-day events or overnight celebrations."
       />
@@ -556,6 +820,10 @@ function Services({ requirements, categories, draft, editing, error, onDraftChan
   onRemove: (key: string) => void
   onCancel: () => void
 }) {
+  const normCategory = draft.category ? draft.category.toLowerCase().replace(/_/g, '-') : ''
+  const categoryExamples = normCategory ? (CATEGORY_EXAMPLES[normCategory] || CATEGORY_EXAMPLES['other']) : null
+  const selectedCategoryName = categories.find((c) => c.code === draft.category)?.name || (draft.category === 'other' ? 'Other Custom Service' : 'Selected Category')
+
   return <>
     <FormHeading number="03" title="What do you need?" intro="Add one service per line — catering, photography, music — each with its own brief and budget." />
     {requirements.length > 0 && <div className="requirement-list">
@@ -584,7 +852,17 @@ function Services({ requirements, categories, draft, editing, error, onDraftChan
           <option value="">Choose a category</option>
           {categories.map((category) => <option key={category.code} value={category.code}>{category.name}</option>)}
         </Select>
-        <Input label="Short title" name="requirementTitle" required minLength={3} maxLength={120} value={draft.title} onChange={(event) => onDraftChange('title', event.target.value)} hint="For example “Vegetarian dinner for 80”." />
+        <Input
+          label="Short title"
+          name="requirementTitle"
+          required
+          minLength={3}
+          maxLength={120}
+          value={draft.title}
+          placeholder={categoryExamples?.titlePlaceholder || 'e.g. Vegetarian dinner for 80'}
+          onChange={(event) => onDraftChange('title', event.target.value)}
+          hint={categoryExamples?.titleHint || 'For example “Vegetarian dinner for 80”.'}
+        />
       </div>
       {draft.category === 'other' && (
         <div className="custom-service-fields">
@@ -609,11 +887,79 @@ function Services({ requirements, categories, draft, editing, error, onDraftChan
           />
         </div>
       )}
-      <Textarea label="What do you need?" name="requirementDescription" rows={3} maxLength={1000} value={draft.description} onChange={(event) => onDraftChange('description', event.target.value)} hint="Style, timings, must-haves — this is what suppliers quote against." />
+      <Textarea
+        label="What do you need?"
+        name="requirementDescription"
+        rows={3}
+        maxLength={1000}
+        value={draft.description}
+        placeholder={categoryExamples?.descriptionPlaceholder || 'Describe what you need suppliers to quote on...'}
+        onChange={(event) => onDraftChange('description', event.target.value)}
+        hint={categoryExamples?.descriptionHint || 'Style, timings, must-haves — this is what suppliers quote against.'}
+      />
       <div className="event-form-grid">
-        <Input label="Budget in ₹ (optional)" name="requirementBudget" inputMode="decimal" value={draft.budget} onChange={(event) => onDraftChange('budget', event.target.value.replace(/[^0-9.]/g, ''))} hint="Leave blank to let suppliers propose a price." />
-        <Input label="Extra instructions (optional)" name="requirementInstructions" maxLength={500} value={draft.instructions} onChange={(event) => onDraftChange('instructions', event.target.value)} hint="Access, setup time, dietary notes." />
+        <Input
+          label="Budget in ₹ (optional)"
+          name="requirementBudget"
+          inputMode="decimal"
+          value={draft.budget}
+          onChange={(event) => onDraftChange('budget', event.target.value.replace(/[^0-9.]/g, ''))}
+          hint={categoryExamples?.budgetHint || 'Leave blank to let suppliers propose a price.'}
+        />
+        <Input
+          label="Extra instructions (optional)"
+          name="requirementInstructions"
+          maxLength={500}
+          value={draft.instructions}
+          onChange={(event) => onDraftChange('instructions', event.target.value)}
+          hint={categoryExamples?.instructionsHint || 'Access, setup time, dietary notes.'}
+        />
       </div>
+
+      {categoryExamples && (
+        <div className="category-examples-card">
+          <div className="category-examples-card__header">
+            <span className="category-examples-badge">
+              <Icon name="sparkles" size={14} /> Examples for {selectedCategoryName}
+            </span>
+            <span className="category-examples-hint">Click any suggestion to pre-fill the fields:</span>
+          </div>
+          <div className="category-examples-chips">
+            {categoryExamples.quickPicks.map((pick, idx) => (
+              <button
+                type="button"
+                key={idx}
+                className="category-example-chip"
+                onClick={() => {
+                  onDraftChange('title', pick.title)
+                  onDraftChange('description', pick.description)
+                  if (pick.budget) onDraftChange('budget', pick.budget)
+                  if (pick.instructions) onDraftChange('instructions', pick.instructions)
+                }}
+              >
+                + {pick.title}
+              </button>
+            ))}
+          </div>
+          <div className="category-examples-details">
+            <div className="category-example-item">
+              <strong>Example title:</strong>
+              <span>"{categoryExamples.sampleTitle}"</span>
+            </div>
+            <div className="category-example-item">
+              <strong>Example brief:</strong>
+              <span>"{categoryExamples.sampleDescription}"</span>
+            </div>
+            {categoryExamples.sampleInstructions && (
+              <div className="category-example-item">
+                <strong>Example instructions:</strong>
+                <span>"{categoryExamples.sampleInstructions}"</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {error && <p className="customer-error" role="alert">{error}</p>}
       <div className="requirement-editor__actions">
         {editing && <Button type="button" variant="secondary" onClick={onCancel}>Cancel edit</Button>}
@@ -650,10 +996,15 @@ function Attachments({ existing, files, error, onPick, onRemoveFile, onRemoveExi
   }
 
   return <>
-    <FormHeading number="04" title="Reference files (optional)" intro="Share a mood board, floor plan or brief. JPG, PNG, WebP, PDF or DOCX, up to 5 MB each." />
+    <FormHeading number="04" title="Reference files (optional)" intro="Share a mood board, floor plan or brief. All image formats (JPG, PNG, WebP, GIF, SVG, etc.) and PDF/DOCX accepted, up to 5 MB each." />
     <div className="attachment-upload">
       <label className="attachment-drop">
-        <input type="file" multiple accept={allowedTypes.join(',')} onChange={(event) => { onPick(event.target.files); event.target.value = '' }} />
+        <input
+          type="file"
+          multiple
+          accept={allowedTypes.join(',')}
+          onChange={(event) => { onPick(event.target.files); event.target.value = '' }}
+        />
         <strong>Choose files</strong>
         <span>or drag them into this area</span>
       </label>

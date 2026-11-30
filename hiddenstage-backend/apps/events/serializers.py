@@ -491,15 +491,26 @@ class EventWriteSerializer(serializers.ModelSerializer):
                     {"end_time": "The end time must be after the start time."}
                 )
 
-        status_value = attrs.get("status", EventStatus.DRAFT)
-        if event_date and status_value == EventStatus.SUBMITTED:
-            if event_date < timezone.localdate():
+        current_date = timezone.localdate()
+        max_allowed_year = current_date.year + 10
+
+        if event_date:
+            if event_date < current_date:
                 raise serializers.ValidationError(
                     {"event_date": "The event date cannot be in the past."}
                 )
-        if end_date and status_value == EventStatus.SUBMITTED:
-            if end_date < timezone.localdate():
+            if event_date.year > max_allowed_year:
+                raise serializers.ValidationError(
+                    {"event_date": f"The event date cannot be beyond year {max_allowed_year}."}
+                )
+
+        if end_date:
+            if end_date < current_date:
                 raise serializers.ValidationError(
                     {"end_date": "The end date cannot be in the past."}
+                )
+            if end_date.year > max_allowed_year:
+                raise serializers.ValidationError(
+                    {"end_date": f"The end date cannot be beyond year {max_allowed_year}."}
                 )
         return attrs
