@@ -98,6 +98,15 @@ export const sessionApi = {
       body: formData,
     })
   },
+  async uploadBusinessBanner(file: File) {
+    await ensureCsrfToken()
+    const formData = new FormData()
+    formData.append('banner', file)
+    return apiRequest<{ cover_image: string }>('/me/provider-profile/banner/', {
+      method: 'POST',
+      body: formData,
+    })
+  },
   removeAvatar() {
     return apiRequest<ApiUser>('/auth/avatar/', {
       method: 'POST',

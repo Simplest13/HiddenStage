@@ -30,8 +30,6 @@ test.describe('File Upload Extension Restrictions Suite', () => {
 
     await expect(page.getByText('Add Photo to Album')).toBeVisible({ timeout: 10000 })
     await page.getByLabel(/Photo \/ Project Title/i).fill('Test Restricted Upload')
-    await page.getByLabel('Media Type').selectOption('IMAGE')
-
     const fileInput = page.locator('input[type="file"]')
     await expect(fileInput).toBeAttached()
 
@@ -60,8 +58,7 @@ test.describe('File Upload Extension Restrictions Suite', () => {
     await expect(page.getByText(/Unsupported file extension/i)).toHaveCount(0)
     await expect(page.locator('.portfolio-preview-thumb img')).toBeVisible({ timeout: 10000 })
 
-    // Test D: Switch to Document and test PDF / DOCX
-    await page.getByLabel('Media Type').selectOption('DOCUMENT')
+    // Test D: Test PDF / DOCX validation
     await fileInput.setInputFiles({
       name: 'portfolio-guide.pdf',
       mimeType: 'application/pdf',

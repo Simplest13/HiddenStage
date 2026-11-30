@@ -150,6 +150,8 @@ describe('provider dashboard configuration', () => {
     expect(screen.getByText('All clear')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Upcoming events' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Recent activity' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pending payments' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Completed requests' })).toBeInTheDocument()
   })
 
   it('renders the same business metrics for other professional kinds', async () => {

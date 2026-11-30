@@ -52,8 +52,11 @@ test.describe('WedMeGood Professional Profile & Portfolio Suite', () => {
     await expect(page.getByText(/Work Showcase/i)).toBeVisible({ timeout: 15000 })
     await page.getByRole('button', { name: '+ Add showcase item' }).click()
     await page.getByLabel('Title').fill('Palace Sangeet Night Gala')
-    await page.getByLabel('Media Type').selectOption('VIDEO')
-    await page.getByLabel('External URL').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    await page.getByLabel(/Photos/i).setInputFiles({
+      name: 'palace-sangeet.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\u002d\u002d\u002d\u002dIEND\xaeB`\x82'),
+    })
     await page.getByLabel('Description').fill('Grand stage lighting and 500-guest concert audio setup.')
     await page.getByRole('button', { name: 'Add Item' }).click()
     await expect(page.getByText('Palace Sangeet Night Gala')).toBeVisible({ timeout: 20000 })
@@ -67,14 +70,12 @@ test.describe('WedMeGood Professional Profile & Portfolio Suite', () => {
     await expect(page.getByRole('button', { name: 'About & Story', exact: true })).toBeVisible({ timeout: 15000 })
     await expect(page.getByRole('button', { name: 'Services & Pricing', exact: true })).toBeVisible({ timeout: 15000 })
     await expect(page.getByRole('button', { name: /Photo Gallery/i })).toBeVisible({ timeout: 15000 })
-    await expect(page.getByRole('button', { name: /Videos/i }).first()).toBeVisible({ timeout: 15000 })
     await expect(page.getByRole('button', { name: /Service Coverage/i })).toBeVisible({ timeout: 15000 })
     await expect(page.getByRole('button', { name: 'Reviews', exact: true })).toBeVisible({ timeout: 15000 })
 
-    // 8. Verify Video Showcase Embed
-    await page.getByRole('button', { name: /Videos/i }).first().click()
+    // 8. Verify image showcase is available
+    await page.getByRole('button', { name: /Photo Gallery/i }).first().click()
     await expect(page.getByText('Palace Sangeet Night Gala')).toBeVisible({ timeout: 15000 })
-    await expect(page.locator('iframe[src*="youtube.com/embed"]')).toBeVisible({ timeout: 15000 })
 
     // 9. Verify Direct Enquiry link points to event wizard with provider parameter
     const quoteButton = page.getByRole('link', { name: /Request a Quote/i }).first()

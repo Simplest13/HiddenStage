@@ -22,7 +22,6 @@ import type {
   ApiProviderProfile,
   ApiProviderService,
   NetworkInvitationStatus,
-  PortfolioMediaKind,
   PortfolioVisibility,
   ProfileTeamPermission,
   ProviderKind,
@@ -62,6 +61,39 @@ const networkInvitationStatusLabels: Record<NetworkInvitationStatus, string> = {
   DECLINED: 'Rejected',
   CANCELLED: 'Cancelled',
   EXPIRED: 'Expired',
+}
+
+async function cropImageFile(file: File, width: number, height: number): Promise<File> {
+  const sourceUrl = URL.createObjectURL(file)
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const loaded = new Image()
+      loaded.onload = () => resolve(loaded)
+      loaded.onerror = () => reject(new Error('Could not read the selected image.'))
+      loaded.src = sourceUrl
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Image preview could not be prepared.')
+
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
+    const renderedWidth = image.naturalWidth * scale
+    const renderedHeight = image.naturalHeight * scale
+    const offsetX = (width - renderedWidth) / 2
+    const offsetY = (height - renderedHeight) / 2
+    context.drawImage(image, offsetX, offsetY, renderedWidth, renderedHeight)
+
+    const mimeType = file.type === 'image/png' || file.type === 'image/gif' ? 'image/png' : 'image/jpeg'
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Could not prepare the image.')), mimeType, 0.92)
+    })
+    const extension = mimeType === 'image/png' ? 'png' : 'jpg'
+    return new File([blob], file.name.replace(/\.[^.]+$/, `.${extension}`), { type: mimeType })
+  } finally {
+    URL.revokeObjectURL(sourceUrl)
+  }
 }
 
 export default function ProviderPages() {
@@ -146,7 +178,9 @@ function ProfilePage() {
   const [coverage, setCoverage] = useState<ApiProviderProfile['coverage']>([])
   const [saving, setSaving] = useState(false)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [uploadingBanner, setUploadingBanner] = useState(false)
   const [photoError, setPhotoError] = useState('')
+  const [bannerError, setBannerError] = useState('')
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
@@ -218,7 +252,8 @@ function ProfilePage() {
     setUploadingPhoto(true)
     setPhotoError('')
     try {
-      const uploadedPhoto = await sessionApi.uploadBusinessPhoto(file)
+      const preparedFile = await cropImageFile(file, 400, 400)
+      const uploadedPhoto = await sessionApi.uploadBusinessPhoto(preparedFile)
       const photoUrl = uploadedPhoto.logo
       if (!photoUrl) throw new Error('The upload did not return a photo URL.')
       setValues((current) => ({ ...current, logo: photoUrl }))
@@ -228,6 +263,33 @@ function ProfilePage() {
       setPhotoError(caught instanceof Error ? caught.message : 'Could not upload your business photo.')
     } finally {
       setUploadingPhoto(false)
+    }
+  }
+
+  async function uploadBusinessBanner(file: File) {
+    const extension = file.name.split('.').pop()?.toLowerCase()
+    if (file.size > 10 * 1024 * 1024) {
+      setBannerError('Banner size must be 10 MB or less.')
+      return
+    }
+    if (!['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(extension || '')) {
+      setBannerError('Choose a JPG, PNG, WebP, or GIF banner.')
+      return
+    }
+
+    setUploadingBanner(true)
+    setBannerError('')
+    try {
+      const preparedFile = await cropImageFile(file, 1600, 500)
+      const uploadedBanner = await sessionApi.uploadBusinessBanner(preparedFile)
+      if (!uploadedBanner.cover_image) throw new Error('The upload did not return a banner URL.')
+      setValues((current) => ({ ...current, coverImage: uploadedBanner.cover_image }))
+      await data.reload()
+      showToast('Business banner updated.', 'success')
+    } catch (caught) {
+      setBannerError(caught instanceof Error ? caught.message : 'Could not upload your banner.')
+    } finally {
+      setUploadingBanner(false)
     }
   }
 
@@ -648,43 +710,78 @@ function ProfilePage() {
             />
           </div>
 
-          <div className="event-form-grid">
-            <Input
-              label="Cover banner image URL"
-              name="coverImage"
-              placeholder="https://... high-resolution landscape photo for profile header"
-              value={values.coverImage}
-              onChange={(event) => setValues((current) => ({ ...current, coverImage: event.target.value }))}
-            />
-          </div>
-          <div className="provider-profile-photo">
-            <div className="provider-profile-photo__preview">
-              {resolveMediaUrl(values.logo)
-                ? <img src={resolveMediaUrl(values.logo) ?? undefined} alt={`${values.displayName || 'Business'} profile`} />
-                : <Avatar name={values.displayName || 'Your business'} size="lg" />}
-            </div>
-            <div className="provider-profile-photo__copy">
-              <div className="provider-profile-photo__title">
-                <strong>Business profile photo</strong>
-                <Badge tone={values.logo ? 'success' : 'warning'}>{values.logo ? 'Uploaded' : 'Required'}</Badge>
+          <div className="provider-profile-media-grid">
+            <div className="provider-profile-photo">
+              <div className="provider-profile-photo__preview">
+                {resolveMediaUrl(values.logo)
+                  ? <img src={resolveMediaUrl(values.logo) ?? undefined} alt={`${values.displayName || 'Business'} profile`} />
+                  : <Avatar name={values.displayName || 'Your business'} size="lg" />}
               </div>
-              <p>This photo appears on your public directory listing, professional profile, and network cards.</p>
-              <label className="button button--secondary button--sm provider-profile-photo__upload">
-                {uploadingPhoto ? 'Uploading…' : values.logo ? 'Replace photo' : 'Upload business photo'}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  aria-label="Upload business profile photo"
-                  disabled={uploadingPhoto}
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0]
-                    event.currentTarget.value = ''
-                    if (file) void uploadBusinessPhoto(file)
-                  }}
-                />
-              </label>
-              <small>JPG, PNG, WebP, or GIF. Maximum 5 MB.</small>
-              {photoError && <p className="provider-profile-photo__error" role="alert">{photoError}</p>}
+              <div className="provider-profile-photo__copy">
+                <div className="provider-profile-photo__title">
+                  <strong>Business profile photo</strong>
+                  <Badge tone={values.logo ? 'success' : 'warning'}>{values.logo ? 'Uploaded' : 'Required'}</Badge>
+                </div>
+                <p>This photo appears on your public directory listing, professional profile, and network cards.</p>
+                <div className="provider-profile-media__actions">
+                  <label className="button button--secondary button--sm provider-profile-photo__upload">
+                    {uploadingPhoto ? 'Uploading…' : values.logo ? 'Replace photo' : 'Upload photo'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      aria-label="Upload business profile photo"
+                      disabled={uploadingPhoto}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0]
+                        event.currentTarget.value = ''
+                        if (file) void uploadBusinessPhoto(file)
+                      }}
+                    />
+                  </label>
+                  {values.logo && (
+                    <Button type="button" size="sm" variant="quiet" onClick={() => setValues((current) => ({ ...current, logo: '' }))}>
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                <small>Square 1:1 crop. JPG, PNG, WebP, or GIF. Maximum 5 MB.</small>
+                {photoError && <p className="provider-profile-photo__error" role="alert">{photoError}</p>}
+              </div>
+            </div>
+
+            <div className="provider-profile-banner">
+              <div className="provider-profile-banner__preview">
+                {resolveMediaUrl(values.coverImage)
+                  ? <img src={resolveMediaUrl(values.coverImage) ?? undefined} alt={`${values.displayName || 'Business'} banner preview`} />
+                  : <span>No banner selected</span>}
+              </div>
+              <div className="provider-profile-photo__copy">
+                <strong>Profile banner</strong>
+                <p>The banner uses a 16:5 cover frame and is aligned consistently across profile previews.</p>
+                <div className="provider-profile-media__actions">
+                  <label className="button button--secondary button--sm provider-profile-photo__upload">
+                    {uploadingBanner ? 'Uploading…' : values.coverImage ? 'Replace banner' : 'Upload banner'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      aria-label="Upload profile banner"
+                      disabled={uploadingBanner}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0]
+                        event.currentTarget.value = ''
+                        if (file) void uploadBusinessBanner(file)
+                      }}
+                    />
+                  </label>
+                  {values.coverImage && (
+                    <Button type="button" size="sm" variant="quiet" onClick={() => setValues((current) => ({ ...current, coverImage: '' }))}>
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                <small>Landscape 16:5. JPG, PNG, WebP, or GIF. Maximum 10 MB.</small>
+                {bannerError && <p className="provider-profile-photo__error" role="alert">{bannerError}</p>}
+              </div>
             </div>
           </div>
 
@@ -1270,14 +1367,20 @@ function PortfolioManager({
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('')
   const [eventDate, setEventDate] = useState('')
-  const [mediaKind, setMediaKind] = useState<PortfolioMediaKind>('IMAGE')
-  const [externalUrl, setExternalUrl] = useState('')
-  const [file, setFile] = useState<File | null>(null)
-  const [filePreview, setFilePreview] = useState<string | null>(null)
+  const [files, setFiles] = useState<File[]>([])
+  const [filePreviews, setFilePreviews] = useState<string[]>([])
+  const [newAlbumName, setNewAlbumName] = useState('')
   const [visibility, setVisibility] = useState<PortfolioVisibility>('PUBLIC')
   const [setAsCover, setSetAsCover] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState('')
   const [error, setError] = useState('')
+  const [editingItem, setEditingItem] = useState<ApiPortfolioItem | null>(null)
+  const [editingTitle, setEditingTitle] = useState('')
+  const [editingDescription, setEditingDescription] = useState('')
+  const [editingVisibility, setEditingVisibility] = useState<PortfolioVisibility>('PUBLIC')
+  const [editingFile, setEditingFile] = useState<File | null>(null)
+  const [editingPreview, setEditingPreview] = useState('')
 
   useEffect(() => {
     if (!showAdd) return
@@ -1304,6 +1407,10 @@ function PortfolioManager({
     })
     providerCategories.forEach((c) => {
       if (c) codes.add(c)
+    })
+    items.forEach((item) => {
+      const categoryCode = item.category?.trim()
+      if (categoryCode && !codes.has(categoryCode)) codes.add(categoryCode)
     })
     const baseCodes = codes.size > 0 ? Array.from(codes) : categories.map((c) => c.code)
 
@@ -1349,28 +1456,38 @@ function PortfolioManager({
     setShowAdd(true)
   }
 
-  function handleFileChange(selectedFile: File | null) {
-    if (!selectedFile) {
-      setFile(null)
-      setFilePreview(null)
+  function handleFileChange(selectedFiles: FileList | null) {
+    filePreviews.forEach((url) => URL.revokeObjectURL(url))
+    if (!selectedFiles?.length) {
+      setFiles([])
+      setFilePreviews([])
       return
     }
-    const ext = selectedFile.name.split('.').pop()?.toLowerCase() || ''
-    const allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'webm', 'mkv', 'pdf', 'docx']
-    if (!allowed.includes(ext)) {
-      setError(`Unsupported file extension '.${ext}'. Only images (jpg, png, webp, gif), videos (mp4, mov, webm, mkv), and documents (pdf, docx) are allowed.`)
-      setFile(null)
-      setFilePreview(null)
+    const selected = Array.from(selectedFiles)
+    if (selected.length > 10) {
+      setError('You can add up to 10 photos at a time.')
+      setFiles([])
+      setFilePreviews([])
       return
+    }
+    for (const selectedFile of selected) {
+      const ext = selectedFile.name.split('.').pop()?.toLowerCase() || ''
+      if (!['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) {
+        setError(`Unsupported file extension '.${ext}'. Only JPG, PNG, WebP, and GIF images are allowed.`)
+        setFiles([])
+        setFilePreviews([])
+        return
+      }
+      if (selectedFile.size > 10 * 1024 * 1024) {
+        setError(`"${selectedFile.name}" exceeds the 10 MB image limit.`)
+        setFiles([])
+        setFilePreviews([])
+        return
+      }
     }
     setError('')
-    setFile(selectedFile)
-    if (selectedFile.type.startsWith('image/')) {
-      const previewUrl = URL.createObjectURL(selectedFile)
-      setFilePreview(previewUrl)
-    } else {
-      setFilePreview(null)
-    }
+    setFiles(selected)
+    setFilePreviews(selected.map((selectedFile) => URL.createObjectURL(selectedFile)))
   }
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
@@ -1379,35 +1496,50 @@ function PortfolioManager({
       setError('Title is required.')
       return
     }
+    if (category === '__new__' && !newAlbumName.trim()) {
+      setError('Enter a name for the new album.')
+      return
+    }
+    if (files.length === 0) {
+      setError('Choose at least one image to upload.')
+      return
+    }
     setSaving(true)
+    setUploadProgress(`Preparing ${files.length} image${files.length === 1 ? '' : 's'}…`)
     setError('')
     try {
-      const formData = new FormData()
-      formData.append('title', title.trim())
-      if (description.trim()) formData.append('description', description.trim())
-      if (category) formData.append('category', category)
-      if (eventDate) formData.append('event_date', eventDate)
-      formData.append('media_kind', mediaKind)
-      if (externalUrl.trim()) formData.append('external_url', externalUrl.trim())
-      formData.append('visibility', visibility)
-      // `media` is a string field in the serializer; uploads are read from `file`.
-      if (file) formData.append('file', file)
-      if (setAsCover) formData.append('position', '0')
-
-      await profilesApi.createPortfolioItem(formData)
-      showToast('Showcase photo added to album.', 'success')
+      const albumCategory = category === '__new__' ? newAlbumName.trim() : category
+      for (let index = 0; index < files.length; index++) {
+        const selectedFile = files[index]
+        setUploadProgress(`Uploading ${index + 1} of ${files.length}…`)
+        const formData = new FormData()
+        formData.append('title', files.length === 1 ? title.trim() : `${title.trim()} ${index + 1}`)
+        if (description.trim()) formData.append('description', description.trim())
+        if (albumCategory) formData.append('category', albumCategory)
+        if (eventDate) formData.append('event_date', eventDate)
+        formData.append('media_kind', 'IMAGE')
+        formData.append('visibility', visibility)
+        formData.append('file', selectedFile)
+        if (setAsCover && index === 0) formData.append('position', '0')
+        await profilesApi.createPortfolioItem(formData)
+      }
+      showToast(`${files.length === 1 ? 'Showcase photo' : `${files.length} showcase photos`} added to album.`, 'success')
+      filePreviews.forEach((url) => URL.revokeObjectURL(url))
       setShowAdd(false)
       setTitle('')
       setDescription('')
       setEventDate('')
-      setFile(null)
-      setFilePreview(null)
-      setExternalUrl('')
+      setFiles([])
+      setFilePreviews([])
+      setNewAlbumName('')
+      setCategory(albumCategory)
+      setUploadProgress('')
       data.reload()
       onItemsChanged?.()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not add portfolio item.')
     } finally {
+      setUploadProgress('')
       setSaving(false)
     }
   }
@@ -1438,6 +1570,58 @@ function PortfolioManager({
       onItemsChanged?.()
     } catch (caught) {
       showToast(caught instanceof Error ? caught.message : 'Could not delete item.', 'error')
+    }
+  }
+
+  function openEdit(item: ApiPortfolioItem) {
+    setEditingItem(item)
+    setEditingTitle(item.title)
+    setEditingDescription(item.description)
+    setEditingVisibility(item.visibility)
+    setEditingFile(null)
+    setEditingPreview('')
+  }
+
+  async function saveEdit() {
+    if (!editingItem) return
+    if (!editingTitle.trim()) {
+      setError('Title is required.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      if (editingFile) {
+        const ext = editingFile.name.split('.').pop()?.toLowerCase() || ''
+        if (!['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) {
+          throw new Error('Choose a JPG, PNG, WebP, or GIF replacement image.')
+        }
+        if (editingFile.size > 10 * 1024 * 1024) {
+          throw new Error('Replacement image size must be 10 MB or less.')
+        }
+        const formData = new FormData()
+        formData.append('title', editingTitle.trim())
+        formData.append('description', editingDescription.trim())
+        formData.append('visibility', editingVisibility)
+        formData.append('file', editingFile)
+        formData.append('media_kind', 'IMAGE')
+        await profilesApi.updatePortfolioItem(editingItem.id, formData)
+      } else {
+        await profilesApi.updatePortfolioItem(editingItem.id, {
+          title: editingTitle.trim(),
+          description: editingDescription.trim(),
+          visibility: editingVisibility,
+        })
+      }
+      showToast('Portfolio item updated.', 'success')
+      setEditingItem(null)
+      setEditingPreview('')
+      data.reload()
+      onItemsChanged?.()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not update portfolio item.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -1521,6 +1705,7 @@ function PortfolioManager({
                   </option>
                 ))}
                 <option value="general">General / Other Showcase</option>
+                <option value="__new__">Create a new album</option>
               </Select>
 
               <Input
@@ -1533,19 +1718,19 @@ function PortfolioManager({
               />
             </div>
 
-            <div className="event-form-grid">
-              <Select
-                label="Media Type"
-                name="mediaKind"
-                value={mediaKind}
-                onChange={(e) => setMediaKind(e.target.value as PortfolioMediaKind)}
-              >
-                <option value="IMAGE">Image / Photo (Upload)</option>
-                <option value="VIDEO">Video Link (YouTube / Vimeo)</option>
-                <option value="DOCUMENT">Document / Brochure (PDF)</option>
-                <option value="LINK">External Link</option>
-              </Select>
+            {category === '__new__' && (
+              <Input
+                label="New album name"
+                name="newPortfolioAlbum"
+                required
+                value={newAlbumName}
+                onChange={(e) => setNewAlbumName(e.target.value)}
+                placeholder="e.g. Luxury Weddings"
+                hint="A custom album will be created when you upload the photos."
+              />
+            )}
 
+            <div className="event-form-grid">
               <Select
                 label="Visibility"
                 name="visibility"
@@ -1557,37 +1742,32 @@ function PortfolioManager({
               </Select>
             </div>
 
-            {mediaKind === 'IMAGE' || mediaKind === 'DOCUMENT' ? (
-              <div style={{ marginBottom: '1.25rem' }}>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                  Upload File
-                </label>
-                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <input
-                    type="file"
-                    accept={
-                      mediaKind === 'IMAGE'
-                        ? 'image/jpeg,image/png,image/webp,image/gif'
-                        : '.pdf,.docx'
-                    }
-                    onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
-                  />
-                  {filePreview && (
-                    <div className="portfolio-preview-thumb">
-                      <img src={filePreview} alt="Upload preview" />
+            <div className="portfolio-multi-upload">
+              <label>
+                <span>Photos</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(e) => handleFileChange(e.target.files)}
+                />
+                <small>Select up to 10 JPG, PNG, WebP, or GIF images.</small>
+              </label>
+              {filePreviews.length > 0 && (
+                <div className="portfolio-preview-grid" aria-label="Selected photo previews">
+                  {filePreviews.map((preview, index) => (
+                    <div className="portfolio-preview-thumb" key={`${preview}-${index}`}>
+                      <img src={preview} alt={`Selected photo ${index + 1} preview`} />
+                      <button type="button" onClick={() => {
+                        URL.revokeObjectURL(preview)
+                        setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))
+                        setFilePreviews((current) => current.filter((_, previewIndex) => previewIndex !== index))
+                      }} aria-label={`Remove selected photo ${index + 1}`}>×</button>
                     </div>
-                  )}
+                  ))}
                 </div>
-              </div>
-            ) : (
-              <Input
-                label="External URL"
-                name="externalUrl"
-                placeholder="https://..."
-                value={externalUrl}
-                onChange={(e) => setExternalUrl(e.target.value)}
-              />
-            )}
+              )}
+            </div>
 
             <div style={{ margin: '0.75rem 0' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.9rem' }}>
@@ -1621,7 +1801,7 @@ function PortfolioManager({
 
             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Uploading…' : 'Upload to Album'}
+                {saving ? (uploadProgress || 'Uploading…') : 'Upload to Album'}
               </Button>
               <Button type="button" variant="secondary" onClick={() => setShowAdd(false)}>
                 Cancel
@@ -1689,7 +1869,7 @@ function PortfolioManager({
                             <img src={item.media} alt={item.title} />
                           ) : (
                             <div className="portfolio-album-card__placeholder">
-                              <Icon name={item.media_kind === 'VIDEO' ? 'play' : 'fileText'} size={28} />
+                              <Icon name="fileText" size={28} />
                             </div>
                           )}
                           {isCover && (
@@ -1745,6 +1925,20 @@ function PortfolioManager({
                           )}
                           <button
                             type="button"
+                            className="portfolio-action-btn"
+                            onClick={() => openEdit(item)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="portfolio-action-btn"
+                            onClick={() => openEdit(item)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
                             className="portfolio-action-btn portfolio-action-btn--danger"
                             onClick={() => void handleDelete(item.id)}
                           >
@@ -1791,7 +1985,7 @@ function PortfolioManager({
                       <img src={item.media} alt={item.title} />
                     ) : (
                       <div className="portfolio-album-card__placeholder">
-                        <Icon name={item.media_kind === 'VIDEO' ? 'play' : 'fileText'} size={28} />
+                        <Icon name="fileText" size={28} />
                       </div>
                     )}
                   </div>
@@ -1844,6 +2038,42 @@ function PortfolioManager({
           </div>
         )}
       </div>
+      {editingItem && (
+        <Modal open title={`Edit ${editingItem.title}`} onClose={() => setEditingItem(null)}>
+          <div className="modal-stack">
+            <Input label="Photo title" name="editPortfolioTitle" required value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} />
+            <Textarea label="Description" name="editPortfolioDescription" rows={3} value={editingDescription} onChange={(event) => setEditingDescription(event.target.value)} />
+            <Select label="Visibility" name="editPortfolioVisibility" value={editingVisibility} onChange={(event) => setEditingVisibility(event.target.value as PortfolioVisibility)}>
+              <option value="PUBLIC">Public — visible on public profile</option>
+              <option value="PRIVATE">Private — client reference only</option>
+            </Select>
+            <label className="field">
+              <span className="field__label">Replace image (optional)</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null
+                  if (editingPreview) URL.revokeObjectURL(editingPreview)
+                  setEditingFile(file)
+                  setEditingPreview(file ? URL.createObjectURL(file) : '')
+                }}
+              />
+              <small className="field__hint">JPG, PNG, WebP, or GIF. Maximum 10 MB.</small>
+            </label>
+            {editingPreview && (
+              <div className="portfolio-preview-thumb">
+                <img src={editingPreview} alt="Replacement image preview" />
+              </div>
+            )}
+            {error && <p className="customer-error" role="alert">{error}</p>}
+            <div className="modal-actions">
+              <Button type="button" variant="secondary" onClick={() => setEditingItem(null)} disabled={saving}>Cancel</Button>
+              <Button type="button" onClick={() => void saveEdit()} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

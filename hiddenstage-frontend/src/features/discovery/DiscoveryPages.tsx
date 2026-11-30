@@ -84,19 +84,6 @@ export function ServiceDiscoveryPage() {
   </div>
 }
 
-function toVideoEmbedUrl(url: string): string | null {
-  if (!url) return null
-  const ytMatch = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/)
-  if (ytMatch && ytMatch[1]) {
-    return `https://www.youtube.com/embed/${ytMatch[1]}`
-  }
-  const vimeoMatch = url.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|video\/|)(\d+)/)
-  if (vimeoMatch && vimeoMatch[3]) {
-    return `https://player.vimeo.com/video/${vimeoMatch[3]}`
-  }
-  return null
-}
-
 const kindBadges: Record<ProviderKind, string> = {
   MANAGER: 'Event Management / Agency',
   INDIVIDUAL_SERVICE_PROVIDER: 'Individual Service Provider',
@@ -636,7 +623,7 @@ export function ProviderProfilePage() {
   const user = auth.status === 'authenticated' ? auth.user : null
   const { showToast } = useToast()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState<'overview' | 'about' | 'services' | 'projects' | 'photos' | 'videos' | 'team' | 'coverage' | 'reviews'>(serviceId ? 'services' : 'overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'about' | 'services' | 'projects' | 'photos' | 'team' | 'coverage' | 'reviews'>(serviceId ? 'services' : 'overview')
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [showContactModal, setShowContactModal] = useState(false)
   const [connectingNetwork, setConnectingNetwork] = useState(false)
@@ -696,11 +683,6 @@ export function ProviderProfilePage() {
         title: item.title,
         caption: item.description,
       }))
-  }, [liveProvider])
-
-  const videos = useMemo(() => {
-    if (!liveProvider) return []
-    return (liveProvider.portfolio_items || []).filter((item) => item.media_kind === 'VIDEO' || item.external_url)
   }, [liveProvider])
 
   const [projectCategoryFilter, setProjectCategoryFilter] = useState<string>('ALL')
@@ -1016,7 +998,6 @@ export function ProviderProfilePage() {
           <button type="button" className={`wmg-nav-tab ${activeTab === 'services' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('services')}>Services & Pricing</button>
           <button type="button" className={`wmg-nav-tab ${activeTab === 'projects' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('projects')}>Projects & Work</button>
           <button type="button" className={`wmg-nav-tab ${activeTab === 'photos' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('photos')}>Photo Gallery ({photos.length})</button>
-          <button type="button" className={`wmg-nav-tab ${activeTab === 'videos' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('videos')}>Videos ({videos.length})</button>
           {p.kind === 'MANAGER' && p.team_members && p.team_members.length > 0 && (
             <button type="button" className={`wmg-nav-tab ${activeTab === 'team' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('team')}>Team ({p.team_members.length})</button>
           )}
@@ -1296,42 +1277,6 @@ export function ProviderProfilePage() {
                       <div className="wmg-gallery-item__overlay">Enlarge <Icon name="search" size={14} /></div>
                     </div>
                   ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Video Gallery Tab */}
-          {activeTab === 'videos' && (
-            <div className="wmg-card-section">
-              <h2>Video Gallery ({videos.length})</h2>
-              {videos.length === 0 ? (
-                <EmptyState title="No videos uploaded" description="This supplier has not shared any video showcases yet." />
-              ) : (
-                <div className="wmg-video-grid">
-                  {videos.map((vid) => {
-                    const embedUrl = vid.external_url ? toVideoEmbedUrl(vid.external_url) : null
-                    return (
-                      <div key={vid.id} className="wmg-video-card">
-                        {embedUrl ? (
-                          <div className="wmg-video-embed">
-                            <iframe src={embedUrl} title={vid.title} allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
-                          </div>
-                        ) : vid.media ? (
-                          <video src={vid.media} controls style={{ width: '100%', height: 'auto', background: '#000' }} />
-                        ) : null}
-                        <div className="wmg-video-card__body">
-                          <h4>{vid.title}</h4>
-                          {vid.description && <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', margin: '0.25rem 0' }}>{vid.description}</p>}
-                          {vid.external_url && !embedUrl && (
-                            <a href={vid.external_url} target="_blank" rel="noopener noreferrer" className="text-link" style={{ fontSize: '0.85rem' }}>
-                              Watch on external platform <Icon name="arrowUpRight" size={14} />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
                 </div>
               )}
             </div>

@@ -128,8 +128,8 @@ def validate_portfolio_upload(upload) -> str:
     """Validate uploaded portfolio media size and format.
 
     Returns the media_kind ('IMAGE', 'VIDEO', 'DOCUMENT').
-    Only images (jpg, png, webp, gif), videos (mp4, mov, webm, mkv),
-    and documents (pdf, docx) are accepted.
+    New portfolio uploads accept images and documents; existing video records
+    remain available for compatibility and are not deleted or newly created.
     """
     import os
     from rest_framework.exceptions import ValidationError as DRFValidationError
@@ -144,9 +144,14 @@ def validate_portfolio_upload(upload) -> str:
     if ext in DANGEROUS_EXTENSIONS:
         raise DRFValidationError({"media": "Executable or script files are strictly prohibited."})
 
+    if ext in ALLOWED_VIDEO_EXTS:
+        raise DRFValidationError(
+            {"media": "Video uploads are no longer accepted for portfolio showcases. Upload image files instead."}
+        )
+
     if ext not in ALLOWED_ALL_EXTS:
         raise DRFValidationError(
-            {"media": f"Unsupported file extension '{ext}'. Only images (jpg, png, webp, gif), videos (mp4, mov, webm, mkv), and documents (pdf, docx) are allowed."}
+            {"media": f"Unsupported file extension '{ext}'. Only images (jpg, png, webp, gif) and documents (pdf, docx) are allowed."}
         )
 
     if ext in ALLOWED_IMAGE_EXTS:

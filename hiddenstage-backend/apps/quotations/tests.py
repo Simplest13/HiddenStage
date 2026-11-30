@@ -14,6 +14,7 @@ from apps.core.testutils import (
     make_provider,
     submitted_quotation,
 )
+from apps.events.models import ServiceRequirement
 from apps.quotations.models import QuotationRevision, RevisionStatus
 from apps.quotations.services import create_quotation
 
@@ -128,6 +129,87 @@ class QuotationLifecycleTests(TestCase):
         self.assertEqual(submit.status_code, 200, submit.content)
         self.assertEqual(submit.data["status"], RevisionStatus.SUBMITTED)
         self.assertEqual(submit.data["total_paise"], 1_200_000)
+
+    def test_draft_edit_prefill_and_total_persist_after_refresh(self):
+        quotation_id, revision_id = self._create_revision()
+        draft = self._draft(
+            quotation_id,
+            revision_id,
+            [
+                {
+                    "requirement_id": str(self.requirement.id),
+                    "kind": "LINE",
+                    "title": "Coverage",
+                    "description": "Six hours",
+                    "amount_paise": 750_000,
+                }
+            ],
+        )
+        self.assertEqual(draft.status_code, 200, draft.content)
+        self.assertEqual(draft.data["total_paise"], 750_000)
+
+        refresh = self.client.get(
+            f"{QUOTATIONS}{quotation_id}/revisions/{revision_id}/"
+        )
+        self.assertEqual(refresh.status_code, 200, refresh.content)
+        self.assertEqual(refresh.data["total_paise"], 750_000)
+        self.assertEqual(len(refresh.data["items"]), 1)
+        self.assertEqual(refresh.data["items"][0]["title"], "Coverage")
+        self.assertEqual(refresh.data["items"][0]["description"], "Six hours")
+        self.assertEqual(refresh.data["items"][0]["amount_paise"], 750_000)
+
+        edit = self._draft(
+            quotation_id,
+            revision_id,
+            [
+                {
+                    "requirement_id": str(self.requirement.id),
+                    "kind": "PACKAGE",
+                    "package_key": "premium-wedding",
+                    "title": "Premium Coverage",
+                    "description": "Eight hours",
+                    "amount_paise": 950_000,
+                }
+            ],
+        )
+        self.assertEqual(edit.status_code, 200, edit.content)
+        self.assertEqual(edit.data["total_paise"], 950_000)
+
+    def test_multiple_service_lines_are_summed_once(self):
+        second_requirement = ServiceRequirement.objects.create(
+            event=self.event,
+            category=self.requirement.category,
+            title="Additional photography",
+            status="OPEN",
+            position=1,
+        )
+        quotation_id, revision_id = self._create_revision()
+        draft = self._draft(
+            quotation_id,
+            revision_id,
+            [
+                {
+                    "requirement_id": str(self.requirement.id),
+                    "title": "Primary coverage",
+                    "amount_paise": 600_000,
+                },
+                {
+                    "requirement_id": str(second_requirement.id),
+                    "title": "Album and edits",
+                    "amount_paise": 400_000,
+                },
+            ],
+        )
+        self.assertEqual(draft.status_code, 200, draft.content)
+        self.assertEqual(draft.data["total_paise"], 1_000_000)
+
+        submit = self.client.post(
+            f"{QUOTATIONS}{quotation_id}/revisions/{revision_id}/submit/",
+            {},
+            format="json",
+        )
+        self.assertEqual(submit.status_code, 200, submit.content)
+        self.assertEqual(submit.data["total_paise"], 1_000_000)
 
     def test_package_items_require_a_package_key(self):
         quotation_id, revision_id = self._create_revision()

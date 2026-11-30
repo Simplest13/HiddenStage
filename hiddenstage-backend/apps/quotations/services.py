@@ -153,6 +153,9 @@ def update_draft_revision(*, revision_id, actor, notes=None, valid_until=UNSET, 
                 for position, item in enumerate(items)
             ]
         )
+    if items is not None:
+        revision.total_paise = sum(item["amount_paise"] for item in items)
+        revision.save(update_fields=["total_paise", "updated_at"])
     return revision
 
 

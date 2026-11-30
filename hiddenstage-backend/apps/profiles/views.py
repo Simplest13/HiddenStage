@@ -317,6 +317,39 @@ class ProviderBusinessPhotoUploadView(APIView):
         return Response({"logo": logo_url}, status=status.HTTP_201_CREATED)
 
 
+class ProviderBusinessBannerUploadView(APIView):
+    permission_classes = [IsProvider]
+
+    def post(self, request):
+        banner = request.FILES.get("banner")
+        if not banner:
+            return Response(
+                {"detail": "No banner file provided."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        validation_error = validate_profile_image_upload(banner)
+        if validation_error:
+            return Response(
+                {"detail": validation_error},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        extension = os.path.splitext(banner.name.lower())[1]
+        stored_path = default_storage.save(
+            f"banners/provider-{uuid.uuid4().hex}{extension}", banner
+        )
+        cover_url = f"/api/v1/media/provider-banner/{os.path.basename(stored_path)}"
+
+        profile = ProviderProfile.objects.filter(user=request.user).first()
+        if profile:
+            profile.cover_image = cover_url
+            profile.save(update_fields=["cover_image"])
+            profile.refresh_completion()
+
+        return Response({"cover_image": cover_url}, status=status.HTTP_201_CREATED)
+
+
 class ProviderServiceListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsProvider]
     serializer_class = ProviderServiceSerializer
@@ -640,6 +673,37 @@ class PortfolioMediaView(APIView):
             content_type = "image/gif"
         elif lower.endswith(".pdf"):
             content_type = "application/pdf"
+        return FileResponse(file_obj, content_type=content_type)
+
+
+class ProviderBannerMediaView(APIView):
+    """Serve uploaded public provider banner images."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def get(self, request, filename):
+        safe_name = os.path.basename(filename)
+        if not safe_name or ".." in filename:
+            raise Http404("Invalid banner filename.")
+
+        path = f"banners/{safe_name}"
+        if not default_storage.exists(path):
+            raise Http404("Provider banner not found.")
+
+        url = default_storage.url(path)
+        if url and (url.startswith("http://") or url.startswith("https://")):
+            return HttpResponseRedirect(url)
+
+        file_obj = default_storage.open(path)
+        content_type = "image/jpeg"
+        lower = filename.lower()
+        if lower.endswith(".png"):
+            content_type = "image/png"
+        elif lower.endswith(".webp"):
+            content_type = "image/webp"
+        elif lower.endswith(".gif"):
+            content_type = "image/gif"
         return FileResponse(file_obj, content_type=content_type)
 
 

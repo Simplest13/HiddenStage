@@ -69,7 +69,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-tint);
 }
-.provider-profile-photo__preview img { width: 100%; height: 100%; object-fit: cover; }
+.provider-profile-photo__preview img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .provider-profile-photo__copy { display: grid; min-width: 0; gap: 0.4rem; }
 .provider-profile-photo__copy > p { margin: 0; color: var(--color-muted); font-size: 0.82rem; line-height: 1.5; }
 .provider-profile-photo__copy > small { color: var(--color-muted); font-size: 0.75rem; }
@@ -86,11 +86,74 @@
   cursor: pointer;
 }
 .provider-profile-photo__error { margin: 0; color: var(--color-danger); font-size: 0.8rem; line-height: 1.45; }
+.portfolio-preview-thumb {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border: 1px solid var(--color-orange);
+  border-radius: var(--radius-sm);
+}
+.portfolio-preview-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.portfolio-preview-thumb button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-paper-bright);
+  color: var(--color-ink);
+  line-height: 1;
+  cursor: pointer;
+}
+.provider-profile-media-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  margin: 1rem 0;
+}
+.provider-profile-media__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.provider-profile-banner {
+  display: grid;
+  grid-template-columns: minmax(14rem, 16rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper-bright);
+}
+.provider-profile-banner__preview {
+  width: 100%;
+  aspect-ratio: 16 / 5;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-tint);
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+.provider-profile-banner__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
 @media (max-width: 640px) {
   .event-form-grid {
     grid-template-columns: 1fr;
   }
   .provider-profile-photo { align-items: flex-start; }
+  .provider-profile-banner { grid-template-columns: 1fr; }
 }
 
 /* Atmospheric Welcome Hero */

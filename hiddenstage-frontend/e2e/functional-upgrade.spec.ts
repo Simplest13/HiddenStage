@@ -154,14 +154,16 @@ test.describe('HiddenStage Functional Upgrade E2E Suite', () => {
     // Add portfolio showcase item
     await page.getByRole('button', { name: '+ Add showcase item' }).click()
     await page.getByLabel('Title').fill('Lakeside Sunset Wedding 2026')
-    await page.getByLabel('Media Type').selectOption('VIDEO')
-    await page.getByLabel('External URL').fill('https://youtube.com/watch?v=demo1234')
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'lakeside-sunset.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\x00\x00\x00\x00IEND\xaeB`\x82'),
+    })
     await page.getByLabel('Description').fill('Complete sound, lighting, and decor for 300 guests.')
     await page.getByRole('button', { name: 'Add Item' }).click()
 
     // Item appears in showcase list
     await expect(page.getByText('Lakeside Sunset Wedding 2026')).toBeVisible({ timeout: 15000 })
-    await expect(page.getByText('View Link')).toBeVisible()
 
     // Switch to Team & Delegation tab
     await page.getByRole('button', { name: 'Team & Delegation' }).click()

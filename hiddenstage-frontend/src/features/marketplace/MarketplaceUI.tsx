@@ -81,6 +81,7 @@ function groupItems(revision: ApiQuoteRevision): ItemGroup[] {
 
 export function QuoteBreakdown({ revision }: { revision: ApiQuoteRevision }) {
   const groups = useMemo(() => groupItems(revision), [revision])
+  const lineTotal = revision.items.reduce((total, item) => total + item.amount_paise, 0)
   const daysLeft = daysUntil(revision.valid_until)
   return <div className="quote-breakdown">
     <div className="quote-breakdown__meta">
@@ -103,7 +104,7 @@ export function QuoteBreakdown({ revision }: { revision: ApiQuoteRevision }) {
         </div>)}
       </li>)}
     </ul>
-    <div className="quote-breakdown__total"><span>Quoted total</span><strong>{formatPaise(revision.total_paise)}</strong></div>
+    <div className="quote-breakdown__total"><span>Quoted total</span><strong>{formatPaise(lineTotal)}</strong></div>
     <p className="quote-breakdown__note">The total is the sum of the supplier's priced lines. Taxes, travel or extras are only included if the supplier listed them above.</p>
   </div>
 }

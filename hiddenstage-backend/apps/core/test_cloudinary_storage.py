@@ -59,17 +59,18 @@ class CloudinaryStorageAndLimitsTests(TestCase):
             validate_portfolio_upload(huge)
         self.assertIn("must not exceed 10MB", str(ctx.exception))
 
-    def test_portfolio_video_upload_limits(self):
-        # Valid video
+    def test_portfolio_video_uploads_are_rejected(self):
+        # Video creation is intentionally disabled; existing records remain untouched.
         f = SimpleUploadedFile("sample.mp4", b"fake-video-content", content_type="video/mp4")
-        kind = validate_portfolio_upload(f)
-        self.assertEqual(kind, "VIDEO")
+        with self.assertRaises(DRFValidationError) as ctx:
+            validate_portfolio_upload(f)
+        self.assertIn("no longer accepted", str(ctx.exception))
 
-        # Oversized video (>50MB)
+        # Oversized videos are rejected for the same reason.
         huge = SimpleUploadedFile("huge.mp4", b"x" * (MAX_PORTFOLIO_VIDEO_BYTES + 1), content_type="video/mp4")
         with self.assertRaises(DRFValidationError) as ctx:
             validate_portfolio_upload(huge)
-        self.assertIn("must not exceed 50MB", str(ctx.exception))
+        self.assertIn("no longer accepted", str(ctx.exception))
 
     def test_portfolio_doc_upload_limits(self):
         # Valid PDF document

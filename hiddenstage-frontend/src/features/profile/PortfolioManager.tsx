@@ -16,7 +16,7 @@ type Props = {
   intro?: string
 }
 
-const emptyDraft = { title: '', description: '', category: '', eventDate: '', externalUrl: '', kind: 'IMAGE' as 'IMAGE' | 'VIDEO' | 'LINK' | 'DOCUMENT' }
+const emptyDraft = { title: '', description: '', category: '', eventDate: '', externalUrl: '', kind: 'IMAGE' as 'IMAGE' | 'LINK' | 'DOCUMENT' }
 
 /**
  * One functional portfolio/gallery manager for both audiences. Files are uploaded
@@ -29,6 +29,7 @@ export function PortfolioManager({ audience, title, intro }: Props) {
   const items = data.data ?? []
   const [draft, setDraft] = useState(emptyDraft)
   const [file, setFile] = useState<File | null>(null)
+  const [filePreview, setFilePreview] = useState('')
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>(audience === 'professional' ? 'PUBLIC' : 'PRIVATE')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -41,9 +42,9 @@ export function PortfolioManager({ audience, title, intro }: Props) {
     if (!event.currentTarget.reportValidity()) return
     if (file) {
       const ext = file.name.split('.').pop()?.toLowerCase() || ''
-      const allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'webm', 'mkv', 'pdf', 'docx']
+      const allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'docx']
       if (!allowed.includes(ext)) {
-        setError(`Unsupported file extension '.${ext}'. Only images (jpg, png, webp, gif), videos (mp4, mov, webm, mkv), and documents (pdf, docx) are allowed.`)
+        setError(`Unsupported file extension '.${ext}'. Only images (jpg, png, webp, gif) and documents (pdf, docx) are allowed.`)
         return
       }
     }
@@ -55,7 +56,7 @@ export function PortfolioManager({ audience, title, intro }: Props) {
         category: draft.category.trim(),
         event_date: draft.eventDate || null,
         external_url: draft.externalUrl.trim(),
-        media_kind: file ? (file.type === 'application/pdf' ? 'DOCUMENT' : draft.kind === 'VIDEO' ? 'VIDEO' : 'IMAGE') : 'LINK',
+        media_kind: file ? (file.type === 'application/pdf' ? 'DOCUMENT' : 'IMAGE') : 'LINK',
         visibility,
       }
 
@@ -73,7 +74,8 @@ export function PortfolioManager({ audience, title, intro }: Props) {
       } else {
         await profilesApi.createPortfolioItem(payload)
       }
-      setDraft(emptyDraft); setFile(null)
+      if (filePreview) URL.revokeObjectURL(filePreview)
+      setDraft(emptyDraft); setFile(null); setFilePreview('')
       showToast(audience === 'professional' ? 'Portfolio item added.' : 'Gallery item added.', 'success')
       data.reload()
     } catch (caught) {
@@ -126,7 +128,7 @@ export function PortfolioManager({ audience, title, intro }: Props) {
       <div>
         <h2>{title ?? (audience === 'professional' ? 'Portfolio and previous work' : 'Your event gallery')}</h2>
         <p>{intro ?? (audience === 'professional'
-          ? 'Upload photographs, event projects or video links. Public items appear on your profile.'
+          ? 'Upload photographs and project files. Public items appear on your profile.'
           : 'Private by default. Only you can see these until you choose to make an item public.')}</p>
       </div>
       <Badge>{items.length} item{items.length === 1 ? '' : 's'}</Badge>
@@ -142,7 +144,7 @@ export function PortfolioManager({ audience, title, intro }: Props) {
         <div className="portfolio-card__media">
           {item.media_kind === 'IMAGE' && item.media
             ? <button type="button" className="portfolio-thumb" onClick={() => setPreview(item)}><img src={apiUrl(item.media)} alt={item.title} loading="lazy" /></button>
-            : <span className="portfolio-card__placeholder" aria-hidden="true"><Icon name={item.media_kind === 'VIDEO' ? 'play' : item.media_kind === 'DOCUMENT' ? 'fileText' : 'externalLink'} size={24} /></span>}
+            : <span className="portfolio-card__placeholder" aria-hidden="true"><Icon name={item.media_kind === 'DOCUMENT' ? 'fileText' : 'externalLink'} size={24} /></span>}
         </div>
         <div className="portfolio-card__body">
           <div className="portfolio-card__head">
@@ -177,31 +179,46 @@ export function PortfolioManager({ audience, title, intro }: Props) {
         <Textarea label="Description" name="portfolioDescription" rows={3} maxLength={1000} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} />
         <div className="event-form-grid">
           <Input label="Event date (optional)" name="portfolioDate" type="date" value={draft.eventDate} onChange={(event) => setDraft((current) => ({ ...current, eventDate: event.target.value }))} />
-          <Input label="Video or project link (optional)" name="portfolioLink" type="url" placeholder="https://" value={draft.externalUrl} onChange={(event) => setDraft((current) => ({ ...current, externalUrl: event.target.value }))} />
+          <Input label="Project link (optional)" name="portfolioLink" type="url" placeholder="https://" value={draft.externalUrl} onChange={(event) => setDraft((current) => ({ ...current, externalUrl: event.target.value }))} />
         </div>
         <div className="event-form-grid">
           <label className="field">
             <span className="field__label">Media file (optional)</span>
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf,.docx"
+              accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.docx"
               onChange={(event) => {
                 const picked = event.target.files?.[0] ?? null
                 if (picked) {
                   const ext = picked.name.split('.').pop()?.toLowerCase() || ''
-                  const allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'webm', 'mkv', 'pdf', 'docx']
+                  const allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'docx']
                   if (!allowed.includes(ext)) {
-                    setError(`Unsupported file extension '.${ext}'. Only images, videos, PDF, and DOCX are allowed.`)
+                    setError(`Unsupported file extension '.${ext}'. Only images, PDF, and DOCX are allowed.`)
+                    if (filePreview) URL.revokeObjectURL(filePreview)
+                    setFilePreview('')
                     event.target.value = ''
                     setFile(null)
                     return
                   }
                   setError('')
+                  if (filePreview) URL.revokeObjectURL(filePreview)
+                  setFilePreview(picked.type.startsWith('image/') ? URL.createObjectURL(picked) : '')
                 }
+                if (!picked) setFilePreview('')
                 setFile(picked)
               }}
             />
-            <small className="field__hint">JPEG, PNG, WebP, GIF, MP4, MOV, WebM, PDF or DOCX.</small>
+            <small className="field__hint">JPEG, PNG, WebP, GIF, PDF or DOCX.</small>
+            {filePreview && (
+              <div className="portfolio-preview-thumb">
+                <img src={filePreview} alt="Selected portfolio image preview" />
+                <button type="button" onClick={() => {
+                  URL.revokeObjectURL(filePreview)
+                  setFilePreview('')
+                  setFile(null)
+                }} aria-label="Remove selected portfolio image">×</button>
+              </div>
+            )}
           </label>
           <Select label="Visibility" name="portfolioVisibility" value={visibility} onChange={(event) => setVisibility(event.target.value as 'PUBLIC' | 'PRIVATE')} hint={audience === 'customer' ? 'Private items are never publicly accessible.' : 'Public items appear on your profile.'}>
             <option value="PRIVATE">Private — only you</option>

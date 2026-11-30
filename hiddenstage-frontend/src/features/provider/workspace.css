@@ -73,6 +73,42 @@
 .opportunity-card__details { margin-top: 0.75rem; }
 .opportunity-card__details summary { color: var(--color-orange); font-size: 0.8rem; font-weight: 650; cursor: pointer; }
 .opportunity-card__details[open] summary { margin-bottom: 0.6rem; }
+.opportunity-card__location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  color: var(--color-orange);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.opportunity-card__location:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.provider-dashboard-summary { margin-bottom: 1rem; }
+.provider-completed-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.provider-completed-list li a {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+  background: var(--color-tint);
+}
+.provider-completed-list li a:hover { border-color: var(--color-orange); }
+.provider-completed-list strong { color: var(--color-ink); font-size: 0.82rem; }
+.provider-completed-list small { color: var(--color-muted); font-size: 0.72rem; }
 
 /* Invitations ------------------------------------------------------------- */
 .invitation-card__meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin-top: 0.6rem; color: var(--color-muted); font-size: 0.76rem; }
@@ -92,6 +128,7 @@
 .revision-inline summary { color: var(--color-orange); cursor: pointer; font-weight: 600; }
 
 .quote-editor__numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; align-items: end; }
+.quote-editor__package-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .quote-editor__line-total { display: grid; gap: 0.2rem; padding: 0.55rem 0.7rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-tint); }
 .quote-editor__line-total span { color: var(--color-muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .quote-editor__line-total strong { color: var(--color-ink); font: 700 1rem var(--font-ui); font-variant-numeric: tabular-nums; }

@@ -67,6 +67,9 @@ export function ProviderDashboardPage({ workspaceProfile }: { workspaceProfile?:
   const upcoming = workspace ? buildUpcomingEvents(workspace) : []
   const activity = workspace ? buildActivity(workspace) : []
   const readiness = profile ? profileReadiness(profile, data?.portfolio.length ?? 0) : null
+  const completedRequests = workspace
+    ? workspace.commitments.filter((commitment) => commitmentStage(commitment, todayIso()) === 'COMPLETED' || commitment.status === 'RELEASED')
+    : []
 
   return <section className="customer-page provider-dashboard">
     <div className="provider-hero">
@@ -107,6 +110,33 @@ export function ProviderDashboardPage({ workspaceProfile }: { workspaceProfile?:
           </CardLink>)}
         </div>
       </section>
+
+      <div className="provider-overview-grid provider-dashboard-summary">
+        <Card className="provider-panel provider-payments-summary">
+          <div className="provider-panel__head">
+            <div><h2>Pending payments</h2><p>Payment records currently available to this workspace.</p></div>
+            <Badge tone="neutral">Not available</Badge>
+          </div>
+          <p className="provider-empty-inline">Payment settlement data is not exposed by the current professional APIs. No payment amount or status is assumed here.</p>
+        </Card>
+
+        <Card className="provider-panel provider-completed-summary">
+          <div className="provider-panel__head">
+            <div><h2>Completed requests</h2><p>Commitments with completed or released event status.</p></div>
+            <Badge tone={completedRequests.length > 0 ? 'success' : 'neutral'}>{completedRequests.length}</Badge>
+          </div>
+          {completedRequests.length === 0
+            ? <p className="provider-empty-inline">No completed or released requests are recorded yet.</p>
+            : <ul className="provider-completed-list">
+              {completedRequests.slice(0, 4).map((commitment) => <li key={commitment.id}>
+                <Link to={routes.provider.commitments}>
+                  <strong>{commitment.event_name}</strong>
+                  <small>{formatShortDate(commitment.event_date)} · {formatPaise(commitment.total_paise)}</small>
+                </Link>
+              </li>)}
+            </ul>}
+        </Card>
+      </div>
 
       <div className="provider-overview-grid">
         <Card className="provider-panel">

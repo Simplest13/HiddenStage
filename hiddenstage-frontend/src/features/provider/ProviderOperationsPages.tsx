@@ -47,6 +47,11 @@ function requirementBudgetRange(opportunity: ApiProviderOpportunity) {
   return min === max ? formatPaise(min) : `${formatPaise(min)} – ${formatPaise(max)}`
 }
 
+function locationMapUrl(locality: string, city: string, state: string, pinCode?: string | null) {
+  const query = [locality, city, state, pinCode].map((part) => part?.trim()).filter(Boolean).join(', ')
+  return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : null
+}
+
 export function OpportunitiesPage() {
   const data = useApiData(() => marketplaceApi.listProviderOpportunities(), [])
   const opportunities: ApiProviderOpportunity[] = data.data ?? []
@@ -170,7 +175,17 @@ export function OpportunitiesPage() {
               <span className="eyebrow">{opportunity.event_type.toUpperCase()}</span>
               <h2>{opportunity.name}</h2>
               <p>{formatDate(opportunity.event_date)} · {formatTimeRange(opportunity.start_time, opportunity.end_time)} · {opportunity.guest_count} guests</p>
-              <p><Icon name="mapPin" size={13} /> {opportunity.locality}, {opportunity.city}, {opportunity.state}</p>
+              {locationMapUrl(opportunity.locality, opportunity.city, opportunity.state, opportunity.pin_code)
+                ? <a
+                    className="opportunity-card__location"
+                    href={locationMapUrl(opportunity.locality, opportunity.city, opportunity.state, opportunity.pin_code)!}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    aria-label={`View ${opportunity.name} location on a map`}
+                  >
+                    <Icon name="mapPin" size={13} /> {opportunity.locality || 'Location'}, {opportunity.city}{opportunity.state ? `, ${opportunity.state}` : ''}
+                  </a>
+                : <p><Icon name="mapPin" size={13} /> Location not provided</p>}
             </div>
             <div className="opportunity-card__status">
               {opportunity.invitation_status === 'ACCEPTED' && <Badge tone="success">Invitation accepted</Badge>}
@@ -505,7 +520,16 @@ export function QuotationsPage() {
   </section>
 }
 
-type DraftItem = { requirementId: string; include: boolean; title: string; description: string; quantity: string; unitPrice: string }
+type DraftItem = {
+  requirementId: string
+  include: boolean
+  kind: 'LINE' | 'PACKAGE'
+  packageKey: string
+  title: string
+  description: string
+  quantity: string
+  unitPrice: string
+}
 
 function lineTotal(item: DraftItem) {
   const quantity = Number(item.quantity)
@@ -547,6 +571,8 @@ export function QuoteEditorPage() {
     setItems((current) => current.length ? current : requirements.map((requirement) => ({
       requirementId: requirement.id,
       include: false,
+      kind: 'LINE',
+      packageKey: '',
       title: requirement.title,
       description: '',
       quantity: '1',
@@ -557,15 +583,22 @@ export function QuoteEditorPage() {
     if (!draftRevision) return
     setNotes(draftRevision.notes)
     if (draftRevision.valid_until) setValidUntil(draftRevision.valid_until)
-    if (draftRevision.items.length) setItems(draftRevision.items.map((item) => ({
-      requirementId: item.requirement,
-      include: true,
-      title: item.title,
-      description: item.description,
-      quantity: '1',
-      unitPrice: String(item.amount_paise / 100),
-    })))
-  }, [draftRevision])
+    if (draftRevision.items.length) {
+      setItems(requirements.map((requirement) => {
+        const saved = draftRevision.items.find((item) => item.requirement === requirement.id)
+        return {
+          requirementId: requirement.id,
+          include: Boolean(saved),
+          kind: saved?.kind ?? 'LINE',
+          packageKey: saved?.package_key ?? '',
+          title: saved?.title ?? requirement.title,
+          description: saved?.description ?? '',
+          quantity: '1',
+          unitPrice: saved ? String(saved.amount_paise / 100) : '',
+        }
+      }))
+    }
+  }, [draftRevision, requirements])
 
   function updateItem(requirementId: string, field: keyof DraftItem, value: string | boolean) {
     setItems((current) => current.map((item) => item.requirementId === requirementId ? { ...item, [field]: value } : item))
@@ -574,7 +607,8 @@ export function QuoteEditorPage() {
   function payload(selected: DraftItem[]) {
     return selected.map((item) => ({
       requirement_id: item.requirementId,
-      kind: 'LINE' as const,
+      kind: item.kind,
+      package_key: item.kind === 'PACKAGE' ? item.packageKey.trim() : '',
       title: item.title.trim() || 'Service',
       description: item.description.trim(),
       amount_paise: lineTotal(item),
@@ -590,20 +624,29 @@ export function QuoteEditorPage() {
   async function saveDraft() {
     setBusy('save'); setError('')
     try {
+      const selected = items.filter((item) => item.include)
+      if (selected.some((item) => item.kind === 'PACKAGE' && !item.packageKey.trim())) {
+        setError('Enter a package name for every package line.')
+        setBusy('')
+        return
+      }
       const revision = await ensureDraft()
       await marketplaceApi.updateRevision(quotation!.id, revision.id, {
         notes: notes.trim(),
         valid_until: validUntil,
-        items: payload(items.filter((item) => item.include)),
+        items: payload(selected),
       })
       showToast('Draft quotation saved.', 'success')
       data.reload()
-    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not save the quotation.') } finally { setBusy('') }
+    } catch (caught) {
+      setError(isApiError(caught) ? caught.message : caught instanceof Error ? caught.message : 'Could not save the quotation.')
+    } finally { setBusy('') }
   }
 
   async function submit() {
     const chosen = items.filter((item) => item.include)
     if (!chosen.length) { setError('Select at least one service and add a price.'); return }
+    if (chosen.some((item) => item.kind === 'PACKAGE' && !item.packageKey.trim())) { setError('Enter a package name for every selected package line.'); return }
     if (chosen.some((item) => lineTotal(item) <= 0)) { setError('Every selected service needs a quantity and unit price greater than zero.'); return }
     if (!validUntil) { setError('Choose how long this quotation is valid.'); return }
     setBusy('submit'); setError('')
@@ -792,6 +835,26 @@ export function QuoteEditorPage() {
                 </div>
               )}
               <Input label="Line title" name={`title-${item.requirementId}`} value={item.title} onChange={(event) => updateItem(item.requirementId, 'title', event.target.value)} />
+              <div className="quote-editor__numbers quote-editor__package-options">
+                <Select
+                  label="Pricing type"
+                  name={`kind-${item.requirementId}`}
+                  value={item.kind}
+                  onChange={(event) => updateItem(item.requirementId, 'kind', event.target.value)}
+                >
+                  <option value="LINE">Individual service line</option>
+                  <option value="PACKAGE">Package line</option>
+                </Select>
+                {item.kind === 'PACKAGE' && (
+                  <Input
+                    label="Package name"
+                    name={`package-${item.requirementId}`}
+                    value={item.packageKey}
+                    onChange={(event) => updateItem(item.requirementId, 'packageKey', event.target.value)}
+                    hint="Use the same name for lines included in one package."
+                  />
+                )}
+              </div>
               <div className="quote-editor__numbers">
                 <Input label="Quantity" name={`quantity-${item.requirementId}`} inputMode="decimal" required value={item.quantity} onChange={(event) => updateItem(item.requirementId, 'quantity', event.target.value.replace(/[^0-9.]/g, ''))} />
                 <Input label="Unit price in ₹" name={`price-${item.requirementId}`} inputMode="decimal" required value={item.unitPrice} onChange={(event) => updateItem(item.requirementId, 'unitPrice', event.target.value.replace(/[^0-9.]/g, ''))} />
@@ -1121,9 +1184,17 @@ export function ManagerCityRequestsPage() {
                         {formatDate(request.event_date)} ·{' '}
                         {formatTimeRange(request.start_time, request.end_time)} · {request.guest_count} guests
                       </p>
-                      <p>
-                        <Icon name="mapPin" size={13} /> {request.locality}, {request.city}, {request.state}
-                      </p>
+                      {locationMapUrl(request.locality, request.city, request.state, request.pin_code)
+                        ? <a
+                            className="opportunity-card__location"
+                            href={locationMapUrl(request.locality, request.city, request.state, request.pin_code)!}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            aria-label={`View ${request.name} location on a map`}
+                          >
+                            <Icon name="mapPin" size={13} /> {request.locality || 'Location'}, {request.city}{request.state ? `, ${request.state}` : ''}
+                          </a>
+                        : <p><Icon name="mapPin" size={13} /> Location not provided</p>}
                     </div>
                     <div className="opportunity-card__status">
                       {request.invitation_status === 'ACCEPTED' && (

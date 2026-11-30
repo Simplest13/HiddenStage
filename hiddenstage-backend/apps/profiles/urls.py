@@ -33,6 +33,11 @@ urlpatterns = [
         name="provider-business-photo",
     ),
     path(
+        "me/provider-profile/banner/",
+        views.ProviderBusinessBannerUploadView.as_view(),
+        name="provider-business-banner",
+    ),
+    path(
         "me/provider-services/",
         views.ProviderServiceListCreateView.as_view(),
         name="provider-services",
@@ -111,6 +116,11 @@ urlpatterns = [
         "media/portfolio/<str:filename>",
         views.PortfolioMediaView.as_view(),
         name="portfolio-media",
+    ),
+    path(
+        "media/provider-banner/<str:filename>",
+        views.ProviderBannerMediaView.as_view(),
+        name="provider-banner-media",
     ),
     path(
         "profiles/team/",
