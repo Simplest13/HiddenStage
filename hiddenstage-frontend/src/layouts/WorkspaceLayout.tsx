@@ -16,6 +16,15 @@ import './layouts.css'
 
 const COLLAPSED_GROUPS_KEY = 'hs:workspace:collapsed-groups'
 
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
 function readCollapsedGroups(): Record<string, boolean> {
   try {
     const raw = window.localStorage.getItem(COLLAPSED_GROUPS_KEY)
@@ -73,7 +82,16 @@ export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
     <a className="skip-link" href="#workspace-content">Skip to content</a>
     {sidebarOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={`workspace-sidebar ${sidebarOpen ? 'workspace-sidebar--open' : ''}`}>
-      <div className="workspace-sidebar__brand"><Brand to={routes.home} inverse /><Button className="sidebar-close" variant="quiet" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}><Icon name="close" /></Button></div>
+      <div className="workspace-sidebar__brand"><Brand to={routes.home} /><Button className="sidebar-close" variant="quiet" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}><Icon name="close" /></Button></div>
+      {auth.status === 'authenticated' && auth.user ? (
+        <div className="workspace-sidebar__identity">
+          <span className="workspace-sidebar__avatar" aria-hidden="true">{initials(auth.user.fullName)}</span>
+          <span className="workspace-sidebar__who">
+            <strong>{auth.user.fullName}</strong>
+            <small>{config.eyebrow}</small>
+          </span>
+        </div>
+      ) : null}
       <div className="workspace-sidebar__label">{config.title}</div>
       <nav aria-label={`${config.title} navigation`} className="workspace-nav">
         {config.groups.map((group) => {
@@ -138,7 +156,7 @@ export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
     <div className="workspace-main">
       <header className="workspace-topbar">
         <Button variant="quiet" className="sidebar-toggle" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}><Icon name="menu" /></Button>
-        <div className="workspace-topbar__context"><strong>{pageTitle}</strong></div>
+        <div className="workspace-topbar__context"><span className="eyebrow">{config.eyebrow}</span><strong>{pageTitle}</strong></div>
         <div className="workspace-topbar__actions">
           <AccountControls variant="workspace" audience={audience} />
         </div>

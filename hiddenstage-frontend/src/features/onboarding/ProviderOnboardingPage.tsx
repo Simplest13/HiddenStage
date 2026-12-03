@@ -381,7 +381,7 @@ export default function ProviderOnboardingPage() {
                 {selectedManager ? (
                   <div className="manager-selected-card">
                     <div>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-orange, #ff7a00)', display: 'block', marginBottom: '0.2rem' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-orange, #e879a9)', display: 'block', marginBottom: '0.2rem' }}>
                         <Icon name="circleCheck" size={14} /> Affiliated Event Manager Selected
                       </span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -465,7 +465,7 @@ export default function ProviderOnboardingPage() {
                                   </span>
                                 )}
                               </div>
-                              <span style={{ fontSize: '0.8rem', color: 'var(--color-orange, #ff7a00)', fontWeight: 600 }}>
+                              <span style={{ fontSize: '0.8rem', color: 'var(--color-orange, #e879a9)', fontWeight: 600 }}>
                                 Select ➔
                               </span>
                             </button>
@@ -547,7 +547,7 @@ export default function ProviderOnboardingPage() {
                 <div className="provider-onboarding__custom-category" role="region" aria-label="Create Your Own Service Category">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--color-orange, #ff7a00)' }}>
+                      <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--color-orange, #e879a9)' }}>
                         Create Your Own Service Category
                       </h3>
                       <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: 'var(--color-muted, #737373)' }}>

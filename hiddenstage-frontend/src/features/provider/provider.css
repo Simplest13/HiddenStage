@@ -50,7 +50,7 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--color-paper-bright) 0%, var(--color-orange-soft) 100%);
-  box-shadow: 0 2px 8px rgba(255, 122, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(232, 121, 169, 0.06);
 }
 .provider-welcome h2 {
   margin: 0 0 0.4rem;
@@ -194,12 +194,12 @@
    ========================================================================== */
 
 [data-theme="dark"] .provider-metric {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
 }
 
 [data-theme="dark"] .provider-metric:hover {
-  border-color: #F8B6C1;
+  border-color: #f5a6c8;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
@@ -212,12 +212,12 @@
 }
 
 [data-theme="dark"] .provider-metric__link {
-  color: #F8B6C1 !important;
+  color: #f5a6c8 !important;
 }
 
 [data-theme="dark"] .provider-welcome {
-  background: linear-gradient(135deg, #1C1F27 0%, #252832 100%);
-  border-color: #30333E;
+  background: linear-gradient(135deg, #2b202b 0%, #342a35 100%);
+  border-color: #3e3140;
 }
 
 [data-theme="dark"] .provider-welcome h2 {
@@ -229,27 +229,27 @@
 }
 
 [data-theme="dark"] .provider-quicklinks a {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
   color: #FFFFFF;
 }
 
 [data-theme="dark"] .provider-quicklinks a:hover {
-  border-color: #F8B6C1;
-  color: #F8B6C1;
+  border-color: #f5a6c8;
+  color: #f5a6c8;
 }
 
 [data-theme="dark"] .provider-form {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
 }
 
 [data-theme="dark"] .provider-list-card,
 [data-theme="dark"] .provider-invitation,
 [data-theme="dark"] .provider-match,
 [data-theme="dark"] .provider-quote-card {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
 }
 
 [data-theme="dark"] .provider-list-card h2,
@@ -267,14 +267,14 @@
 }
 
 [data-theme="dark"] .provider-toolbar {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
   color: #FFFFFF;
 }
 
 [data-theme="dark"] .opportunity-card {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
 }
 
 [data-theme="dark"] .opportunity-card__requirements strong {
@@ -287,12 +287,12 @@
 }
 
 [data-theme="dark"] .network-dashboard__metrics {
-  background: #30333E;
+  background: #3e3140;
 }
 
 [data-theme="dark"] .network-dashboard__metrics > div,
 [data-theme="dark"] .network-dashboard__metrics > a {
-  background: #1C1F27;
+  background: #2b202b;
 }
 
 [data-theme="dark"] .network-dashboard__metrics span {
@@ -304,7 +304,7 @@
 }
 
 [data-theme="dark"] .network-dashboard__links a {
-  color: #F8B6C1;
+  color: #f5a6c8;
 }
 
 /* Service Category Portfolio Albums */
@@ -377,7 +377,7 @@
 }
 
 .portfolio-album-box:hover {
-  border-color: rgba(255, 122, 0, 0.4);
+  border-color: rgba(232, 121, 169, 0.4);
 }
 
 .portfolio-album-header {
@@ -431,7 +431,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgba(255, 122, 0, 0.12);
+  background: rgba(232, 121, 169, 0.12);
   color: var(--color-orange);
   display: flex;
   align-items: center;
@@ -462,13 +462,13 @@
 }
 
 .portfolio-album-card:hover {
-  border-color: rgba(255, 122, 0, 0.5);
+  border-color: rgba(232, 121, 169, 0.5);
   transform: translateY(-2px);
 }
 
 .portfolio-album-card--cover {
   border: 2px solid var(--color-orange);
-  box-shadow: 0 4px 16px rgba(255, 122, 0, 0.2);
+  box-shadow: 0 4px 16px rgba(232, 121, 169, 0.2);
 }
 
 .portfolio-album-card__media {
@@ -504,7 +504,7 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  background: rgba(255, 122, 0, 0.92);
+  background: rgba(232, 121, 169, 0.92);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -575,7 +575,7 @@
 
 .portfolio-action-btn:hover {
   color: var(--color-orange);
-  background: rgba(255, 122, 0, 0.08);
+  background: rgba(232, 121, 169, 0.08);
 }
 
 .portfolio-action-btn--danger:hover {
@@ -737,3 +737,90 @@ a.provider-kpi:hover { border-color: var(--color-orange); transform: translateY(
 
 /* Upcoming events --------------------------------------------------------- */
 .event-list { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+
+/* ==========================================================================
+   Provider and manager workspaces — operating-room clarity, brand warmth
+   ========================================================================== */
+
+.provider-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(520px 240px at 94% 0%, rgba(245, 166, 200, 0.4), transparent 66%),
+    radial-gradient(420px 220px at 2% 100%, rgba(244, 201, 120, 0.22), transparent 62%),
+    var(--color-tint);
+  border-color: var(--color-rose-border);
+  box-shadow: 0 24px 56px -48px rgba(36, 25, 35, 0.42);
+}
+
+.provider-hero h1 {
+  color: var(--color-plum);
+  font: 500 clamp(1.7rem, 2.8vw, 2.3rem)/1.1 var(--font-display);
+  letter-spacing: -0.03em;
+  max-width: 30ch;
+}
+
+.provider-hero p {
+  color: var(--color-muted);
+}
+
+.provider-hero__verification {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: var(--color-line);
+}
+
+.provider-section__head h2 {
+  font: 600 1.08rem/1.25 var(--font-ui);
+  letter-spacing: -0.01em;
+}
+
+.provider-kpi {
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(36, 25, 35, 0.03);
+}
+
+a.provider-kpi:hover {
+  border-color: var(--color-rose-border);
+  box-shadow: 0 18px 36px -30px rgba(36, 25, 35, 0.45);
+}
+
+.provider-kpi__value {
+  font: 500 1.85rem/1.05 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.provider-kpi__value--accent {
+  color: var(--color-burgundy);
+}
+
+.provider-panel {
+  background: var(--color-paper-bright);
+  box-shadow: 0 1px 2px rgba(36, 25, 35, 0.03);
+}
+
+.provider-panel__head h2 {
+  font: 600 1rem/1.25 var(--font-ui);
+  letter-spacing: -0.01em;
+}
+
+[data-theme='dark'] .provider-hero {
+  background:
+    radial-gradient(520px 240px at 94% 0%, rgba(245, 166, 200, 0.2), transparent 66%),
+    radial-gradient(420px 220px at 2% 100%, rgba(244, 201, 120, 0.1), transparent 62%),
+    var(--color-paper);
+  border-color: var(--color-line);
+}
+
+[data-theme='dark'] .provider-hero h1 {
+  color: var(--color-ink);
+}
+
+[data-theme='dark'] .provider-hero__verification {
+  background: rgba(52, 42, 53, 0.72);
+}
+
+@media (max-width: 900px) {
+  .provider-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

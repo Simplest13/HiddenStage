@@ -71,7 +71,7 @@ function DashboardPage() {
     <div className="dashboard-welcome-hero">
       <div className="dashboard-welcome-hero__body">
         <span className="dashboard-welcome-hero__tag">
-          <Sparkles size={14} color="#f8b6c1" />
+          <Sparkles size={14} color="var(--color-burgundy)" />
           <span>Event Concierge</span>
         </span>
         <h1>
@@ -83,9 +83,9 @@ function DashboardPage() {
           ? `${openRequests.length} request${openRequests.length === 1 ? ' is' : 's are'} open for quotes. Compare transparent supplier bids with zero agency markup.`
           : 'Describe your occasion, dates and services to receive direct quotations from verified professionals across your area.'}</p>
         <div className="dashboard-welcome-hero__chips">
-          <span><CircleCheck size={13} color="#f8b6c1" /> Verified specialists</span>
-          <span><CircleCheck size={13} color="#f8b6c1" /> 0% agency markup</span>
-          <span><CircleCheck size={13} color="#f8b6c1" /> Direct quotation comparison</span>
+          <span><CircleCheck size={13} color="var(--color-burgundy)" /> Verified specialists</span>
+          <span><CircleCheck size={13} color="var(--color-burgundy)" /> 0% agency markup</span>
+          <span><CircleCheck size={13} color="var(--color-burgundy)" /> Direct quotation comparison</span>
         </div>
       </div>
       <div className="dashboard-welcome-hero__actions">
@@ -98,7 +98,7 @@ function DashboardPage() {
     {!loading && <div className="stat-grid">
       <CardLink className="dashboard-stat" to={`${routes.customer.requests}?status=SUBMITTED`} aria-label="Open requests">
         <div className="dashboard-stat__top">
-          <span className="stat-icon-wrap"><Calendar size={20} color="#ff7a00" /></span>
+          <span className="stat-icon-wrap"><Calendar size={20} color="var(--color-burgundy)" /></span>
           <span className="dashboard-stat__label">Open requests</span>
         </div>
         <strong>{openRequests.length}</strong>
@@ -106,7 +106,7 @@ function DashboardPage() {
       </CardLink>
       <CardLink className="dashboard-stat" to={routes.customer.quotes} aria-label="Quotations received">
         <div className="dashboard-stat__top">
-          <span className="stat-icon-wrap"><Sparkles size={20} color="#f8b6c1" /></span>
+          <span className="stat-icon-wrap"><Sparkles size={20} color="var(--color-burgundy)" /></span>
           <span className="dashboard-stat__label">Quotations received</span>
         </div>
         <strong>{quotes.length}</strong>
@@ -114,7 +114,7 @@ function DashboardPage() {
       </CardLink>
       <CardLink className="dashboard-stat" to={routes.customer.commitments} aria-label="Active commitments">
         <div className="dashboard-stat__top">
-          <span className="stat-icon-wrap"><Award size={20} color="#ff7a00" /></span>
+          <span className="stat-icon-wrap"><Award size={20} color="var(--color-burgundy)" /></span>
           <span className="dashboard-stat__label">Active commitments</span>
         </div>
         <strong>{activeCommitments.length}</strong>
@@ -122,7 +122,7 @@ function DashboardPage() {
       </CardLink>
       <CardLink className="dashboard-stat" to={`${routes.customer.requests}?status=DRAFT`} aria-label="Drafts">
         <div className="dashboard-stat__top">
-          <span className="stat-icon-wrap"><Folder size={20} color="#6b3e26" /></span>
+          <span className="stat-icon-wrap"><Folder size={20} color="var(--color-muted)" /></span>
           <span className="dashboard-stat__label">Drafts</span>
         </div>
         <strong>{events.filter((event) => event.status === 'DRAFT').length}</strong>
@@ -517,7 +517,7 @@ function SettingsPage() {
                   overflow: 'hidden',
                   background: 'var(--color-rose-soft)',
                   border: '3px solid var(--color-orange)',
-                  boxShadow: '0 4px 14px rgba(255, 122, 0, 0.25)',
+                  boxShadow: '0 4px 14px rgba(232, 121, 169, 0.25)',
                   display: 'grid',
                   placeItems: 'center',
                   flexShrink: 0,
@@ -735,17 +735,17 @@ function SettingsPage() {
                   padding: '0.85rem 0.6rem',
                   borderRadius: 'var(--radius-md)',
                   border: currentTheme === 'light' ? '2px solid var(--color-orange)' : '1px solid var(--color-line)',
-                  background: '#FFF9FC',
+                  background: '#fff8fa',
                   color: '#1a1215',
                   cursor: 'pointer',
                   textAlign: 'center',
-                  boxShadow: currentTheme === 'light' ? '0 4px 14px rgba(255, 122, 0, 0.2)' : 'none',
+                  boxShadow: currentTheme === 'light' ? '0 4px 14px rgba(232, 121, 169, 0.2)' : 'none',
                   transition: 'all 0.15s ease',
                 }}
               >
                 <div style={{ marginBottom: '0.35rem' }}><Icon name="flower" size={22} /></div>
                 <strong style={{ display: 'block', fontSize: '0.85rem' }}>Light Pink</strong>
-                <span style={{ fontSize: '0.7rem', color: '#705860' }}>#FFF9FC Canvas</span>
+                <span style={{ fontSize: '0.7rem', color: '#705860' }}>#fff8fa Canvas</span>
               </button>
 
               <button
@@ -754,18 +754,18 @@ function SettingsPage() {
                 style={{
                   padding: '0.85rem 0.6rem',
                   borderRadius: 'var(--radius-md)',
-                  border: currentTheme === 'dark' ? '2px solid var(--color-primary, #f8b6c1)' : '1px solid var(--color-line)',
-                  background: '#0B0C10',
+                  border: currentTheme === 'dark' ? '2px solid var(--color-primary, #f5a6c8)' : '1px solid var(--color-line)',
+                  background: '#1a1219',
                   color: '#FFFFFF',
                   cursor: 'pointer',
                   textAlign: 'center',
-                  boxShadow: currentTheme === 'dark' ? '0 4px 14px rgba(248, 182, 193, 0.25)' : 'none',
+                  boxShadow: currentTheme === 'dark' ? '0 4px 14px rgba(245, 166, 200, 0.25)' : 'none',
                   transition: 'all 0.15s ease',
                 }}
               >
-                <div style={{ marginBottom: '0.35rem' }}><Icon name="moon" size={22} color="#f8b6c1" /></div>
+                <div style={{ marginBottom: '0.35rem' }}><Icon name="moon" size={22} color="var(--color-burgundy)" /></div>
                 <strong style={{ display: 'block', fontSize: '0.85rem' }}>Obsidian Pink</strong>
-                <span style={{ fontSize: '0.7rem', color: '#9699A6' }}>#0B0C10 Canvas</span>
+                <span style={{ fontSize: '0.7rem', color: '#9699A6' }}>#1a1219 Canvas</span>
               </button>
             </div>
           </Card>

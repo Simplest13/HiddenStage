@@ -400,7 +400,7 @@ export function ProfessionalQuoteDialog({
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 40px; color: #111; line-height: 1.5; background: #fff; }
     .header { display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; }
-    .title { font-size: 24px; font-weight: bold; color: #0b0c10; margin: 0; }
+    .title { font-size: 24px; font-weight: bold; color: #1a1219; margin: 0; }
     .ref { color: #718096; font-size: 14px; margin-top: 4px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 30px 0; }
     .party-title { font-size: 12px; font-weight: bold; text-transform: uppercase; color: #a0aec0; margin-bottom: 6px; }

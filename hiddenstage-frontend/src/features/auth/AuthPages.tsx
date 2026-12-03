@@ -192,7 +192,7 @@ export default function AuthPages() {
     const satisfied = verified || !required
     const destination = user ? destinationFor(user) : routes.auth.login
     const emailSent = (location.state as { verificationEmailSent?: boolean } | null)?.verificationEmailSent
-    return <div className="auth-page">
+    return <div key={page} className="auth-page">
       <span className="eyebrow eyebrow--accent">ONE SMALL STEP</span>
       <h1>{verified ? 'Your email is verified' : !required ? 'Email verification is optional' : 'Verify your email address'}</h1>
       <p className="auth-page__intro">{!required && !verified
@@ -235,7 +235,7 @@ export default function AuthPages() {
   const showForm = page !== 'forgotPassword' || !notice
   const resetWithoutToken = page === 'resetPassword' && !token
 
-  return <div className="auth-page">
+  return <div key={page} className="auth-page">
     <span className="eyebrow eyebrow--accent">{page === 'register' ? 'A THOUGHTFUL START' : page === 'login' ? 'WELCOME BACK' : 'ACCOUNT SUPPORT'}</span>
     <h1>{title[page]}</h1>
     <p className="auth-page__intro">{intro[page]}</p>

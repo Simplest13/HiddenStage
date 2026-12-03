@@ -10,8 +10,14 @@ export function AuthenticationLayout() {
   const isLogin = page?.page === 'login'
   return <main className="auth-layout">
     <aside className="auth-layout__aside">
+      <div className="auth-layout__aura" aria-hidden="true">
+        <span /><span /><span />
+      </div>
+      <div className="auth-layout__motes" aria-hidden="true">
+        {Array.from({ length: 7 }, (_, index) => <span key={index} />)}
+      </div>
       <Brand inverse />
-      <div>
+      <div className="auth-layout__intro">
         <span className="eyebrow">For the days that bring us together</span>
         <h2>Find the right people for the moment you’re planning.</h2>
         <p>Tell us what your event needs, compare considered proposals, and choose the professionals you want to work with.</p>

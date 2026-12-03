@@ -141,11 +141,11 @@
 
 .admin-action-btn--feature {
   color: var(--color-orange);
-  border-color: rgba(255, 122, 0, 0.45);
+  border-color: rgba(232, 121, 169, 0.45);
 }
 
 .admin-action-btn--feature:hover {
-  background: rgba(255, 122, 0, 0.12);
+  background: rgba(232, 121, 169, 0.12);
   border-color: var(--color-orange);
   color: var(--color-orange);
 }
@@ -342,8 +342,8 @@
    ========================================================================== */
 
 [data-theme="dark"] .admin-card {
-  background: #1C1F27;
-  border: 1px solid #30333E;
+  background: #2b202b;
+  border: 1px solid #3e3140;
 }
 
 [data-theme="dark"] .admin-card .dashboard-stat__label {
@@ -363,32 +363,32 @@
 }
 
 [data-theme="dark"] .admin-filters {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
 }
 
 [data-theme="dark"] .admin-filters input[type="search"],
 [data-theme="dark"] .admin-filters input[type="text"],
 [data-theme="dark"] .admin-filters select {
-  background: #252832;
-  border-color: #30333E;
+  background: #342a35;
+  border-color: #3e3140;
   color: #FFFFFF;
 }
 
 [data-theme="dark"] .admin-action-btn {
-  background: #252832;
-  border-color: #30333E;
+  background: #342a35;
+  border-color: #3e3140;
   color: #FFFFFF;
 }
 
 [data-theme="dark"] .admin-action-btn:hover {
   background: #2D313E;
-  border-color: #F8B6C1;
-  color: #F8B6C1;
+  border-color: #f5a6c8;
+  color: #f5a6c8;
 }
 
 [data-theme="dark"] .admin-tabs {
-  border-bottom-color: #30333E;
+  border-bottom-color: #3e3140;
 }
 
 [data-theme="dark"] .admin-tab {
@@ -397,18 +397,18 @@
 
 [data-theme="dark"] .admin-tab.is-active,
 [data-theme="dark"] .admin-tab[aria-selected="true"] {
-  color: #F8B6C1;
-  border-bottom: 2px solid #F8B6C1;
+  color: #f5a6c8;
+  border-bottom: 2px solid #f5a6c8;
 }
 
 [data-theme="dark"] .admin-table-card {
-  background: #1C1F27;
-  border: 1px solid #30333E;
+  background: #2b202b;
+  border: 1px solid #3e3140;
 }
 
 [data-theme="dark"] .admin-login-card {
-  background: #1C1F27;
-  border: 1px solid #30333E;
+  background: #2b202b;
+  border: 1px solid #3e3140;
 }
 
 [data-theme="dark"] .admin-login-card__footer a {
@@ -416,25 +416,25 @@
 }
 
 [data-theme="dark"] .admin-login-card__footer a:hover {
-  color: #F8B6C1;
+  color: #f5a6c8;
 }
 
 [data-theme="dark"] .data-table {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
 }
 
 [data-theme="dark"] .data-table th {
-  background: #252832;
+  background: #342a35;
   color: #9699A6;
-  border-bottom-color: #30333E;
+  border-bottom-color: #3e3140;
 }
 
 [data-theme="dark"] .data-table td {
-  border-bottom-color: #30333E;
+  border-bottom-color: #3e3140;
   color: #FFFFFF;
 }
 
 [data-theme="dark"] .data-table tr:hover td {
-  background: #252832;
+  background: #342a35;
 }

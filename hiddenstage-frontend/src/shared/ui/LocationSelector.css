@@ -47,7 +47,7 @@
 
 .location-selector__mode-toggle {
   font-size: 0.8125rem;
-  color: var(--color-orange, #ff7a00);
+  color: var(--color-orange, #e879a9);
   background: transparent;
   border: none;
   cursor: pointer;

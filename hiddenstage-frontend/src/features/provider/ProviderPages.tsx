@@ -403,9 +403,9 @@ function ProfilePage() {
               style={{
                 width: `${scoreInfo.score}%`,
                 background: scoreInfo.score > 80
-                  ? 'linear-gradient(90deg, #f8b6c1, #ff7a00)'
+                  ? 'linear-gradient(90deg, #f5a6c8, #e879a9)'
                   : scoreInfo.score > 50
-                  ? 'linear-gradient(90deg, #f8b6c1, #e66e00)'
+                  ? 'linear-gradient(90deg, #f5a6c8, #d65f92)'
                   : 'var(--color-espresso-light)',
                 height: '100%',
                 borderRadius: '9999px',
@@ -982,7 +982,7 @@ function ManagerOperatingCitiesSection({ onCitiesChanged }: { onCitiesChanged?: 
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 padding: '0.85rem 1.15rem',
-                borderLeft: item.is_primary ? '4px solid var(--color-orange, #ff7a00)' : undefined,
+                borderLeft: item.is_primary ? '4px solid var(--color-orange, #e879a9)' : undefined,
               }}
             >
               <div>

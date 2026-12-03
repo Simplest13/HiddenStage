@@ -1,0 +1,157 @@
+/* ==========================================================================
+   HiddenStage motion foundation
+   One source of truth for durations, easings and shared transition patterns.
+   Marketing surfaces may combine these freely; workspace surfaces should only
+   use the functional patterns (press, lift, overlay, reveal).
+   ========================================================================== */
+
+:root {
+  /* Durations */
+  --motion-duration-instant: 120ms; /* press feedback */
+  --motion-duration-fast: 180ms; /* hover, small state changes */
+  --motion-duration-base: 240ms; /* dropdowns, tabs, inline panels */
+  --motion-duration-slow: 320ms; /* modals, drawers, page-level changes */
+  --motion-duration-reveal: 560ms; /* scroll reveals */
+  --motion-duration-hero: 950ms; /* cinematic hero crossfades */
+
+  /* Easings */
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-ease-soft: cubic-bezier(0.33, 0, 0.2, 1);
+
+  /* Rhythm */
+  --motion-stagger-step: 70ms;
+  --motion-distance-sm: 8px;
+  --motion-distance-md: 18px;
+  --motion-distance-lg: 32px;
+}
+
+/* Press feedback ---------------------------------------------------------- */
+.motion-press {
+  transition: transform var(--motion-duration-instant) var(--motion-ease-standard);
+}
+
+.motion-press:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Hover lift -------------------------------------------------------------- */
+.motion-lift {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.motion-lift:hover,
+.motion-lift:focus-visible {
+  transform: translate3d(0, -2px, 0);
+}
+
+/* Scroll reveal (driven by <Reveal>) -------------------------------------- */
+.motion-reveal {
+  transition:
+    opacity var(--motion-duration-reveal) var(--motion-ease-entrance),
+    transform var(--motion-duration-reveal) var(--motion-ease-entrance);
+}
+
+.motion-reveal[data-reveal='hidden'] {
+  opacity: 0;
+  transform: translate3d(0, var(--motion-reveal-distance, var(--motion-distance-md)), 0);
+}
+
+.motion-reveal[data-reveal='shown'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Mount transitions used by shared overlays and toasts -------------------- */
+.overlay {
+  animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.modal {
+  animation: motion-pop-in var(--motion-duration-slow) var(--motion-ease-entrance);
+}
+
+.drawer {
+  animation: motion-slide-in-right var(--motion-duration-slow) var(--motion-ease-entrance);
+}
+
+.toast {
+  animation: motion-rise-in var(--motion-duration-slow) var(--motion-ease-entrance);
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes motion-slide-in-right {
+  from {
+    opacity: 0.6;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes motion-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Reduced motion ----------------------------------------------------------
+   The global guard in index.css already flattens animation and transition
+   durations. These rules make the intent explicit and keep content visible
+   even if a decorative pattern is added later without its own guard.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .motion-reveal,
+  .motion-press,
+  .motion-lift {
+    transition: none !important;
+  }
+
+  .motion-reveal[data-reveal='hidden'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .motion-press:active:not(:disabled),
+  .motion-lift:hover,
+  .motion-lift:focus-visible {
+    transform: none;
+  }
+
+  .overlay,
+  .modal,
+  .drawer,
+  .toast {
+    animation: none !important;
+  }
+}

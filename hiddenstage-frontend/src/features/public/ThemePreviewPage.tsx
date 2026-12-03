@@ -11,12 +11,11 @@ import './public.css'
 import './theme-concepts.css'
 
 export type ConceptKey =
-  | 'midnight-rose'
-  | 'espresso-champagne'
-  | 'obsidian-pink'
-  | 'burgundy-blush'
-  | 'slate-coral'
-  | 'current-dark'
+  | 'plum-blush'
+  | 'coral-atelier'
+  | 'lavender-nocturne'
+  | 'champagne-gala'
+  | 'rosewood'
 
 interface ConceptMeta {
   key: ConceptKey
@@ -41,134 +40,139 @@ interface ConceptMeta {
 
 export const CONCEPTS: ConceptMeta[] = [
   {
-    key: 'midnight-rose',
-    name: 'Concept 1: Midnight Rose',
-    subtitle: 'Deep Charcoal/Plum & Baby Pink Elegance',
-    mood: 'Premium, elegant, modern and luxurious',
-    bgDot: '#120e1a',
-    accentDot: '#f8b6c1',
-    description: 'A sophisticated dark atmosphere with deep charcoal-plum foundations, baby pink highlights, crisp pearl white typography, and subtle rose-toned surfaces.',
+    key: 'plum-blush',
+    name: 'Concept 1: Plum & Blush',
+    subtitle: 'Deep Plum, Rose Pink & Champagne Starlight',
+    mood: 'Signature brand, after dark',
+    bgDot: '#1b121a',
+    accentDot: '#f5a6c8',
+    description:
+      'The core HiddenStage palette in its evening form: deep plum foundations, rose-pink conversation and a little champagne starlight. This is the reference every other direction is measured against.',
     highlights: [
-      'Baby pink (#F8B6C1) elevated as the signature luxury highlight on CTAs, active states, and pill badges',
-      'Plum-charcoal background eliminates muddy brown while preserving depth and warmth',
-      'Pearl white text (#FBF8FC) provides 15.2:1 WCAG AAA contrast ratio',
-      'Dual ambient lighting in Hero: ethereal rose dusk & warm amber accents'
+      'Rose pink (#F5A6C8) carries primary actions, active tabs and focus rings against plum',
+      'Deep plum canvas (#1B121A) keeps the room intimate without going flat black',
+      'Champagne (#F4C978) reserved for ratings, awards and small celebratory marks',
+      'Pearl body text (#FBF3F7) reaches 16.8:1 on canvas; muted text still clears 9.3:1',
     ],
     tokens: {
-      canvas: '#120E1A',
-      paper: '#1B1526',
-      card: '#241D33',
-      ink: '#FBF8FC',
-      muted: '#A393AD',
-      primaryAccent: '#F8B6C1',
-      secondaryAccent: '#FF7A00',
-      border: '#352949',
+      canvas: '#1B121A',
+      paper: '#241923',
+      card: '#2E222E',
+      ink: '#FBF3F7',
+      muted: '#C6B4C1',
+      primaryAccent: '#F5A6C8',
+      secondaryAccent: '#F4C978',
+      border: '#3E2F3C',
     },
   },
   {
-    key: 'espresso-champagne',
-    name: 'Concept 2: Espresso & Champagne',
-    subtitle: 'Artisanal Deep Espresso & Champagne Glow',
-    mood: 'Rich, warm, sophisticated and high-end',
-    bgDot: '#120a07',
-    accentDot: '#ff7a00',
-    description: 'Elevates HiddenStage’s original brand brown into deep roasted espresso with warm champagne surfaces, radiant sunset orange accents, and baby pink delicate highlights.',
+    key: 'coral-atelier',
+    name: 'Concept 2: Coral Atelier',
+    subtitle: 'Sunset Coral Over Rosewood',
+    mood: 'Warm, sociable and celebratory',
+    bgDot: '#1c1016',
+    accentDot: '#ff6f91',
+    description:
+      'A rosewood room lit by coral: the most extroverted of the directions. Coral is the working accent, champagne handles the formal moments, and the surfaces stay softly rose rather than grey.',
     highlights: [
-      'Deep roasted cacao background (#120A07) replaces dull mud with rich velvet coffee tones',
-      'Sunset orange (#FF7A00) as energetic primary call to action with champagne inner glow',
-      'Baby pink (#F8B6C1) used for high-end badges, ratings, and delicate profile accents',
-      'Champagne ivory text (#FDFAF6) delivers 16.1:1 AAA readability'
+      'Coral (#FF6F91) gives quotes and booking actions a sunset urgency',
+      'Rosewood canvas (#1C1016) keeps the warmth from tipping into brown',
+      'Blush-tinted muted text (#D3AAB9) stays legible at 9.0:1 on canvas',
+      'Champagne (#F4C978) separates ratings and premium badges from coral actions',
     ],
     tokens: {
-      canvas: '#120A07',
-      paper: '#1C110C',
-      card: '#271811',
-      ink: '#FDFAF6',
-      muted: '#AB9587',
-      primaryAccent: '#FF7A00',
-      secondaryAccent: '#F8B6C1',
-      border: '#382218',
+      canvas: '#1C1016',
+      paper: '#26151D',
+      card: '#331C27',
+      ink: '#FFF5F8',
+      muted: '#D3AAB9',
+      primaryAccent: '#FF6F91',
+      secondaryAccent: '#F4C978',
+      border: '#44222F',
     },
   },
   {
-    key: 'obsidian-pink',
-    name: 'Concept 3: Obsidian Pink',
-    subtitle: 'High-Fashion Graphite & Electric Baby Pink',
-    mood: 'Bold, modern, energetic and striking',
-    bgDot: '#0c0d11',
-    accentDot: '#f8b6c1',
-    description: 'A clean, near-black graphite background with vibrant baby pink as the commanding primary accent, ultra-crisp white text, and punchy orange secondary highlights.',
+    key: 'lavender-nocturne',
+    name: 'Concept 3: Lavender Nocturne',
+    subtitle: 'Plum Violet & Lavender Light',
+    mood: 'Calm, modern and quietly editorial',
+    bgDot: '#171223',
+    accentDot: '#d9b5f5',
+    description:
+      'The most hushed direction: a plum-violet room with lavender light. It suits late-night planning sessions and reads as noticeably cooler than the rose-led concepts without losing the brand.',
     highlights: [
-      'Pure obsidian canvas (#0C0D11) creates razor-sharp contrast without harsh OLED black clipping',
-      'Electric Baby Pink (#F8B6C1) leads primary CTAs, active nav underbars, and focus rings',
-      'Pure white typography (#FFFFFF) with an astounding 17.8:1 AAA contrast',
-      'Modern, editorial event-tech feel suited for contemporary creators and performers'
+      'Lavender (#D9B5F5) leads actions with 10.4:1 against the violet canvas',
+      'Blush pink (#F5A6C8) remains the secondary highlight so the brand never disappears',
+      'Violet-plum surfaces (#1F1830, #2A2040) layer without muddying into grey',
+      'Body text (#F8F3FF) sits at 16.8:1; muted text at 8.5:1',
     ],
     tokens: {
-      canvas: '#0C0D11',
-      paper: '#14161C',
-      card: '#1C1F28',
-      ink: '#FFFFFF',
-      muted: '#969EB2',
-      primaryAccent: '#F8B6C1',
-      secondaryAccent: '#FF7A00',
-      border: '#292D3B',
+      canvas: '#171223',
+      paper: '#1F1830',
+      card: '#2A2040',
+      ink: '#F8F3FF',
+      muted: '#BCAACF',
+      primaryAccent: '#D9B5F5',
+      secondaryAccent: '#F5A6C8',
+      border: '#342A4A',
     },
   },
   {
-    key: 'burgundy-blush',
-    name: 'Concept 4: Burgundy & Blush',
-    subtitle: 'Theatrical Bordeaux & Soft Petal Blush',
-    mood: 'Luxurious, distinctive, fashionable and premium',
-    bgDot: '#14070e',
-    accentDot: '#f8b6c1',
-    description: 'Deep bordeaux and vintage wine background paired with muted rosewood surfaces, petal blush interactive elements, and restrained burnished terracotta accents.',
+    key: 'champagne-gala',
+    name: 'Concept 4: Champagne Gala',
+    subtitle: 'Warm Aubergine & Champagne Gold',
+    mood: 'Formal, gala-ready and polished',
+    bgDot: '#1c1610',
+    accentDot: '#f4c978',
+    description:
+      'Aubergine warmed by champagne. The most formal reading of the brand: gold leads the actions, blush handles the human details, and the whole surface feels like a lit ballroom at 9pm.',
     highlights: [
-      'Rich wine canvas (#14070E) evoking theatrical velvet, luxury banquet halls, and gala evenings',
-      'Petal blush (#F8B6C1) brings romantic softness to tags, active tabs, and primary buttons',
-      'Warm milk white text (#FFF6FA) achieves 16.5:1 AAA contrast against wine shadows',
-      'Distinctive identity that stands out completely from generic dark-mode websites'
+      'Champagne (#F4C978) as the primary action colour, with plum text at 10.9:1',
+      'Warm aubergine canvas (#1C1610) instead of neutral black keeps the gold from looking brassy',
+      'Blush (#F5A6C8) stays on badges, avatars and secondary highlights',
+      'Ink reaches 17.1:1 and muted text 8.9:1 for long-form reading',
     ],
     tokens: {
-      canvas: '#14070E',
-      paper: '#1D0C15',
-      card: '#27121D',
-      ink: '#FFF6FA',
-      muted: '#AD8C9C',
-      primaryAccent: '#F8B6C1',
-      secondaryAccent: '#FF7A00',
-      border: '#3B182B',
+      canvas: '#1C1610',
+      paper: '#241C15',
+      card: '#2E241B',
+      ink: '#FFF9F0',
+      muted: '#C7B49B',
+      primaryAccent: '#F4C978',
+      secondaryAccent: '#F5A6C8',
+      border: '#3E3226',
     },
   },
   {
-    key: 'slate-coral',
-    name: 'Concept 5: Slate & Coral',
-    subtitle: 'Architectural Charcoal Slate & Vibrant Coral',
-    mood: 'Clean, contemporary, professional and visually refreshing',
-    bgDot: '#0e131b',
-    accentDot: '#ff7a00',
-    description: 'Dark blue-grey and oceanic slate background infused with radiant coral-orange accents, cool baby pink highlights, and crisp arctic typography.',
+    key: 'rosewood',
+    name: 'Concept 5: Rosewood',
+    subtitle: 'Deep Wine Rose & Soft Blush',
+    mood: 'Romantic, theatrical and intimate',
+    bgDot: '#201016',
+    accentDot: '#e879a9',
+    description:
+      'Deep wine rose with soft blush and a lavender counterpoint. The most theatrical direction: velvet curtains, low light and a stage waiting for the first cue.',
     highlights: [
-      'Architectural slate-charcoal foundation (#0E131B) for a clean, tech-forward marketplace aesthetic',
-      'Vibrant coral-orange (#FF7A00) drives instant conversion and click-through clarity',
-      'Cool baby pink (#F8B6C1) provides refined secondary highlights and active navigation badges',
-      'Arctic white text (#F7FAFC) with 16.9:1 AAA contrast for maximum readability'
+      'Rose (#E879A9) leads with 6.7:1 on the wine canvas — confident without shouting',
+      'Lavender (#D9B5F5) appears only as the second accent, for tags and quiet links',
+      'Wine-rose surfaces (#2A151D, #361B26) give cards a velvet depth',
+      'Blush body copy (#FFF6F9) reaches 17.3:1; muted text holds 8.8:1',
     ],
     tokens: {
-      canvas: '#0E131B',
-      paper: '#161E2B',
-      card: '#1F293B',
-      ink: '#F7FAFC',
-      muted: '#8FA1B6',
-      primaryAccent: '#FF7A00',
-      secondaryAccent: '#F8B6C1',
-      border: '#28364B',
+      canvas: '#201016',
+      paper: '#2A151D',
+      card: '#361B26',
+      ink: '#FFF6F9',
+      muted: '#D2A9B8',
+      primaryAccent: '#E879A9',
+      secondaryAccent: '#D9B5F5',
+      border: '#45232F',
     },
   },
 ]
 
 export default function ThemePreviewPage() {
-  const [selectedConcept, setSelectedConcept] = useState<ConceptKey>('midnight-rose')
+  const [selectedConcept, setSelectedConcept] = useState<ConceptKey>('plum-blush')
   const [viewMode, setViewMode] = useState<'full' | 'comparison' | 'tokens'>('full')
   const [activeTab, setActiveTab] = useState('popular')
   const [serviceQuery, setServiceQuery] = useState('')
@@ -236,10 +240,10 @@ export default function ThemePreviewPage() {
             <span style={{ fontSize: '1.25rem' }}>🎨</span>
             <div>
               <strong style={{ fontSize: '0.95rem', display: 'block', color: 'var(--color-ink)' }}>
-                HiddenStage Dark Mode Lab
+                HiddenStage Theme Lab
               </strong>
               <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>
-                5 Color Theory Concepts · Live Interactive Preview
+                5 brand palettes · live interactive preview
               </span>
             </div>
           </div>
@@ -320,7 +324,7 @@ export default function ThemePreviewPage() {
       <div style={{ background: 'var(--color-paper)', borderBottom: '1px solid var(--color-line)', padding: '1rem 1.5rem' }}>
         <div className="wrap" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.6rem', marginBottom: '0.25rem' }}>
               <span className="eyebrow" style={{ color: 'var(--color-primary)', background: 'var(--color-rose-soft)', borderColor: 'var(--color-rose-border)' }}>
                 {activeMeta.mood}
               </span>
@@ -337,7 +341,7 @@ export default function ThemePreviewPage() {
               <span title={`Main Background: ${activeMeta.tokens.canvas}`} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '6px', background: activeMeta.tokens.canvas, border: '1px solid #ffffff44', display: 'inline-block' }} />
               <span title={`Surface: ${activeMeta.tokens.paper}`} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '6px', background: activeMeta.tokens.paper, border: '1px solid #ffffff44', display: 'inline-block' }} />
               <span title={`Card: ${activeMeta.tokens.card}`} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '6px', background: activeMeta.tokens.card, border: '1px solid #ffffff44', display: 'inline-block' }} />
-              <span title={`Baby Pink Accent: ${activeMeta.tokens.primaryAccent}`} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '6px', background: activeMeta.tokens.primaryAccent, border: '1px solid #ffffff44', display: 'inline-block' }} />
+              <span title={`Rose Accent: ${activeMeta.tokens.primaryAccent}`} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '6px', background: activeMeta.tokens.primaryAccent, border: '1px solid #ffffff44', display: 'inline-block' }} />
               <span title={`Secondary Accent: ${activeMeta.tokens.secondaryAccent}`} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '6px', background: activeMeta.tokens.secondaryAccent, border: '1px solid #ffffff44', display: 'inline-block' }} />
               <span title={`Ink Text: ${activeMeta.tokens.ink}`} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '6px', background: activeMeta.tokens.ink, border: '1px solid #00000044', display: 'inline-block' }} />
             </div>
@@ -367,7 +371,7 @@ export default function ThemePreviewPage() {
           {/* 2. NAVIGATION BAR */}
           <header className="site-header" style={{ background: 'var(--color-paper-bright)', borderBottom: '1px solid var(--color-line)' }}>
             <div className="site-header__inner wrap">
-              <Brand />
+              <Brand inverse />
               <nav className="site-nav" aria-label="Main navigation">
                 <span style={{ color: 'var(--concept-nav-active, var(--color-primary))', fontWeight: 700, position: 'relative', padding: '0.4rem 0', cursor: 'pointer' }}>
                   Explore services
@@ -379,7 +383,7 @@ export default function ThemePreviewPage() {
                 <span style={{ color: 'var(--color-ink)', opacity: 0.82, fontWeight: 600, padding: '0.4rem 0', cursor: 'pointer' }}>For professionals</span>
                 <div className="site-nav__actions">
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.85rem' }}>
-                    <div style={{ width: '2rem', height: '2rem', borderRadius: '50%', background: 'var(--color-rose)', color: '#1a0e16', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem', boxShadow: '0 0 10px var(--color-rose-border)' }}>
+                    <div style={{ width: '2rem', height: '2rem', borderRadius: '50%', background: 'var(--color-primary)', color: 'var(--color-primary-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem', boxShadow: '0 0 10px var(--color-rose-border)' }}>
                       MS
                     </div>
                     <span style={{ color: 'var(--color-ink)', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>Sign out</span>
@@ -389,99 +393,86 @@ export default function ThemePreviewPage() {
             </div>
           </header>
 
-          {/* 3. HERO BANNER */}
-          <section className="hero-banner" style={{ background: 'var(--concept-hero-bg)' }}>
-            <div className="wrap hero-banner__inner">
-              <div className="hero-copy">
+                    {/* 3. HERO */}
+          <section className="lab-hero">
+            <div className="wrap lab-hero__inner">
+              <div>
                 <span className="eyebrow" style={{ color: 'var(--color-rose)', background: 'var(--color-rose-soft)', borderColor: 'var(--color-rose-border)' }}>
                   CURATED EVENT TALENT · ZERO MARKUP
                 </span>
-                <h1>
-                  Direct booking for<br />event <em style={{ color: 'var(--concept-hero-headline-accent, var(--color-orange))', textShadow: '0 0 24px rgba(248, 182, 193, 0.4)' }}>specialists.</em>
+                <h1 className="lab-hero__title">
+                  Extraordinary events,
+                  <br />
+                  <em>quietly</em> well run.
                 </h1>
-                <p style={{ color: 'var(--color-muted)' }}>
-                  Hire vetted caterers, photographers, venues, and DJs for your gathering. Review transparent quotations and book directly with zero agency markup.
+                <p className="lab-hero__lede">
+                  Venues, catering, production and the people who run them, brought into one planning
+                  workspace. Previewing the {activeMeta.name.replace('Concept ', '')} palette.
                 </p>
 
-                {/* 4. SEARCH COMPONENT */}
                 <form
-                  className="hero-search"
+                  className="lab-hero__search"
                   onSubmit={(e: FormEvent) => e.preventDefault()}
-                  style={{
-                    background: 'var(--color-paper-bright)',
-                    borderColor: 'var(--color-line-strong)',
-                    boxShadow: 'var(--shadow-lift)',
-                  }}
                 >
-                  <div className="hero-search__field" style={{ borderRightColor: 'var(--color-line)' }}>
-                    <label htmlFor="hero-service-demo" style={{ color: 'var(--color-muted)' }}>Service needed</label>
+                  <div className="lab-hero__field">
+                    <label htmlFor="hero-service-demo">Service needed</label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <Search size={18} color="var(--color-orange)" />
+                      <Search size={18} color="var(--color-rose)" />
                       <input
                         id="hero-service-demo"
                         name="service"
                         placeholder="Photography, catering, DJ, venue…"
                         value={serviceQuery}
                         onChange={(e) => setServiceQuery(e.target.value)}
-                        style={{ color: 'var(--color-ink)' }}
                       />
                     </div>
                   </div>
-                  <div className="hero-search__field" style={{ borderRightColor: 'var(--color-line)' }}>
-                    <label htmlFor="hero-loc-demo" style={{ color: 'var(--color-muted)' }}>Location</label>
+                  <div className="lab-hero__field">
+                    <label htmlFor="hero-loc-demo">Location</label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <MapPin size={18} color="var(--color-orange)" />
+                      <MapPin size={18} color="var(--color-rose)" />
                       <input
                         id="hero-loc-demo"
                         name="location"
                         placeholder="City or PIN code"
                         value={locationQuery}
                         onChange={(e) => setLocationQuery(e.target.value)}
-                        style={{ color: 'var(--color-ink)' }}
                       />
                     </div>
                   </div>
                   <Button
                     type="submit"
                     style={{
+                      alignSelf: 'center',
                       background: 'var(--color-primary)',
-                      color: 'var(--color-primary-fg, #111)',
+                      color: 'var(--color-primary-fg)',
                       fontWeight: 700,
-                      boxShadow: '0 4px 18px rgba(248, 182, 193, 0.35)',
+                      minHeight: '3.1rem',
                     }}
                   >
                     Search services
                   </Button>
                 </form>
 
-                <ul className="hero-trust">
-                  <li style={{ color: 'var(--color-ink)' }}><Icon className="hero-trust__icon" name="circleCheck" size={18} /> Zero booking commission</li>
-                  <li style={{ color: 'var(--color-ink)' }}><Icon className="hero-trust__icon" name="circleCheck" size={18} /> Direct supplier quotations</li>
-                  <li style={{ color: 'var(--color-ink)' }}><Icon className="hero-trust__icon" name="circleCheck" size={18} /> Verified event specialists</li>
+                <ul className="lab-hero__trust">
+                  <li><Icon name="circleCheck" size={18} style={{ color: 'var(--color-rose)' }} /> Zero booking commission</li>
+                  <li><Icon name="circleCheck" size={18} style={{ color: 'var(--color-rose)' }} /> Direct supplier quotations</li>
+                  <li><Icon name="circleCheck" size={18} style={{ color: 'var(--color-rose)' }} /> Verified event specialists</li>
                 </ul>
               </div>
 
-              {/* HERO COLLAGE TILES */}
-              <div className="hero-collage" aria-hidden="true">
-                <div className="hero-collage__tile hero-collage__tile--tall" style={{ borderColor: 'var(--color-line-strong)' }}>
-                  <img src={spacesImg} alt="Spaces and Venues" loading="eager" />
-                  <div className="hero-collage__overlay" />
-                  <span style={{ background: 'var(--color-paper-bright)', color: 'var(--color-ink)', borderColor: 'var(--color-line)' }}>Spaces</span>
+              <div className="lab-hero__media" aria-hidden="true">
+                <div className="lab-hero__tile lab-hero__tile--tall">
+                  <img src={spacesImg} alt="" loading="eager" />
+                  <span>Spaces</span>
                 </div>
-                <div className="hero-collage__tile hero-collage__tile--food" style={{ borderColor: 'var(--color-line-strong)' }}>
-                  <img src={foodImg} alt="Food and Catering" loading="eager" />
-                  <div className="hero-collage__overlay" />
-                  <span style={{ background: 'var(--color-paper-bright)', color: 'var(--color-ink)', borderColor: 'var(--color-line)' }}>Catering</span>
+                <div className="lab-hero__tile">
+                  <img src={foodImg} alt="" loading="eager" />
+                  <span>Catering</span>
                 </div>
-                <div className="hero-collage__tile hero-collage__tile--photo" style={{ borderColor: 'var(--color-line-strong)' }}>
-                  <img src={photoImg} alt="Photography and Video" loading="eager" />
-                  <div className="hero-collage__overlay" />
-                  <span style={{ background: 'var(--color-paper-bright)', color: 'var(--color-ink)', borderColor: 'var(--color-line)' }}>Photography</span>
-                </div>
-                <div className="hero-collage__tile hero-collage__tile--music" style={{ borderColor: 'var(--color-line-strong)' }}>
-                  <img src={musicImg} alt="Live Music and DJ" loading="eager" />
-                  <div className="hero-collage__overlay" />
-                  <span style={{ background: 'var(--color-paper-bright)', color: 'var(--color-ink)', borderColor: 'var(--color-line)' }}>Sound &amp; DJ</span>
+                <div className="lab-hero__tile">
+                  <img src={photoImg} alt="" loading="eager" />
+                  <span>Photography</span>
                 </div>
               </div>
             </div>
@@ -500,19 +491,14 @@ export default function ThemePreviewPage() {
                 </span>
               </div>
 
-              {/* Tabs */}
-              <div className="cat-tabs" style={{ borderBottomColor: 'var(--color-line)', marginBottom: '1.75rem' }}>
+                            {/* Tabs */}
+              <div className="lab-tabs">
                 {['popular', 'food', 'media', 'entertainment', 'styling'].map((tab) => (
                   <button
                     key={tab}
                     type="button"
-                    className={activeTab === tab ? 'cat-tabs__active' : ''}
+                    className={activeTab === tab ? 'is-active' : ''}
                     onClick={() => setActiveTab(tab)}
-                    style={{
-                      color: activeTab === tab ? 'var(--color-primary)' : 'var(--color-muted)',
-                      borderBottomColor: activeTab === tab ? 'var(--color-primary)' : 'transparent',
-                      textTransform: 'capitalize',
-                    }}
                   >
                     {tab}
                   </button>
@@ -520,44 +506,19 @@ export default function ThemePreviewPage() {
               </div>
 
               {/* Category Grid */}
-              <div className="category-grid">
+              <div className="lab-cat-grid">
                 {sampleCategories.map((cat) => (
-                  <div
-                    key={cat.name}
-                    className="cat-tile"
-                    style={{
-                      background: 'var(--color-paper-bright)',
-                      borderColor: 'var(--color-line)',
-                      boxShadow: 'var(--shadow-soft)',
-                    }}
-                  >
-                    <div className="cat-tile__media" style={{ height: '10.5rem' }}>
-                      <img src={cat.img} alt={cat.name} className="cat-tile__img" />
-                      <div className="cat-tile__overlay" />
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: '0.65rem',
-                          right: '0.65rem',
-                          zIndex: 3,
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          padding: '0.2rem 0.55rem',
-                          borderRadius: '4px',
-                          background: 'var(--color-rose-soft)',
-                          color: 'var(--color-rose)',
-                          border: '1px solid var(--color-rose-border)',
-                        }}
-                      >
-                        {cat.tag}
-                      </span>
+                  <article key={cat.name} className="lab-cat">
+                    <div className="lab-cat__media">
+                      <img src={cat.img} alt={cat.name} />
+                      <span className="lab-cat__tag">{cat.tag}</span>
                     </div>
-                    <div className="cat-tile__body" style={{ padding: '1rem 1.1rem' }}>
-                      <h3 style={{ color: 'var(--color-ink)', fontSize: '1.05rem', margin: '0 0 0.3rem' }}>{cat.name}</h3>
-                      <p style={{ color: 'var(--color-muted)', fontSize: '0.84rem' }}>{cat.count}</p>
-                      <ArrowRight size={18} style={{ position: 'absolute', right: '1rem', bottom: '1.1rem', color: 'var(--color-primary)' }} />
+                    <div className="lab-cat__body">
+                      <h3>{cat.name}</h3>
+                      <p>{cat.count}</p>
+                      <ArrowRight size={18} className="lab-cat__arrow" />
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             </div>
@@ -590,14 +551,14 @@ export default function ThemePreviewPage() {
                     <div className="pro-card__media" style={{ height: '12.5rem' }}>
                       <img src={pro.img} alt={pro.name} className="pro-card__img" />
                       <div className="pro-card__overlay" />
-                      <span className="pro-card__chip" style={{ background: 'rgba(18, 14, 26, 0.85)', color: 'var(--color-rose)', borderColor: 'var(--color-rose-border)' }}>
+                      <span className="pro-card__chip" style={{ background: 'rgba(26, 18, 25, 0.9)', color: 'var(--color-rose)', borderColor: 'var(--color-rose-border)' }}>
                         ★ {pro.badge}
                       </span>
                     </div>
                     <div className="pro-card__body" style={{ padding: '1.2rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                       <div className="pro-card__meta" style={{ color: 'var(--color-muted)' }}>
                         <span>{pro.city}</span>
-                        <span style={{ color: 'var(--color-orange)', fontWeight: 700 }}>★ {pro.rating} ({pro.reviews})</span>
+                        <span style={{ color: 'var(--color-champagne)', fontWeight: 700 }}>★ {pro.rating} ({pro.reviews})</span>
                       </div>
                       <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--color-ink)' }}>{pro.name}</h3>
                       <p style={{ color: 'var(--color-muted)', fontSize: '0.84rem', margin: 0, lineHeight: 1.5 }}>{pro.desc}</p>
@@ -678,10 +639,10 @@ export default function ThemePreviewPage() {
                   <h4 style={{ margin: '0 0 0.85rem', color: 'var(--color-ink)', fontSize: '0.95rem' }}>Badges &amp; Status Indicators</h4>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
                     <span style={{ padding: '0.3rem 0.65rem', borderRadius: '999px', background: 'var(--color-rose-soft)', color: 'var(--color-rose)', border: '1px solid var(--color-rose-border)', fontSize: '0.75rem', fontWeight: 700 }}>
-                      Baby Pink Highlight
+                      Rose Highlight
                     </span>
-                    <span style={{ padding: '0.3rem 0.65rem', borderRadius: '999px', background: 'var(--color-orange-soft)', color: 'var(--color-orange)', border: '1px solid var(--color-orange)', fontSize: '0.75rem', fontWeight: 700 }}>
-                      Orange Accent
+                    <span style={{ padding: '0.3rem 0.65rem', borderRadius: '999px', background: 'rgba(244, 201, 120, 0.16)', color: 'var(--color-champagne)', border: '1px solid var(--color-champagne)', fontSize: '0.75rem', fontWeight: 700 }}>
+                      Champagne Accent
                     </span>
                     <span style={{ padding: '0.3rem 0.65rem', borderRadius: '999px', background: 'var(--color-tint-strong)', color: 'var(--color-ink)', border: '1px solid var(--color-line)', fontSize: '0.75rem', fontWeight: 600 }}>
                       Surface Muted
@@ -697,7 +658,7 @@ export default function ThemePreviewPage() {
           <footer className="site-footer" style={{ background: 'var(--color-canvas)', borderTop: '3px solid var(--color-primary)' }}>
             <div className="wrap site-footer__main">
               <div className="site-footer__brand">
-                <Brand />
+                <Brand inverse />
                 <p style={{ color: 'var(--color-muted)' }}>
                   India’s premier event-services marketplace connecting organisers with vetted independent professionals and managers.
                 </p>
@@ -705,7 +666,7 @@ export default function ThemePreviewPage() {
                   <span style={{ padding: '0.25rem 0.55rem', borderRadius: '4px', background: 'var(--color-rose-soft)', color: 'var(--color-rose)', fontSize: '0.72rem', fontWeight: 700 }}>
                     Direct Quotations
                   </span>
-                  <span style={{ padding: '0.25rem 0.55rem', borderRadius: '4px', background: 'var(--color-orange-soft)', color: 'var(--color-orange)', fontSize: '0.72rem', fontWeight: 700 }}>
+                  <span style={{ padding: '0.25rem 0.55rem', borderRadius: '4px', background: 'rgba(244, 201, 120, 0.16)', color: 'var(--color-champagne)', fontSize: '0.72rem', fontWeight: 700 }}>
                     Zero Commission
                   </span>
                 </div>
@@ -751,10 +712,10 @@ export default function ThemePreviewPage() {
         <div className="wrap" style={{ padding: '2.5rem 1rem' }}>
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
             <h1 style={{ fontSize: '2.25rem', color: 'var(--color-ink)', marginBottom: '0.5rem' }}>
-              Compare All 5 Dark Mode Directions
+              Compare the five brand palettes
             </h1>
             <p style={{ color: 'var(--color-muted)', maxWidth: '42rem', margin: '0 auto' }}>
-              Evaluate each concept side-by-side using the identical hero card and card elements to see how atmosphere, depth, and baby pink integration shift between moods.
+              Evaluate each palette side-by-side using the same hero, cards and buttons to see how plum depth, rose light and accent temperature shift between moods.
             </p>
           </div>
 
@@ -826,7 +787,7 @@ export default function ThemePreviewPage() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <strong style={{ color: 'var(--color-ink)', fontSize: '0.92rem', display: 'block' }}>Silver Screen Studios</strong>
-                      <span style={{ color: 'var(--color-orange)', fontSize: '0.75rem', fontWeight: 700 }}>★ 4.95 · Photography</span>
+                      <span style={{ color: 'var(--color-champagne)', fontSize: '0.75rem', fontWeight: 700 }}>★ 4.95 · Photography</span>
                     </div>
                     <span style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', background: 'var(--color-rose-soft)', color: 'var(--color-rose)', fontSize: '0.7rem', fontWeight: 700 }}>
                       Featured
@@ -859,7 +820,7 @@ export default function ThemePreviewPage() {
               Design Tokens &amp; WCAG Contrast Matrix
             </h1>
             <p style={{ color: 'var(--color-muted)', maxWidth: '44rem', margin: '0 auto' }}>
-              Full architectural specifications, HEX codes, and accessibility compliance scores across all five dark mode directions.
+              Full token specifications, HEX codes and measured contrast for all five brand palettes.
             </p>
           </div>
 
@@ -868,27 +829,27 @@ export default function ThemePreviewPage() {
               <thead>
                 <tr style={{ background: 'var(--color-paper)', borderBottom: '1px solid var(--color-line)' }}>
                   <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-muted)' }}>Token / Role</th>
-                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Concept 1: Midnight Rose</th>
-                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Concept 2: Espresso</th>
-                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Concept 3: Obsidian</th>
-                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Concept 4: Burgundy</th>
-                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Concept 5: Slate</th>
+                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Plum &amp; Blush</th>
+                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Coral Atelier</th>
+                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Lavender Nocturne</th>
+                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Champagne Gala</th>
+                  <th style={{ padding: '0.9rem 1.1rem', color: 'var(--color-ink)' }}>Rosewood</th>
                 </tr>
               </thead>
               <tbody>
                 {[
-                  ['Main Background (--color-canvas)', '#120E1A', '#120A07', '#0C0D11', '#14070E', '#0E131B'],
-                  ['Surface 1 (--color-paper)', '#1B1526', '#1C110C', '#14161C', '#1D0C15', '#161E2B'],
-                  ['Card Surface (--color-paper-bright)', '#241D33', '#271811', '#1C1F28', '#27121D', '#1F293B'],
-                  ['Primary Text (--color-ink)', '#FBF8FC', '#FDFAF6', '#FFFFFF', '#FFF6FA', '#F7FAFC'],
-                  ['Muted Text (--color-muted)', '#A393AD', '#AB9587', '#969EB2', '#AD8C9C', '#8FA1B6'],
-                  ['Signature Accent 1', '#F8B6C1 (Rose)', '#FF7A00 (Amber)', '#F8B6C1 (Pink)', '#F8B6C1 (Blush)', '#FF7A00 (Coral)'],
-                  ['Signature Accent 2', '#FF7A00 (Orange)', '#F8B6C1 (Pink)', '#FF7A00 (Orange)', '#FF7A00 (Orange)', '#F8B6C1 (Pink)'],
-                  ['Borders (--color-line)', '#352949', '#382218', '#292D3B', '#3B182B', '#28364B'],
-                  ['Primary Text Contrast (vs Canvas)', '15.2 : 1 (AAA)', '16.1 : 1 (AAA)', '17.8 : 1 (AAA)', '16.5 : 1 (AAA)', '16.9 : 1 (AAA)'],
-                  ['Muted Text Contrast (vs Canvas)', '5.1 : 1 (AA)', '5.3 : 1 (AA)', '5.2 : 1 (AA)', '5.0 : 1 (AA)', '5.4 : 1 (AA)'],
-                  ['Baby Pink Contrast (vs Canvas)', '9.2 : 1 (AAA)', '9.7 : 1 (AAA)', '10.8 : 1 (AAA)', '9.9 : 1 (AAA)', '10.3 : 1 (AAA)'],
-                  ['WCAG 2.1 Compliance', '100% Pass (AA/AAA)', '100% Pass (AA/AAA)', '100% Pass (AA/AAA)', '100% Pass (AA/AAA)', '100% Pass (AA/AAA)'],
+                  ['Main Background (--color-canvas)', '#1B121A', '#1C1016', '#171223', '#1C1610', '#201016'],
+                  ['Surface 1 (--color-paper)', '#241923', '#26151D', '#1F1830', '#241C15', '#2A151D'],
+                  ['Card Surface (--color-paper-bright)', '#2E222E', '#331C27', '#2A2040', '#2E241B', '#361B26'],
+                  ['Primary Text (--color-ink)', '#FBF3F7', '#FFF5F8', '#F8F3FF', '#FFF9F0', '#FFF6F9'],
+                  ['Muted Text (--color-muted)', '#C6B4C1', '#D3AAB9', '#BCAACF', '#C7B49B', '#D2A9B8'],
+                  ['Signature Accent 1', '#F5A6C8 (Rose)', '#FF6F91 (Coral)', '#D9B5F5 (Lavender)', '#F4C978 (Champagne)', '#E879A9 (Rose)'],
+                  ['Signature Accent 2', '#F4C978 (Champagne)', '#F4C978 (Champagne)', '#F5A6C8 (Blush)', '#F5A6C8 (Blush)', '#D9B5F5 (Lavender)'],
+                  ['Borders (--color-line)', '#3E2F3C', '#44222F', '#342A4A', '#3E3226', '#45232F'],
+                  ['Primary Text Contrast (vs Canvas)', '16.8 : 1 (AAA)', '17.3 : 1 (AAA)', '16.8 : 1 (AAA)', '17.1 : 1 (AAA)', '17.3 : 1 (AAA)'],
+                  ['Muted Text Contrast (vs Canvas)', '9.3 : 1 (AAA)', '9.0 : 1 (AAA)', '8.5 : 1 (AAA)', '8.9 : 1 (AAA)', '8.8 : 1 (AAA)'],
+                  ['Signature Accent Contrast (vs Canvas)', '9.7 : 1 (AAA)', '7.0 : 1 (AAA)', '10.4 : 1 (AAA)', '11.5 : 1 (AAA)', '6.7 : 1 (AAA)'],
+                  ['Button Text on Accent', '9.0 : 1 (AAA)', '6.7 : 1 (AAA)', '9.6 : 1 (AAA)', '10.9 : 1 (AAA)', '6.2 : 1 (AAA)'],
                 ].map(([token, c1, c2, c3, c4, c5], i) => (
                   <tr key={token} style={{ borderBottom: '1px solid var(--color-line)', background: i % 2 === 0 ? 'transparent' : 'rgba(255, 255, 255, 0.02)' }}>
                     <td style={{ padding: '0.8rem 1.1rem', fontWeight: 600, color: 'var(--color-muted)' }}>{token}</td>

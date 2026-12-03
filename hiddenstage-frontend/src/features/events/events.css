@@ -345,18 +345,18 @@
   background: var(--color-orange-soft);
 }
 [data-theme="dark"] .callout--accent {
-  border-color: rgba(255, 122, 0, 0.25);
-  background: rgba(255, 122, 0, 0.1);
+  border-color: rgba(232, 121, 169, 0.25);
+  background: rgba(232, 121, 169, 0.1);
   color: #FFFFFF;
 }
 
 /* Dark mode refinements */
 [data-theme="dark"] .wizard-steps {
-  background: #1C1F27;
-  border-color: #30333E;
+  background: #2b202b;
+  border-color: #3e3140;
 }
 [data-theme="dark"] .wizard-steps li {
-  border-left-color: #30333E;
+  border-left-color: #3e3140;
 }
 [data-theme="dark"] .wizard-step-button {
   background: transparent;
@@ -368,19 +368,19 @@
 }
 [data-theme="dark"] .wizard-steps b {
   border-color: #404452;
-  background: #252832;
+  background: #342a35;
   color: #D5D6DE;
 }
 [data-theme="dark"] .wizard-steps__active {
-  border-bottom-color: #F8B6C1 !important;
+  border-bottom-color: #f5a6c8 !important;
 }
 [data-theme="dark"] .wizard-steps__active .wizard-step-button {
-  color: #F8B6C1 !important;
+  color: #f5a6c8 !important;
 }
 [data-theme="dark"] .wizard-steps__active b {
-  background: #F8B6C1;
-  border-color: #F8B6C1;
-  color: #0B0C10;
+  background: #f5a6c8;
+  border-color: #f5a6c8;
+  color: #1a1219;
 }
 [data-theme="dark"] .wizard-steps__done .wizard-step-button {
   color: #D5D6DE;
@@ -391,23 +391,23 @@
   color: #ffffff;
 }
 [data-theme="dark"] .custom-service-fields {
-  background: #252832;
-  border-color: #30333E;
+  background: #342a35;
+  border-color: #3e3140;
 }
 [data-theme="dark"] .form-heading__number {
-  background: #252832;
-  color: #F8B6C1;
+  background: #342a35;
+  color: #f5a6c8;
 }
 [data-theme="dark"] .requirement-editor {
-  background: #252832;
-  border-color: #30333E;
+  background: #342a35;
+  border-color: #3e3140;
 }
 [data-theme="dark"] .attachment-preview {
-  background: #252832;
-  border-color: #30333E;
+  background: #342a35;
+  border-color: #3e3140;
 }
 [data-theme="dark"] .event-overnight-note {
-  background: #252832;
-  border-color: #30333E;
+  background: #342a35;
+  border-color: #3e3140;
   color: #D5D6DE;
 }

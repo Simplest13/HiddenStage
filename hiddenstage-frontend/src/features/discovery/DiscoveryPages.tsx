@@ -5,6 +5,7 @@ import { Badge, Button, ButtonLink, Card, Input, Select } from '../../shared/ui/
 import { EmptyState, Spinner } from '../../shared/ui/feedback'
 import { Modal } from '../../shared/ui/overlays'
 import { Breadcrumb } from '../../shared/ui/navigation'
+import { Reveal } from '../../shared/motion'
 import { categoryName, demoProviders, serviceCategories } from './data/catalog'
 import { categoryIconName, providerInitials } from '../../shared/ui/monogram'
 import { CategoryIcon } from '../../shared/ui/CategoryIcon'
@@ -65,7 +66,7 @@ export function ServiceDiscoveryPage() {
         <Link className="section-link" to={routes.providers}>Browse professionals <Icon name="arrowRight" size={14} /></Link>
       </div>
       {items.length ? <div className="service-grid">
-        {items.map((category, index) => <article className="service-tile" key={category.slug}>
+        {items.map((category, index) => <Reveal className="service-grid__item" key={category.slug} delay={Math.min(index, 5) * 70}><article className="service-tile">
           <div className={`service-tile__media service-tile__media--${index % 5}`} aria-hidden="true">
             <div className="service-tile__icon-wrap">
               <CategoryIcon slug={category.slug} size={36} color="#ffffff" />
@@ -77,7 +78,7 @@ export function ServiceDiscoveryPage() {
             <span className="service-tile__sample">Example: {category.sampleOffering}</span>
             <ButtonLink to={`${routes.providers}?category=${category.slug}${location ? `&location=${encodeURIComponent(location)}` : ''}`} variant="secondary" size="sm">Explore demo providers</ButtonLink>
           </div>
-        </article>)}
+        </article></Reveal>)}
       </div> : <EmptyState title="No categories match" description="Try a different search or clear the category filter." action={<Button type="button" variant="secondary" onClick={() => { setSearch(''); setLocation(''); if (selectedCategory) navigate(routes.services) }}>Clear filters</Button>} />}
       <p className="demo-note">All listings and examples on this page are fictional demo content. No service provider is currently bookable here.</p>
     </div>
@@ -475,18 +476,19 @@ export function ProviderDirectoryPage() {
           <Spinner label="Loading professionals..." />
         ) : liveProviders.length > 0 ? (
           <div className="directory-list">
-            {liveProviders.map((provider) => (
-              <PublicProviderCard
-                key={provider.id}
-                provider={provider}
-                isInitiallyConnected={connectedIds.has(provider.id) || (Boolean(provider.username) && connectedIds.has(provider.username!))}
-                onConnected={(id) => setLocallyConnectedIds((prev) => new Set([...prev, id]))}
-              />
+            {liveProviders.map((provider, index) => (
+              <Reveal className="directory-list__item" key={provider.id} delay={Math.min(index, 4) * 70}>
+                <PublicProviderCard
+                  provider={provider}
+                  isInitiallyConnected={connectedIds.has(provider.id) || (Boolean(provider.username) && connectedIds.has(provider.username!))}
+                  onConnected={(id) => setLocallyConnectedIds((prev) => new Set([...prev, id]))}
+                />
+              </Reveal>
             ))}
           </div>
         ) : demoItems.length > 0 ? (
           <div className="directory-list">
-            {demoItems.map((provider) => <DemoProviderCard key={provider.id} provider={provider} />)}
+            {demoItems.map((provider, index) => <Reveal className="directory-list__item" key={provider.id} delay={Math.min(index, 4) * 70}><DemoProviderCard provider={provider} /></Reveal>)}
           </div>
         ) : (
           <EmptyState title="No professionals found" description="Adjust your search, service category, or location filters." action={<Button type="button" variant="secondary" onClick={clearAllFilters}>Clear filters</Button>} />
@@ -548,7 +550,7 @@ function LightboxModal({
           </button>
         )}
 
-        <img src={current.url} alt={current.title} />
+        <img key={current.url} src={current.url} alt={current.title} />
 
         {images.length > 1 && (
           <button
@@ -1008,7 +1010,7 @@ export function ProviderProfilePage() {
 
       {/* Main Content Layout */}
       <div className="wmg-main-layout">
-        <div className="wmg-content-stream">
+        <div className="wmg-content-stream" key={activeTab}>
           {/* Overview Tab */}
           {activeTab === 'overview' && (
             <>
@@ -1074,7 +1076,20 @@ export function ProviderProfilePage() {
                   </div>
                   <div className="wmg-gallery-grid">
                     {photos.slice(0, 6).map((photo, idx) => (
-                      <div key={photo.url} className="wmg-gallery-item" onClick={() => setLightboxIndex(idx)}>
+                      <div
+                        key={photo.url}
+                        className="wmg-gallery-item"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Enlarge ${photo.title}`}
+                        onClick={() => setLightboxIndex(idx)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            setLightboxIndex(idx)
+                          }
+                        }}
+                      >
                         <img src={photo.url} alt={photo.title} />
                         <div className="wmg-gallery-item__overlay">Enlarge <Icon name="search" size={14} /></div>
                       </div>
@@ -1272,7 +1287,20 @@ export function ProviderProfilePage() {
               ) : (
                 <div className="wmg-gallery-grid">
                   {photos.map((photo, idx) => (
-                    <div key={photo.url} className="wmg-gallery-item" onClick={() => setLightboxIndex(idx)}>
+                    <div
+                      key={photo.url}
+                      className="wmg-gallery-item"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Enlarge ${photo.title}`}
+                      onClick={() => setLightboxIndex(idx)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          setLightboxIndex(idx)
+                        }
+                      }}
+                    >
                       <img src={photo.url} alt={photo.title} />
                       <div className="wmg-gallery-item__overlay">Enlarge <Icon name="search" size={14} /></div>
                     </div>

@@ -1,65 +1,80 @@
+@import './shared/motion/motion.css';
+
 :root {
-  /* User-provided palette */
+  /* HiddenStage brand palette */
+  --color-blush: #F5D6DF;
+  --color-rose-pink: #E879A9;
+  --color-coral: #FF6F91;
+  --color-lavender: #D9B5F5;
+  --color-champagne-gold: #F4C978;
+  --color-warm-white: #FFF8FA;
+  --color-plum: #241923;
+  --color-plum-charcoal: #342A35;
+  --color-soft-grey: #E9E0E8;
+
   --color-white: #ffffff;
-  --color-rose: #f8b6c1;
-  --color-rose-soft: #fef4f6;
-  --color-rose-light: #fce7eb;
-  --color-rose-border: #f5c4cd;
-  
-  --color-espresso: #6b3e26;
-  --color-espresso-dark: #3a1e11;
-  --color-espresso-light: #8a5336;
-  
-  --color-orange: #ff7a00;
-  --color-orange-hover: #e66e00;
-  --color-orange-active: #cc6200;
-  --color-orange-soft: #fff3e6;
-  --color-orange-light: #ffe5cc;
-  
-  --color-black: #000000;
-  --color-obsidian: #120a06;
-  --color-dark-surface: #1e100a;
+  --color-rose: #F5A6C8;
+  --color-rose-soft: #FFF4F8;
+  --color-rose-light: #FBE4ED;
+  --color-rose-border: #F2CCDB;
 
-  /* Semantic mappings to user palette */
-  --color-primary: var(--color-orange);
-  --color-primary-hover: var(--color-orange-hover);
-  --color-burgundy: var(--color-orange);
-  --color-gold: var(--color-orange);
+  /* Legacy accent names, pointed at the new brand */
+  --color-orange: #E879A9;
+  --color-orange-hover: #D65F92;
+  --color-orange-active: #C4527F;
+  --color-orange-soft: #FDEEF4;
+  --color-orange-light: #FBDDE9;
+
+  --color-black: #1c131b;
+  --color-obsidian: #1c131b;
+  --color-dark-surface: #2b202b;
+  --color-espresso: #6B5A66;
+  --color-espresso-dark: #241923;
+  --color-espresso-light: #8A7480;
+
+  /* Semantic mappings */
+  --color-primary: var(--color-rose-pink);
+  --color-primary-hover: #D65F92;
+  --color-primary-active: #C4527F;
+  --color-primary-fg: #241923;
+  --color-burgundy: #B2456F;
+  --color-gold: #B98A45;
   --color-walnut: var(--color-espresso);
-  --color-champagne: var(--color-rose);
-  --color-indigo: var(--color-espresso-dark);
-  --color-midnight: var(--color-espresso-dark);
+  --color-champagne: #F4C978;
+  --color-indigo: #241923;
+  --color-midnight: #241923;
 
-  --color-canvas: #fff9fc;
+  --color-canvas: #FFF8FA;
   --color-paper: #ffffff;
   --color-paper-bright: #ffffff;
   --color-surface: #ffffff;
-  --color-tint: #fef4f6;
-  --color-tint-strong: #fce7eb;
-  --color-ink: #1a1215;
-  --color-text: #1a1215;
-  --color-muted: #6b3e26;
-  --color-text-muted: #6b3e26;
-  --color-accent: var(--color-orange);
-  --color-accent-dark: var(--color-orange-hover);
+  --color-tint: #FDF4F8;
+  --color-tint-strong: #FBE9F1;
+  --color-ink: #241923;
+  --color-text: #241923;
+  --color-muted: #6B5A66;
+  --color-text-muted: #6B5A66;
+  --color-accent: var(--color-rose-pink);
+  --color-accent-dark: #D65F92;
   --color-accent-soft: var(--color-orange-soft);
-  --color-border: #f3e1e5;
-  --color-line: #f3e1e5;
-  --color-line-strong: #e4c5cc;
-  --color-success: #1f7a46;
-  --color-success-soft: #eaf7ef;
-  --color-warning: #b35900;
-  --color-warning-soft: #fef3c7;
-  --color-danger: #c42b2b;
-  --color-danger-soft: #fde8e8;
+  --color-border: #F1E2EA;
+  --color-line: #F2E4EB;
+  --color-line-strong: #E6D2DD;
+  --color-success: #2F7D5B;
+  --color-success-soft: #EAF6F0;
+  --color-warning: #A26A16;
+  --color-warning-soft: #FBF1DE;
+  --color-danger: #C23A5E;
+  --color-danger-soft: #FDEAEF;
   --color-fg: var(--color-ink);
   --color-fg-muted: var(--color-muted);
   --color-bg-subtle: var(--color-tint);
-  --color-primary-600: var(--color-orange);
+  --color-primary-600: var(--color-rose-pink);
 
   --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-display: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
   --font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Mono', 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -73,15 +88,14 @@
   --space-16: 4rem;
   --space-20: 5rem;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
 
-  --shadow-soft: 0 2px 8px rgba(107, 62, 38, 0.06), 0 12px 30px rgba(107, 62, 38, 0.08);
-  --shadow-lift: 0 4px 12px rgba(107, 62, 38, 0.1), 0 20px 48px rgba(107, 62, 38, 0.14);
-  --shadow-header: 0 1px 0 rgba(107, 62, 38, 0.08), 0 4px 20px rgba(107, 62, 38, 0.04);
-  --shadow-orange: 0 4px 14px rgba(255, 122, 0, 0.28);
+  --shadow-soft: 0 1px 2px rgba(36, 25, 35, 0.04), 0 12px 30px -22px rgba(36, 25, 35, 0.28);
+  --shadow-lift: 0 2px 6px rgba(36, 25, 35, 0.05), 0 24px 54px -32px rgba(36, 25, 35, 0.34);
+  --shadow-header: 0 1px 0 rgba(36, 25, 35, 0.05), 0 6px 24px -18px rgba(36, 25, 35, 0.24);
 
   --content-width: 1200px;
   --header-height: 4.75rem;
@@ -90,80 +104,73 @@
 }
 
 [data-theme="dark"] {
-  /* Obsidian Pink Official Palette */
-  --color-canvas: #0B0C10;
-  --color-paper: #14161C;
-  --color-paper-bright: #1C1F27;
-  --color-surface: #1C1F27;
-  --color-surface-elevated: #252832;
-  --color-tint: #1C1F27;
-  --color-tint-strong: #252832;
-  --color-ink: #FFFFFF;
-  --color-text: #FFFFFF;
-  --color-muted: #9699A6;
-  --color-text-muted: #9699A6;
-  --color-fg: #FFFFFF;
-  --color-fg-muted: #9699A6;
-  --color-bg-subtle: #1C1F27;
+  /* Evening plum — the in-product dark theme */
+  --color-canvas: #1A1219;
+  --color-paper: #241923;
+  --color-paper-bright: #2B202B;
+  --color-surface: #2B202B;
+  --color-surface-elevated: #342A35;
+  --color-tint: #2B202B;
+  --color-tint-strong: #342A35;
+  --color-ink: #FBF3F7;
+  --color-text: #FBF3F7;
+  --color-muted: #C6B4C1;
+  --color-text-muted: #C6B4C1;
+  --color-fg: #FBF3F7;
+  --color-fg-muted: #C6B4C1;
+  --color-bg-subtle: #2B202B;
 
-  /* Primary interactive color: Baby Pink #F8B6C1 with dark text #0B0C10 */
-  --color-primary: #F8B6C1;
-  --color-primary-hover: #FCA0B1;
-  --color-primary-active: #F295A8;
-  --color-primary-fg: #0B0C10;
-  --color-primary-600: #F8B6C1;
+  --color-primary: #F5A6C8;
+  --color-primary-hover: #FFBBD5;
+  --color-primary-active: #E897B8;
+  --color-primary-fg: #241923;
+  --color-primary-600: #F5A6C8;
 
-  /* Secondary accent: Radiant Orange #FF7A00 */
-  --color-accent: #FF7A00;
-  --color-accent-dark: #E66E00;
-  --color-accent-soft: rgba(255, 122, 0, 0.12);
-  --color-orange: #FF7A00;
-  --color-orange-hover: #E66E00;
-  --color-orange-active: #CC6200;
-  --color-orange-soft: rgba(255, 122, 0, 0.12);
-  --color-orange-light: rgba(255, 122, 0, 0.22);
+  --color-accent: #F4C978;
+  --color-accent-dark: #E6B45F;
+  --color-accent-soft: rgba(244, 201, 120, 0.14);
 
-  /* Rose / Baby Pink tokens */
-  --color-rose: #F8B6C1;
-  --color-rose-soft: rgba(248, 182, 193, 0.12);
-  --color-rose-light: rgba(248, 182, 193, 0.22);
-  --color-rose-border: rgba(248, 182, 193, 0.3);
+  --color-orange: #F5A6C8;
+  --color-orange-hover: #FFBBD5;
+  --color-orange-active: #E897B8;
+  --color-orange-soft: rgba(245, 166, 200, 0.14);
+  --color-orange-light: rgba(245, 166, 200, 0.24);
 
-  /* Semantic palette overrides */
+  --color-rose: #F5A6C8;
+  --color-rose-soft: rgba(245, 166, 200, 0.12);
+  --color-rose-light: rgba(245, 166, 200, 0.22);
+  --color-rose-border: rgba(245, 166, 200, 0.32);
+
   --color-indigo: #FFFFFF;
-  --color-espresso: #D5D6DE;
+  --color-espresso: #D8C7D2;
   --color-espresso-dark: #FFFFFF;
-  --color-espresso-light: #9699A6;
-  --color-burgundy: #F8B6C1;
-  --color-champagne: #F8B6C1;
-  --color-walnut: #D5D6DE;
-  --color-gold: #FF7A00;
-  --color-midnight: #0B0C10;
-  --color-obsidian: #0B0C10;
-  --color-dark-surface: #1C1F27;
+  --color-espresso-light: #C6B4C1;
+  --color-burgundy: #F5A6C8;
+  --color-champagne: #F4C978;
+  --color-gold: #F4C978;
+  --color-walnut: #D8C7D2;
+  --color-midnight: #1A1219;
+  --color-obsidian: #1A1219;
+  --color-dark-surface: #2B202B;
 
-  /* Borders & Dividers */
-  --color-border: #30333E;
-  --color-line: #30333E;
-  --color-line-strong: #454958;
+  --color-border: #3E3140;
+  --color-line: #3E3140;
+  --color-line-strong: #524453;
 
-  /* Semantic Feedback */
-  --color-success: #34D399;
-  --color-success-soft: rgba(52, 211, 153, 0.16);
-  --color-warning: #FBBF24;
-  --color-warning-soft: rgba(251, 191, 36, 0.16);
-  --color-danger: #EF4444;
-  --color-danger-soft: rgba(239, 68, 68, 0.16);
+  --color-success: #6BD3A4;
+  --color-success-soft: rgba(107, 211, 164, 0.16);
+  --color-warning: #F4C978;
+  --color-warning-soft: rgba(244, 201, 120, 0.16);
+  --color-danger: #F58CA4;
+  --color-danger-soft: rgba(245, 140, 164, 0.16);
 
-  /* Elevation Shadows */
-  --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.6);
-  --shadow-header: 0 1px 0 #30333E, 0 4px 20px rgba(0, 0, 0, 0.7);
-  --shadow-orange: 0 4px 14px rgba(255, 122, 0, 0.28);
+  --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.55);
+  --shadow-header: 0 1px 0 #3E3140, 0 4px 20px rgba(0, 0, 0, 0.6);
 }
 
 [data-theme="dark"] ::selection {
-  background: rgba(248, 182, 193, 0.35);
+  background: rgba(245, 166, 200, 0.35);
   color: #FFFFFF;
 }
 
@@ -193,7 +200,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  caret-color: var(--color-orange);
+  caret-color: var(--color-rose-pink);
 }
 ::-webkit-scrollbar {
   width: 8px;
@@ -217,7 +224,7 @@ img, svg { display: block; max-width: 100%; }
 h1, h2, h3, h4, p { margin-top: 0; }
 h1, h2, h3, h4 { text-wrap: balance; color: var(--color-indigo); }
 p { text-wrap: pretty; }
-:focus-visible { outline: 3px solid var(--color-orange); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--color-burgundy); outline-offset: 2px; }
 ::selection { background: var(--color-rose-border); color: var(--color-black); }
 
 .tabular-nums, .data-table td, .wmg-stat-item strong, .wmg-price-callout strong, .wmg-service-card__price, .dashboard-stat > strong {
@@ -321,8 +328,8 @@ p { text-wrap: pretty; }
 }
 
 [data-theme="dark"] .how-steps__number {
-  background: #F8B6C1;
-  color: #0B0C10;
+  background: #f5a6c8;
+  color: #1a1219;
   font-weight: 800;
 }
 .how-steps__text {

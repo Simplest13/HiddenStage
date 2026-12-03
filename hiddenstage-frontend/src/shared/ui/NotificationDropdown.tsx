@@ -211,7 +211,7 @@ export function NotificationDropdown() {
               fontWeight: 800,
               display: 'grid',
               placeItems: 'center',
-              boxShadow: '0 2px 5px rgba(255, 122, 0, 0.4)',
+              boxShadow: '0 2px 5px rgba(232, 121, 169, 0.4)',
             }}
           >
             {unreadCount > 9 ? '9+' : unreadCount}

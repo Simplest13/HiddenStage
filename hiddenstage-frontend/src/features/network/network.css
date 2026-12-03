@@ -63,10 +63,10 @@
 }
 .network-username-link:hover {
   text-decoration: underline;
-  color: var(--color-orange, #FF7A00);
+  color: var(--color-orange, #e879a9);
 }
 [data-theme="dark"] .network-username-link {
-  color: #F8B6C1;
+  color: #f5a6c8;
 }
 [data-theme="dark"] .network-username-link:hover {
   color: #FFFFFF;
@@ -81,7 +81,7 @@
   color: var(--color-burgundy, #8A1538) !important;
 }
 [data-theme="dark"] .network-chat-name-link:hover strong {
-  color: #F8B6C1 !important;
+  color: #f5a6c8 !important;
 }
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }

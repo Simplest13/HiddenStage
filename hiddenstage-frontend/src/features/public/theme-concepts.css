@@ -1,229 +1,209 @@
-/* HiddenStage — 5 Dark Mode Visual Concepts
-   Scoped with [data-theme-concept="..."] for non-destructive visual exploration.
-*/
-
 /* ==========================================================================
-   CONCEPT 1: MIDNIGHT ROSE
-   Mood: Premium, elegant, modern and luxurious.
-   Deep charcoal/plum backgrounds, baby pink highlights, soft white typography.
+   HiddenStage — Brand Palette Lab
+   Five evening directions built from blush, rose, coral, lavender,
+   champagne and plum. Scoped with [data-theme-concept="..."] so the lab
+   can flip between them without touching the live product theme.
    ========================================================================== */
-[data-theme-concept="midnight-rose"] {
-  --color-canvas: #120e1a;
-  --color-paper: #1b1526;
-  --color-paper-bright: #241d33;
-  --color-surface: #1b1526;
-  --color-tint: #23192f;
-  --color-tint-strong: #332342;
-  --color-ink: #fbf8fc;
-  --color-text: #fbf8fc;
-  --color-muted: #a393ad;
-  --color-text-muted: #a393ad;
-  --color-primary: #f8b6c1;
-  --color-primary-hover: #fca0b1;
-  --color-primary-fg: #1d0f22;
-  --color-accent: #ff7a00;
-  --color-accent-soft: rgba(255, 122, 0, 0.16);
-  --color-rose: #f8b6c1;
-  --color-rose-soft: rgba(248, 182, 193, 0.16);
-  --color-rose-border: rgba(248, 182, 193, 0.38);
-  --color-orange: #ff7a00;
-  --color-orange-hover: #ff8e24;
-  --color-orange-soft: rgba(255, 122, 0, 0.16);
-  --color-espresso: #d4a993;
-  --color-espresso-dark: #fbf8fc;
-  --color-border: #352949;
-  --color-line: #352949;
-  --color-line-strong: #4d3c67;
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 1px rgba(248, 182, 193, 0.15);
-  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 12px rgba(248, 182, 193, 0.12);
-  --shadow-header: 0 1px 0 rgba(248, 182, 193, 0.12), 0 4px 24px rgba(10, 6, 16, 0.7);
-  --concept-hero-bg: radial-gradient(circle at 82% 18%, rgba(248, 182, 193, 0.24), transparent 50%),
-                     radial-gradient(circle at 16% 82%, rgba(255, 122, 0, 0.18), transparent 45%),
-                     linear-gradient(145deg, #100b17 0%, #1d1428 50%, #0d0914 100%);
-  --concept-hero-headline-accent: #f8b6c1;
-  --concept-nav-active: #f8b6c1;
-  --concept-card-highlight: rgba(248, 182, 193, 0.08);
+
+/* --------------------------------------------------------------------------
+   1. PLUM & BLUSH — the core brand after dark.
+   Deep plum canvas, rose-pink conversation, champagne starlight.
+   -------------------------------------------------------------------------- */
+[data-theme-concept="plum-blush"] {
+  --color-canvas: #1b121a;
+  --color-paper: #241923;
+  --color-paper-bright: #2e222e;
+  --color-surface: #241923;
+  --color-tint: #2a1e29;
+  --color-tint-strong: #382a37;
+  --color-ink: #fbf3f7;
+  --color-text: #fbf3f7;
+  --color-muted: #c6b4c1;
+  --color-text-muted: #c6b4c1;
+  --color-primary: #f5a6c8;
+  --color-primary-hover: #e879a9;
+  --color-primary-fg: #241923;
+  --color-accent: #f4c978;
+  --color-accent-soft: rgb(244 201 120 / 16%);
+  --color-rose: #f5a6c8;
+  --color-rose-soft: rgb(245 166 200 / 14%);
+  --color-rose-border: rgb(245 166 200 / 36%);
+  --color-champagne: #f4c978;
+  --color-border: #3e2f3c;
+  --color-line: #3e2f3c;
+  --color-line-strong: #55414f;
+  --shadow-soft: 0 4px 20px rgb(0 0 0 / 45%), 0 0 1px rgb(245 166 200 / 15%);
+  --shadow-lift: 0 8px 32px rgb(0 0 0 / 60%), 0 0 12px rgb(245 166 200 / 12%);
+  --shadow-header: 0 1px 0 rgb(245 166 200 / 12%), 0 4px 24px rgb(10 6 16 / 70%);
+  --concept-hero-bg:
+    radial-gradient(circle at 82% 18%, rgb(245 166 200 / 24%), transparent 50%),
+    radial-gradient(circle at 16% 82%, rgb(244 201 120 / 16%), transparent 45%),
+    linear-gradient(145deg, #150e14 0%, #241923 50%, #191019 100%);
+  --concept-hero-headline-accent: #f5a6c8;
+  --concept-nav-active: #f5a6c8;
+  --concept-card-highlight: rgb(245 166 200 / 8%);
+}
+
+/* --------------------------------------------------------------------------
+   2. CORAL ATELIER — sunset coral over rosewood.
+   -------------------------------------------------------------------------- */
+[data-theme-concept="coral-atelier"] {
+  --color-canvas: #1c1016;
+  --color-paper: #26151d;
+  --color-paper-bright: #331c27;
+  --color-surface: #26151d;
+  --color-tint: #2d1821;
+  --color-tint-strong: #3d2130;
+  --color-ink: #fff5f8;
+  --color-text: #fff5f8;
+  --color-muted: #d3aab9;
+  --color-text-muted: #d3aab9;
+  --color-primary: #ff6f91;
+  --color-primary-hover: #f2567c;
+  --color-primary-fg: #2a0f18;
+  --color-accent: #f4c978;
+  --color-accent-soft: rgb(244 201 120 / 16%);
+  --color-rose: #ff6f91;
+  --color-rose-soft: rgb(255 111 145 / 14%);
+  --color-rose-border: rgb(255 111 145 / 38%);
+  --color-champagne: #f4c978;
+  --color-border: #44222f;
+  --color-line: #44222f;
+  --color-line-strong: #5d3142;
+  --shadow-soft: 0 4px 20px rgb(0 0 0 / 45%), 0 0 1px rgb(255 111 145 / 18%);
+  --shadow-lift: 0 8px 32px rgb(0 0 0 / 60%), 0 0 12px rgb(255 111 145 / 14%);
+  --shadow-header: 0 1px 0 rgb(255 111 145 / 14%), 0 4px 24px rgb(12 5 9 / 72%);
+  --concept-hero-bg:
+    radial-gradient(circle at 84% 16%, rgb(255 111 145 / 26%), transparent 48%),
+    radial-gradient(circle at 14% 84%, rgb(244 201 120 / 18%), transparent 45%),
+    linear-gradient(135deg, #170c12 0%, #2a141f 50%, #190d14 100%);
+  --concept-hero-headline-accent: #ff6f91;
+  --concept-nav-active: #ff6f91;
+  --concept-card-highlight: rgb(255 111 145 / 8%);
+}
+
+/* --------------------------------------------------------------------------
+   3. LAVENDER NOCTURNE — plum-violet with lavender light.
+   -------------------------------------------------------------------------- */
+[data-theme-concept="lavender-nocturne"] {
+  --color-canvas: #171223;
+  --color-paper: #1f1830;
+  --color-paper-bright: #2a2040;
+  --color-surface: #1f1830;
+  --color-tint: #241c38;
+  --color-tint-strong: #33284b;
+  --color-ink: #f8f3ff;
+  --color-text: #f8f3ff;
+  --color-muted: #bcaacf;
+  --color-text-muted: #bcaacf;
+  --color-primary: #d9b5f5;
+  --color-primary-hover: #c79beb;
+  --color-primary-fg: #241923;
+  --color-accent: #f5a6c8;
+  --color-accent-soft: rgb(245 166 200 / 16%);
+  --color-rose: #f5a6c8;
+  --color-rose-soft: rgb(245 166 200 / 14%);
+  --color-rose-border: rgb(245 166 200 / 34%);
+  --color-champagne: #f4c978;
+  --color-border: #342a4a;
+  --color-line: #342a4a;
+  --color-line-strong: #4a3d66;
+  --shadow-soft: 0 4px 20px rgb(0 0 0 / 48%), 0 0 1px rgb(217 181 245 / 18%);
+  --shadow-lift: 0 8px 32px rgb(0 0 0 / 62%), 0 0 12px rgb(217 181 245 / 14%);
+  --shadow-header: 0 1px 0 rgb(217 181 245 / 14%), 0 4px 24px rgb(8 5 16 / 72%);
+  --concept-hero-bg:
+    radial-gradient(circle at 80% 20%, rgb(217 181 245 / 26%), transparent 48%),
+    radial-gradient(circle at 18% 78%, rgb(245 166 200 / 18%), transparent 44%),
+    linear-gradient(145deg, #120e1c 0%, #221a35 50%, #141021 100%);
+  --concept-hero-headline-accent: #d9b5f5;
+  --concept-nav-active: #d9b5f5;
+  --concept-card-highlight: rgb(217 181 245 / 9%);
+}
+
+/* --------------------------------------------------------------------------
+   4. CHAMPAGNE GALA — warm aubergine with champagne gold.
+   -------------------------------------------------------------------------- */
+[data-theme-concept="champagne-gala"] {
+  --color-canvas: #1c1610;
+  --color-paper: #241c15;
+  --color-paper-bright: #2e241b;
+  --color-surface: #241c15;
+  --color-tint: #2a2118;
+  --color-tint-strong: #392d20;
+  --color-ink: #fff9f0;
+  --color-text: #fff9f0;
+  --color-muted: #c7b49b;
+  --color-text-muted: #c7b49b;
+  --color-primary: #f4c978;
+  --color-primary-hover: #e9b85f;
+  --color-primary-fg: #241923;
+  --color-accent: #f5a6c8;
+  --color-accent-soft: rgb(245 166 200 / 16%);
+  --color-rose: #f5a6c8;
+  --color-rose-soft: rgb(245 166 200 / 14%);
+  --color-rose-border: rgb(245 166 200 / 32%);
+  --color-champagne: #f4c978;
+  --color-border: #3e3226;
+  --color-line: #3e3226;
+  --color-line-strong: #584736;
+  --shadow-soft: 0 4px 20px rgb(0 0 0 / 46%), 0 0 1px rgb(244 201 120 / 16%);
+  --shadow-lift: 0 8px 32px rgb(0 0 0 / 62%), 0 0 12px rgb(244 201 120 / 12%);
+  --shadow-header: 0 1px 0 rgb(244 201 120 / 12%), 0 4px 24px rgb(10 7 4 / 72%);
+  --concept-hero-bg:
+    radial-gradient(circle at 82% 18%, rgb(244 201 120 / 26%), transparent 48%),
+    radial-gradient(circle at 16% 82%, rgb(245 166 200 / 16%), transparent 44%),
+    linear-gradient(145deg, #16110b 0%, #271d13 50%, #18120c 100%);
+  --concept-hero-headline-accent: #f4c978;
+  --concept-nav-active: #f4c978;
+  --concept-card-highlight: rgb(244 201 120 / 8%);
+}
+
+/* --------------------------------------------------------------------------
+   5. ROSEWOOD — deep wine rose with soft blush.
+   -------------------------------------------------------------------------- */
+[data-theme-concept="rosewood"] {
+  --color-canvas: #201016;
+  --color-paper: #2a151d;
+  --color-paper-bright: #361b26;
+  --color-surface: #2a151d;
+  --color-tint: #311822;
+  --color-tint-strong: #432231;
+  --color-ink: #fff6f9;
+  --color-text: #fff6f9;
+  --color-muted: #d2a9b8;
+  --color-text-muted: #d2a9b8;
+  --color-primary: #e879a9;
+  --color-primary-hover: #d65f92;
+  --color-primary-fg: #241923;
+  --color-accent: #d9b5f5;
+  --color-accent-soft: rgb(217 181 245 / 16%);
+  --color-rose: #f5a6c8;
+  --color-rose-soft: rgb(245 166 200 / 14%);
+  --color-rose-border: rgb(245 166 200 / 34%);
+  --color-champagne: #f4c978;
+  --color-border: #45232f;
+  --color-line: #45232f;
+  --color-line-strong: #5f3142;
+  --shadow-soft: 0 4px 20px rgb(0 0 0 / 48%), 0 0 1px rgb(232 121 169 / 18%);
+  --shadow-lift: 0 8px 32px rgb(0 0 0 / 62%), 0 0 12px rgb(232 121 169 / 14%);
+  --shadow-header: 0 1px 0 rgb(232 121 169 / 14%), 0 4px 24px rgb(10 4 8 / 74%);
+  --concept-hero-bg:
+    radial-gradient(circle at 82% 18%, rgb(232 121 169 / 26%), transparent 50%),
+    radial-gradient(circle at 18% 82%, rgb(217 181 245 / 16%), transparent 45%),
+    linear-gradient(145deg, #1a0c12 0%, #2e1620 50%, #1b0d13 100%);
+  --concept-hero-headline-accent: #f5a6c8;
+  --concept-nav-active: #f5a6c8;
+  --concept-card-highlight: rgb(232 121 169 / 9%);
 }
 
 /* ==========================================================================
-   CONCEPT 2: ESPRESSO & CHAMPAGNE
-   Mood: Rich, warm, sophisticated and high-end.
-   Deep espresso/brown background, warm champagne surfaces, baby pink highlights.
-   ========================================================================== */
-[data-theme-concept="espresso-champagne"] {
-  --color-canvas: #120a07;
-  --color-paper: #1c110c;
-  --color-paper-bright: #271811;
-  --color-surface: #1c110c;
-  --color-tint: #24140d;
-  --color-tint-strong: #331d13;
-  --color-ink: #fdfaf6;
-  --color-text: #fdfaf6;
-  --color-muted: #ab9587;
-  --color-text-muted: #ab9587;
-  --color-primary: #ff7a00;
-  --color-primary-hover: #e86d00;
-  --color-primary-fg: #120a07;
-  --color-accent: #f8b6c1;
-  --color-accent-soft: rgba(248, 182, 193, 0.16);
-  --color-rose: #f8b6c1;
-  --color-rose-soft: rgba(248, 182, 193, 0.14);
-  --color-rose-border: rgba(248, 182, 193, 0.32);
-  --color-orange: #ff7a00;
-  --color-orange-hover: #ff8e24;
-  --color-orange-soft: rgba(255, 122, 0, 0.16);
-  --color-espresso: #d8b29c;
-  --color-espresso-dark: #fdfaf6;
-  --color-border: #382218;
-  --color-line: #382218;
-  --color-line-strong: #503224;
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 1px rgba(255, 122, 0, 0.12);
-  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 12px rgba(255, 122, 0, 0.12);
-  --shadow-header: 0 1px 0 rgba(255, 122, 0, 0.12), 0 4px 24px rgba(8, 4, 2, 0.75);
-  --concept-hero-bg: radial-gradient(circle at 85% 15%, rgba(255, 122, 0, 0.35), transparent 48%),
-                     radial-gradient(circle at 15% 85%, rgba(248, 182, 193, 0.22), transparent 45%),
-                     linear-gradient(135deg, #100805 0%, #24130c 50%, #140b07 100%);
-  --concept-hero-headline-accent: #ff7a00;
-  --concept-nav-active: #f8b6c1;
-  --concept-card-highlight: rgba(252, 232, 213, 0.08);
-}
-
-/* ==========================================================================
-   CONCEPT 3: OBSIDIAN PINK
-   Mood: Bold, modern, energetic and striking.
-   Near-black graphite background, vibrant baby pink primary accent.
-   ========================================================================== */
-[data-theme-concept="obsidian-pink"] {
-  --color-canvas: #0c0d11;
-  --color-paper: #14161c;
-  --color-paper-bright: #1c1f28;
-  --color-surface: #14161c;
-  --color-tint: #1c1f29;
-  --color-tint-strong: #272a38;
-  --color-ink: #ffffff;
-  --color-text: #ffffff;
-  --color-muted: #969eb2;
-  --color-text-muted: #969eb2;
-  --color-primary: #f8b6c1;
-  --color-primary-hover: #fca0b1;
-  --color-primary-fg: #0c0d11;
-  --color-accent: #ff7a00;
-  --color-accent-soft: rgba(255, 122, 0, 0.16);
-  --color-rose: #f8b6c1;
-  --color-rose-soft: rgba(248, 182, 193, 0.18);
-  --color-rose-border: rgba(248, 182, 193, 0.42);
-  --color-orange: #ff7a00;
-  --color-orange-hover: #ff8e24;
-  --color-orange-soft: rgba(255, 122, 0, 0.16);
-  --color-espresso: #d4cfd8;
-  --color-espresso-dark: #ffffff;
-  --color-border: #292d3b;
-  --color-line: #292d3b;
-  --color-line-strong: #3e4459;
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.55), 0 0 1px rgba(248, 182, 193, 0.22);
-  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.7), 0 0 14px rgba(248, 182, 193, 0.18);
-  --shadow-header: 0 1px 0 rgba(248, 182, 193, 0.15), 0 4px 24px rgba(0, 0, 0, 0.85);
-  --concept-hero-bg: radial-gradient(circle at 80% 20%, rgba(248, 182, 193, 0.26), transparent 48%),
-                     radial-gradient(circle at 18% 75%, rgba(255, 122, 0, 0.18), transparent 42%),
-                     linear-gradient(145deg, #090a0d 0%, #161822 50%, #0c0d12 100%);
-  --concept-hero-headline-accent: #f8b6c1;
-  --concept-nav-active: #f8b6c1;
-  --concept-card-highlight: rgba(248, 182, 193, 0.1);
-}
-
-/* ==========================================================================
-   CONCEPT 4: BURGUNDY & BLUSH
-   Mood: Luxurious, distinctive, fashionable and premium.
-   Deep burgundy/wine background, muted rose surfaces, baby pink interactive elements.
-   ========================================================================== */
-[data-theme-concept="burgundy-blush"] {
-  --color-canvas: #14070e;
-  --color-paper: #1d0c15;
-  --color-paper-bright: #27121d;
-  --color-surface: #1d0c15;
-  --color-tint: #27101d;
-  --color-tint-strong: #381729;
-  --color-ink: #fff6fa;
-  --color-text: #fff6fa;
-  --color-muted: #ad8c9c;
-  --color-text-muted: #ad8c9c;
-  --color-primary: #f8b6c1;
-  --color-primary-hover: #ffa8b8;
-  --color-primary-fg: #1d0c15;
-  --color-accent: #ff7a00;
-  --color-accent-soft: rgba(255, 122, 0, 0.16);
-  --color-rose: #f8b6c1;
-  --color-rose-soft: rgba(248, 182, 193, 0.18);
-  --color-rose-border: rgba(248, 182, 193, 0.38);
-  --color-orange: #ff7a00;
-  --color-orange-hover: #ff8e24;
-  --color-orange-soft: rgba(255, 122, 0, 0.16);
-  --color-espresso: #dca8b9;
-  --color-espresso-dark: #fff6fa;
-  --color-border: #3b182b;
-  --color-line: #3b182b;
-  --color-line-strong: #55243e;
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 1px rgba(248, 182, 193, 0.18);
-  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 14px rgba(248, 182, 193, 0.15);
-  --shadow-header: 0 1px 0 rgba(248, 182, 193, 0.15), 0 4px 24px rgba(10, 4, 8, 0.8);
-  --concept-hero-bg: radial-gradient(circle at 82% 18%, rgba(248, 182, 193, 0.30), transparent 50%),
-                     radial-gradient(circle at 18% 82%, rgba(255, 122, 0, 0.22), transparent 45%),
-                     linear-gradient(145deg, #10050b 0%, #240d1a 50%, #13060d 100%);
-  --concept-hero-headline-accent: #f8b6c1;
-  --concept-nav-active: #f8b6c1;
-  --concept-card-highlight: rgba(248, 182, 193, 0.1);
-}
-
-/* ==========================================================================
-   CONCEPT 5: SLATE & CORAL
-   Mood: Clean, contemporary, professional and visually refreshing.
-   Dark blue-grey/charcoal background, baby pink and coral-inspired accents.
-   ========================================================================== */
-[data-theme-concept="slate-coral"] {
-  --color-canvas: #0e131b;
-  --color-paper: #161e2b;
-  --color-paper-bright: #1f293b;
-  --color-surface: #161e2b;
-  --color-tint: #1c2636;
-  --color-tint-strong: #27354a;
-  --color-ink: #f7fafc;
-  --color-text: #f7fafc;
-  --color-muted: #8fa1b6;
-  --color-text-muted: #8fa1b6;
-  --color-primary: #ff7a00;
-  --color-primary-hover: #ff8e26;
-  --color-primary-fg: #0e131b;
-  --color-accent: #f8b6c1;
-  --color-accent-soft: rgba(248, 182, 193, 0.16);
-  --color-rose: #f8b6c1;
-  --color-rose-soft: rgba(248, 182, 193, 0.16);
-  --color-rose-border: rgba(248, 182, 193, 0.36);
-  --color-orange: #ff7a00;
-  --color-orange-hover: #ff8e24;
-  --color-orange-soft: rgba(255, 122, 0, 0.18);
-  --color-espresso: #cbd5e1;
-  --color-espresso-dark: #f7fafc;
-  --color-border: #28364b;
-  --color-line: #28364b;
-  --color-line-strong: #3c506e;
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 1px rgba(255, 122, 0, 0.15);
-  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 14px rgba(255, 122, 0, 0.14);
-  --shadow-header: 0 1px 0 rgba(255, 122, 0, 0.14), 0 4px 24px rgba(6, 9, 14, 0.8);
-  --concept-hero-bg: radial-gradient(circle at 80% 20%, rgba(255, 122, 0, 0.28), transparent 48%),
-                     radial-gradient(circle at 18% 75%, rgba(248, 182, 193, 0.22), transparent 42%),
-                     linear-gradient(145deg, #0b0f16 0%, #182230 50%, #0d121a 100%);
-  --concept-hero-headline-accent: #ff7a00;
-  --concept-nav-active: #f8b6c1;
-  --concept-card-highlight: rgba(248, 182, 193, 0.08);
-}
-
-/* ==========================================================================
-   Showcase and Lab Specific Styles
+   Lab chrome
    ========================================================================== */
 .theme-lab {
   min-height: 100vh;
   background: var(--color-canvas);
   color: var(--color-ink);
+  color-scheme: dark;
   transition: background-color 220ms ease, color 220ms ease;
   font-family: var(--font-ui);
 }
@@ -232,16 +212,16 @@
   position: sticky;
   top: 0;
   z-index: 100;
-  padding: 0.75rem 1.25rem;
-  background: rgba(18, 14, 26, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(248, 182, 193, 0.2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--color-rose-border);
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .theme-lab-pills {
@@ -251,18 +231,18 @@
 }
 
 .theme-lab-pill {
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  border: 1px solid var(--color-line-strong);
-  background: var(--color-paper);
-  color: var(--color-muted);
-  transition: all 180ms ease;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: color 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
 .theme-lab-pill:hover {
@@ -272,16 +252,332 @@
 }
 
 .theme-lab-pill.is-active {
-  background: var(--color-primary);
-  color: var(--color-primary-fg, #111);
   border-color: var(--color-primary);
-  box-shadow: 0 0 16px rgba(248, 182, 193, 0.4);
+  background: var(--color-primary);
+  color: var(--color-primary-fg);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--color-primary) 38%, transparent);
 }
 
 .theme-lab-swatch-dot {
+  display: inline-block;
   width: 0.7rem;
   height: 0.7rem;
+  border: 1px solid rgb(255 255 255 / 40%);
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  display: inline-block;
+}
+
+/* ==========================================================================
+   Preview composition — the mock landing shown inside the lab
+   ========================================================================== */
+.lab-hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--concept-hero-bg);
+}
+
+.lab-hero::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgb(12 8 12 / 30%));
+  content: '';
+  pointer-events: none;
+}
+
+.lab-hero__inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+  padding: clamp(2.5rem, 5vw, 4rem) 0;
+}
+
+.lab-hero__title {
+  margin: 0.85rem 0 1rem;
+  color: var(--color-ink);
+  font: 500 clamp(2.4rem, 4.4vw, 3.6rem) / 1.06 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.lab-hero__title em {
+  color: var(--concept-hero-headline-accent, var(--color-primary));
+  font-style: italic;
+}
+
+.lab-hero__lede {
+  max-width: 32rem;
+  margin: 0 0 1.6rem;
+  color: var(--color-muted);
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+
+.lab-hero__search {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr auto;
+  gap: 0.45rem;
+  padding: 0.45rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 14px;
+  background: var(--color-paper-bright);
+  box-shadow: var(--shadow-lift);
+}
+
+.lab-hero__field {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.45rem 0.9rem;
+  border-right: 1px solid var(--color-line);
+}
+
+.lab-hero__field label {
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lab-hero__field input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 0.9rem;
+}
+
+.lab-hero__field input:focus {
+  outline: 0;
+}
+
+.lab-hero__field input::placeholder {
+  color: color-mix(in srgb, var(--color-muted) 74%, transparent);
+}
+
+.lab-hero__trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.35rem;
+  margin: 1.35rem 0 0;
+  padding: 0;
+  color: var(--color-ink);
+  font-size: 0.84rem;
+  list-style: none;
+}
+
+.lab-hero__trust li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.lab-hero__media {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  grid-template-rows: 12.5rem 9.5rem;
+  gap: 0.7rem;
+}
+
+.lab-hero__tile {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.lab-hero__tile--tall {
+  grid-row: span 2;
+}
+
+.lab-hero__tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lab-hero__tile span {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  z-index: 2;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-paper-bright);
+  color: var(--color-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.lab-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.lab-tabs button {
+  flex: 0 0 auto;
+  margin-bottom: -1px;
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 0.87rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.lab-tabs button:hover {
+  color: var(--color-ink);
+}
+
+.lab-tabs button.is-active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.lab-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.lab-cat {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-paper-bright);
+  box-shadow: var(--shadow-soft);
+  transition: border-color 200ms ease, transform 200ms ease;
+}
+
+.lab-cat:hover {
+  border-color: var(--color-rose-border);
+  transform: translateY(-3px);
+}
+
+.lab-cat__media {
+  position: relative;
+  height: 10.5rem;
+  overflow: hidden;
+}
+
+.lab-cat__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lab-cat__media::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 42%, rgb(20 12 18 / 52%));
+  content: '';
+}
+
+.lab-cat__tag {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 2;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--color-rose-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-canvas) 78%, transparent);
+  color: var(--color-rose);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.lab-cat__body {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+}
+
+.lab-cat__body h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.05rem;
+}
+
+.lab-cat__body p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.84rem;
+}
+
+.lab-cat__arrow {
+  position: absolute;
+  right: 1rem;
+  bottom: 1.1rem;
+  color: var(--color-primary);
+}
+
+@media (max-width: 1060px) {
+  .lab-hero__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .lab-hero__media {
+    max-width: none;
+  }
+
+  .lab-cat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .lab-cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .lab-hero__search {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+
+  .lab-hero__field {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .lab-hero__media {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 9.5rem 7.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .lab-hero__media {
+    grid-template-rows: 8rem 6.5rem;
+    gap: 0.55rem;
+  }
+
+  .lab-cat-grid {
+    gap: 0.65rem;
+  }
+
+  .lab-cat__media {
+    height: 6.5rem;
+  }
+
+  .lab-cat__body p {
+    display: none;
+  }
 }

@@ -136,7 +136,7 @@ export function AccountControls({ variant = 'workspace', audience = 'customer' }
               fontWeight: 800,
               display: 'grid',
               placeItems: 'center',
-              boxShadow: '0 2px 5px rgba(255, 122, 0, 0.4)',
+              boxShadow: '0 2px 5px rgba(232, 121, 169, 0.4)',
               lineHeight: 1,
             }}
           >
