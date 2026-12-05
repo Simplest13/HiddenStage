@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { routes } from '../../app/routes/routePaths'
 import { useAuth } from '../../app/auth/useAuth'
 import { networkApi } from '../../shared/api/backend/ecosystem'
-import { Avatar, Badge, Button, ButtonLink, Card, Input, Spinner } from '../../shared/ui'
+import { Avatar, Badge, Button, ButtonLink, Card, ErrorState, Input, Spinner } from '../../shared/ui'
 import { Icon } from '../../shared/ui/Icon'
 
 const CATEGORIES = [
@@ -34,6 +34,7 @@ export function HomepageMyNetworksPage() {
     }>
   >([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [connectingId, setConnectingId] = useState<string | null>(null)
   const [connectedIds, setConnectedIds] = useState<Set<string>>(new Set())
 
@@ -42,14 +43,15 @@ export function HomepageMyNetworksPage() {
   const chatPath = isProvider ? routes.provider.customerNetwork : routes.customer.network
 
   async function fetchProviders(q: string = search, cat: string = category) {
+    setLoading(true)
+    setLoadError(null)
     try {
-      setLoading(true)
       const data = await networkApi.searchProviders(q, cat === 'ALL' ? undefined : cat)
       setProviders(data)
       const initiallyConnected = new Set(data.filter((p) => p.is_connected).map((p) => p.id))
       setConnectedIds(initiallyConnected)
-    } catch {
-      // fallback
+    } catch (error: unknown) {
+      setLoadError(error instanceof Error ? error.message : 'The specialist directory could not be loaded.')
     } finally {
       setLoading(false)
     }
@@ -79,8 +81,8 @@ export function HomepageMyNetworksPage() {
       setConnectingId(providerId)
       await networkApi.connect(providerId)
       setConnectedIds((prev) => new Set([...prev, providerId]))
-    } catch (err: any) {
-      alert(err.message || 'Failed to connect')
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : 'Failed to connect')
     } finally {
       setConnectingId(null)
     }
@@ -195,6 +197,12 @@ export function HomepageMyNetworksPage() {
         <div style={{ textAlign: 'center', padding: '4rem' }}>
           <Spinner label="Searching verified specialists…" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          title="Could not load specialists"
+          description={loadError}
+          onRetry={() => void fetchProviders(search, category)}
+        />
       ) : providers.length === 0 ? (
         <Card style={{ padding: '3.5rem', textAlign: 'center' }}>
           <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>No specialists found</h3>
