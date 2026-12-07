@@ -5,6 +5,8 @@ export const routes = {
   app: { settings: '/app/settings' },
   onboarding: { customer: '/onboarding/customer', provider: '/onboarding/provider' },
   services: '/services',
+  experiences: '/experiences',
+  corporateExperience: '/experiences/:experienceKey',
   serviceCategory: '/services/:categorySlug',
   providers: '/providers',
   providerDetail: '/providers/:providerId',

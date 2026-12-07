@@ -7,6 +7,10 @@ from rest_framework import serializers
 
 from apps.core.validators import normalize_pin_code, normalize_text, validate_pin_code
 from apps.profiles.models import (
+    Business,
+    BusinessOrganizationType,
+    BusinessRepresentative,
+    CompanySize,
     CustomerProfile,
     ManagerOperatingCity,
     PortfolioItem,
@@ -56,6 +60,10 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(source="user.full_name", read_only=True)
     email = serializers.EmailField(source="user.email", read_only=True)
     phone = serializers.CharField(source="user.phone", read_only=True)
+    organization = serializers.DictField(required=False, allow_null=True, write_only=True)
+    authorized_representative = serializers.SerializerMethodField(read_only=True)
+    completion_state = serializers.SerializerMethodField(read_only=True)
+    missing_required_fields = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = CustomerProfile
@@ -70,11 +78,194 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
             "state",
             "avatar",
             "bio",
+            "organization",
+            "authorized_representative",
+            "completion_state",
+            "missing_required_fields",
             "completed_at",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "is_featured", "completed_at", "created_at", "updated_at"]
+        read_only_fields = [
+            "id", "authorized_representative", "completion_state", "missing_required_fields",
+            "completed_at", "created_at", "updated_at",
+        ]
+
+    ORGANIZATION_FIELDS = (
+        "name", "description", "industry", "company_size", "website",
+        "pin_code", "locality", "city", "state",
+    )
+
+    def _organization_payload(self, value):
+        if value is None:
+            return None
+        if not isinstance(value, dict):
+            raise serializers.ValidationError({"organization": "Enter organization details."})
+        unknown = set(value) - set(self.ORGANIZATION_FIELDS)
+        if unknown:
+            raise serializers.ValidationError({"organization": "Organization contains unsupported fields."})
+        cleaned = dict(value)
+        for field in ("name", "description", "industry", "locality", "city", "state"):
+            if field in cleaned:
+                cleaned[field] = normalize_text(cleaned[field])
+        if "company_size" in cleaned and cleaned["company_size"] not in {choice.value for choice in CompanySize}:
+            raise serializers.ValidationError({"organization": {"company_size": "Choose a supported company size."}})
+        if "website" in cleaned and cleaned["website"]:
+            try:
+                URLValidator()(cleaned["website"])
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"organization": {"website": exc.messages}}) from exc
+        if "pin_code" in cleaned and cleaned["pin_code"]:
+            try:
+                validate_pin_code(cleaned["pin_code"])
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"organization": {"pin_code": exc.messages}}) from exc
+            cleaned["pin_code"] = normalize_pin_code(cleaned["pin_code"])
+        return cleaned
+
+    def validate_organization(self, value):
+        return self._organization_payload(value)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["organization"] = (
+            BusinessSerializer(instance.business).data if instance.business_id else None
+        )
+        return data
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        organization = attrs.get("organization")
+        representative = self.initial_data.get("representative")
+        if representative is not None:
+            if not isinstance(representative, dict):
+                raise serializers.ValidationError({"representative": "Enter representative details."})
+            attrs["_representative"] = {
+                "designation": normalize_text(representative.get("designation", "")),
+                "department": normalize_text(representative.get("department", "")),
+            }
+        if not self.partial and (organization is not None or getattr(self.instance, "business_id", None)):
+            user = getattr(self.context.get("request"), "user", None)
+            if user and (not user.full_name.strip() or not user.email.strip() or not user.phone.strip()):
+                raise serializers.ValidationError({"account": "Full name, account email, and mobile number are required."})
+            organization = organization or {}
+            required = {"name": organization.get("name"), "industry": organization.get("industry")}
+            missing = [key for key, value in required.items() if not value]
+            rep = attrs.get("_representative") or {}
+            missing.extend(key for key in ("designation", "department") if not rep.get(key))
+            if not all(attrs.get(field) for field in ("pin_code", "locality", "city", "state")):
+                missing.append("operating_location")
+            if missing:
+                raise serializers.ValidationError({"organization": {"required": sorted(set(missing))}})
+        return attrs
+
+    def _representative_data(self, profile):
+        if not profile.business_id:
+            return None
+        rep = profile.business.representatives.filter(user_id=profile.user_id, is_active=True).first()
+        if not rep:
+            return None
+        return {
+            "id": str(rep.id),
+            "full_name": profile.user.full_name,
+            "email": profile.user.email,
+            "phone": profile.user.phone,
+            "designation": rep.designation,
+            "department": rep.department,
+            "role": rep.role,
+        }
+
+    def get_authorized_representative(self, obj):
+        return self._representative_data(obj)
+
+    def get_completion_state(self, obj):
+        return {
+            "location_complete": obj.is_complete(),
+            "corporate_complete": obj.is_corporate_complete(),
+            "account_email_verified": obj.user.email_verified,
+            "commercially_eligible": False,
+        }
+
+    def get_missing_required_fields(self, obj):
+        missing = []
+        if not obj.user.full_name.strip(): missing.append("full_name")
+        if not obj.user.email.strip(): missing.append("email")
+        if not obj.user.phone.strip(): missing.append("phone")
+        if not obj.business_id: return missing + ["organization", "industry", "designation", "department"]
+        if not obj.business.name.strip(): missing.append("organization")
+        if not obj.business.industry.strip(): missing.append("industry")
+        rep = obj.business.representatives.filter(user_id=obj.user_id, is_active=True).first()
+        if not rep or not rep.designation.strip(): missing.append("designation")
+        if not rep or not rep.department.strip(): missing.append("department")
+        if not all([obj.pin_code, obj.locality, obj.city, obj.state]): missing.append("operating_location")
+        return missing
+
+    def create(self, validated_data):
+        representative = validated_data.pop("_representative", {})
+        organization = validated_data.pop("organization", None)
+        user = validated_data.pop("user")
+        profile = CustomerProfile.objects.create(user=user, **validated_data)
+        self._save_organization(profile, organization, representative)
+        return profile
+
+    def update(self, instance, validated_data):
+        representative = validated_data.pop("_representative", None)
+        organization = validated_data.pop("organization", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save()
+        if organization is not None or representative is not None:
+            self._save_organization(instance, organization, representative or {})
+        return instance
+
+    def _save_organization(self, profile, organization, representative):
+        if organization is None:
+            if representative and not profile.business_id:
+                raise serializers.ValidationError({"organization": "Create the corporate organization before adding a representative."})
+            if profile.business_id and representative:
+                rep = profile.business.representatives.filter(user_id=profile.user_id).first()
+                if rep:
+                    rep.designation = representative.get("designation", rep.designation)
+                    rep.department = representative.get("department", rep.department)
+                    rep.save(update_fields=["designation", "department"])
+            return
+        if profile.business_id and profile.business.organization_type != BusinessOrganizationType.CUSTOMER_ORGANIZATION:
+            raise serializers.ValidationError({"organization": "This customer cannot convert an agency business into a customer organization."})
+        if profile.business_id:
+            business = Business.objects.select_for_update().get(pk=profile.business_id)
+            for field, value in organization.items():
+                setattr(business, field, value)
+            business.save()
+        else:
+            business = Business.objects.create(
+                **organization,
+                organization_type=BusinessOrganizationType.CUSTOMER_ORGANIZATION,
+            )
+            profile.business = business
+            profile.save(update_fields=["business", "updated_at"])
+        rep = BusinessRepresentative.objects.select_for_update().filter(
+            business=business, user=profile.user
+        ).first()
+        other_primary = BusinessRepresentative.objects.filter(
+            business=business, role="PRIMARY", is_active=True
+        ).exclude(user=profile.user).exists()
+        if other_primary:
+            raise serializers.ValidationError({"representative": "This organization already has an active authorized representative."})
+        if rep is None:
+            rep = BusinessRepresentative.objects.create(
+                business=business,
+                user=profile.user,
+                role="PRIMARY",
+                scopes=[],
+                designation=representative.get("designation", ""),
+                department=representative.get("department", ""),
+            )
+        else:
+            rep.role = "PRIMARY"
+            rep.is_active = True
+            rep.designation = representative.get("designation", rep.designation)
+            rep.department = representative.get("department", rep.department)
+            rep.save(update_fields=["role", "is_active", "designation", "department"])
 
     def validate_pin_code(self, value):
         try:
@@ -91,6 +282,55 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
 
     def validate_state(self, value):
         return normalize_text(value)
+
+
+class BusinessSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Business
+        fields = [
+            "id", "name", "description", "city", "state", "organization_type",
+            "industry", "company_size", "website", "logo", "pin_code", "locality",
+        ]
+        read_only_fields = ["id", "organization_type"]
+
+    def validate_name(self, value):
+        value = normalize_text(value)
+        if len(value) < 2:
+            raise serializers.ValidationError("Enter a business name.")
+        return value
+
+    def validate_description(self, value):
+        return normalize_text(value)
+
+    def validate_city(self, value):
+        return normalize_text(value)
+
+    def validate_state(self, value):
+        return normalize_text(value)
+
+    def validate_industry(self, value):
+        return normalize_text(value)
+
+    def validate_company_size(self, value):
+        if value and value not in {choice.value for choice in CompanySize}:
+            raise serializers.ValidationError("Choose a supported company size.")
+        return value
+
+    def validate_pin_code(self, value):
+        if value:
+            try:
+                validate_pin_code(value)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError(list(exc.messages)) from exc
+        return normalize_pin_code(value)
+
+    def validate_website(self, value):
+        if value:
+            try:
+                URLValidator()(value)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError("Enter a valid public website URL.") from exc
+        return value
 
 
 class ProviderCoverageSerializer(serializers.ModelSerializer):
@@ -177,11 +417,13 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
     verification_note = serializers.CharField(read_only=True)
     verification_submitted_at = serializers.DateTimeField(read_only=True)
     onboarding_completed_at = serializers.DateTimeField(read_only=True)
+    business = BusinessSerializer(required=False, allow_null=True)
 
     class Meta:
         model = ProviderProfile
         fields = [
             "id",
+            "business",
             "display_name",
             "username",
             "headline",
@@ -357,7 +599,12 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         codes = validated_data.pop("categories", [])
         coverage_rows = validated_data.pop("coverage", [])
+        business_data = validated_data.pop("business", None)
         profile = ProviderProfile.objects.create(**validated_data)
+        if business_data and profile.kind == "MANAGER":
+            business_data["organization_type"] = BusinessOrganizationType.EVENT_AGENCY
+            profile.business = Business.objects.create(**business_data)
+            profile.save(update_fields=["business"])
         if codes:
             self._sync_categories(profile, codes)
         if coverage_rows:
@@ -371,9 +618,46 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         codes = validated_data.pop("categories", None)
         coverage_rows = validated_data.pop("coverage", None)
+        business_data = validated_data.pop("business", None)
         for field, value in validated_data.items():
             setattr(instance, field, value)
         instance.save()
+        business_changed = False
+        if business_data is not None:
+            if instance.kind != "MANAGER":
+                raise serializers.ValidationError({"business": "Only Manager profiles can have a business identity."})
+            if instance.business_id:
+                before = {
+                    field: getattr(instance.business, field)
+                    for field in ("name", "description", "city", "state")
+                }
+                business_serializer = BusinessSerializer(instance.business, data=business_data, partial=True)
+                business_serializer.is_valid(raise_exception=True)
+                saved_business = business_serializer.save()
+                if saved_business.organization_type == BusinessOrganizationType.UNCLASSIFIED:
+                    saved_business.organization_type = BusinessOrganizationType.EVENT_AGENCY
+                    saved_business.save(update_fields=["organization_type"])
+                business_changed = any(
+                    getattr(saved_business, field) != before[field]
+                    for field in before
+                )
+            else:
+                business_serializer = BusinessSerializer(data=business_data)
+                business_serializer.is_valid(raise_exception=True)
+                instance.business = business_serializer.save(
+                    organization_type=BusinessOrganizationType.EVENT_AGENCY
+                )
+                instance.save(update_fields=["business"])
+                business_changed = True
+        if business_changed and instance.verification_status == VerificationStatus.VERIFIED:
+            instance.verification_status = VerificationStatus.PENDING
+            instance.verification_note = ""
+            instance.verification_submitted_at = None
+            instance.save(update_fields=[
+                "verification_status",
+                "verification_note",
+                "verification_submitted_at",
+            ])
         if codes is not None:
             if not codes:
                 raise serializers.ValidationError(

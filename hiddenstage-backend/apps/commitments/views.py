@@ -21,6 +21,7 @@ from apps.commitments.serializers import (
 )
 from apps.commitments.services import accept_quotation, release_commitment
 from apps.core.permissions import IsCustomer, IsCustomerOrProvider, IsProvider
+from apps.core.release import feature_enabled
 
 COMMITMENT_QUERYSET = Commitment.objects.select_related(
     "event", "provider", "provider__provider_profile", "customer", "revision"
@@ -209,6 +210,11 @@ class SimulatePaymentView(APIView):
     permission_classes = [IsCustomer]
 
     def post(self, request):
+        if not feature_enabled("automated_payments"):
+            return Response(
+                {"detail": "Payment operations are disabled in the procurement release."},
+                status=status.HTTP_410_GONE,
+            )
         invoice_id = request.data.get("invoice_id")
         with transaction.atomic():
             invoice = (

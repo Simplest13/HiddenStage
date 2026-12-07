@@ -24,6 +24,11 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/Extraordinary events/)
   })
 
+  it('protects the internal vibe preview from anonymous public access', async () => {
+    renderRoute('/theme-preview')
+    expect(await screen.findByRole('heading', { name: 'Sign in to HiddenStage' })).toBeInTheDocument()
+  })
+
   it('redirects an anonymous visitor away from a protected workspace', async () => {
     renderRoute('/app')
     expect(await screen.findByRole('heading', { name: 'Sign in to HiddenStage' })).toBeInTheDocument()
@@ -44,7 +49,7 @@ describe('application routes', () => {
       roles: ['CUSTOMER'],
       user: { id: 'customer-1', fullName: 'Demo Customer', email: 'customer@example.test', phone: '', emailVerified: true, emailVerificationRequired: true, profileCompleted: false, accountType: 'CUSTOMER' },
     })
-    expect(await screen.findByRole('heading', { name: 'Where do you usually plan events?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Make your organization easy to brief.' })).toBeInTheDocument()
   })
 
   it('keeps a provider out of the organiser workspace', async () => {
@@ -67,7 +72,7 @@ describe('application routes', () => {
       roles: ['CUSTOMER'],
       user: { id: 'customer-2', fullName: 'Demo Customer', email: 'customer@example.test', phone: '', emailVerified: false, emailVerificationRequired: false, profileCompleted: false, accountType: 'CUSTOMER' },
     })
-    expect(await screen.findByRole('heading', { name: 'Where do you usually plan events?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Make your organization easy to brief.' })).toBeInTheDocument()
   })
 
   it('reserves the administration URL without exposing demo data', async () => {

@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { resolveMediaUrl } from '../api/client'
 import { AvatarImage, Button, CardButton, CardLink, Input } from './primitives'
+import { IconButton, LoadingButton, SearchInput, StatusBadge } from './foundations'
 
 describe('accessible UI primitives', () => {
   it('renders a named button with its selected visual variant', () => {
@@ -35,5 +36,18 @@ describe('accessible UI primitives', () => {
     fireEvent.error(image)
     expect(screen.getByRole('img', { name: 'Ada Lovelace' })).toHaveClass('avatar')
     expect(screen.getByText('AL')).toBeInTheDocument()
+  })
+
+  it('provides accessible loading and icon button states', () => {
+    render(<><LoadingButton loading>Save changes</LoadingButton><IconButton label="Open menu" icon="menu" /></>)
+    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument()
+  })
+
+  it('labels search and status primitives without relying on color alone', () => {
+    render(<><SearchInput label="Search agencies" placeholder="Search" /><StatusBadge tone="success">Verified</StatusBadge></>)
+    expect(screen.getByRole('searchbox', { name: 'Search agencies' })).toBeInTheDocument()
+    expect(screen.getByText('Verified')).toHaveClass('status-badge--success')
   })
 })

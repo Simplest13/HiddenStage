@@ -187,17 +187,11 @@ function NetworkPage() {
                 </div>
               </div>
               {conn.notes && <blockquote className="network-message">“{conn.notes}”</blockquote>}
-              <p className="network-meta">
-                Location: {[conn.customer_details?.locality, conn.customer_details?.city].filter(Boolean).join(', ') || conn.city || 'India'}
-                {conn.customer_details?.phone ? ` · Phone: ${conn.customer_details.phone}` : ''}
-              </p>
+              <p className="network-meta">Contact details are protected · Connected {formatShortDate(conn.created_at)}</p>
               <div className="network-actions">
                 <Button type="button" size="sm" onClick={() => setInspectingCustomer(conn)}>
                   Inspect Customer <Icon name="search" size={14} />
                 </Button>
-                <ButtonLink to={routes.provider.customerNetwork} size="sm" variant="secondary">
-                  Message Client <Icon name="message" size={14} />
-                </ButtonLink>
               </div>
             </Card>
           ))}
@@ -332,16 +326,8 @@ function NetworkPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
             <div>
-              <span style={{ fontSize: '0.78rem', color: 'var(--color-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Email</span>
-              <strong style={{ fontSize: '0.95rem' }}>{inspectingCustomer.customer_details?.email || 'Not provided'}</strong>
-            </div>
-            <div>
-              <span style={{ fontSize: '0.78rem', color: 'var(--color-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Phone</span>
-              <strong style={{ fontSize: '0.95rem' }}>{inspectingCustomer.customer_details?.phone || 'Not provided'}</strong>
-            </div>
-            <div>
-              <span style={{ fontSize: '0.78rem', color: 'var(--color-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Location</span>
-              <strong style={{ fontSize: '0.95rem' }}>{[inspectingCustomer.customer_details?.locality, inspectingCustomer.customer_details?.city, inspectingCustomer.customer_details?.state].filter(Boolean).join(', ') || inspectingCustomer.city || 'India'}</strong>
+              <span style={{ fontSize: '0.78rem', color: 'var(--color-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Contact privacy</span>
+              <strong style={{ fontSize: '0.95rem' }}>Private contact channels are not shared</strong>
             </div>
             <div>
               <span style={{ fontSize: '0.78rem', color: 'var(--color-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Connected Since</span>
@@ -358,7 +344,6 @@ function NetworkPage() {
 
           <div className="modal-actions" style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
             <Button type="button" variant="secondary" onClick={() => setInspectingCustomer(null)}>Close</Button>
-            <ButtonLink to={routes.provider.customerNetwork} onClick={() => setInspectingCustomer(null)}>Open Chat &amp; Messages <Icon name="message" size={14} /></ButtonLink>
           </div>
         </div>
       )}

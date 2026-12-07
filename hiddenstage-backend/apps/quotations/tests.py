@@ -15,6 +15,7 @@ from apps.core.testutils import (
     submitted_quotation,
 )
 from apps.events.models import ServiceRequirement
+from apps.profiles.models import ProviderProfile, VerificationStatus
 from apps.quotations.models import QuotationRevision, RevisionStatus
 from apps.quotations.services import create_quotation
 
@@ -25,6 +26,9 @@ class QuotationPermissionTests(TestCase):
     def setUp(self):
         self.customer = make_customer("buyer@example.com")
         self.provider = make_provider("shooter@example.com")
+        ProviderProfile.objects.filter(user=self.provider).update(
+            verification_status=VerificationStatus.VERIFIED
+        )
         self.event = make_event(self.customer)
         self.client = APIClient()
         self.client.force_authenticate(self.provider)
@@ -316,6 +320,9 @@ class QuotationVerificationSwitchTests(TestCase):
     def test_an_unverified_provider_may_quote_when_verification_is_disabled(self):
         customer = make_customer("quote-off@example.com")
         provider = make_provider("quote-off-provider@example.com", verified=False)
+        ProviderProfile.objects.filter(user=provider).update(
+            verification_status=VerificationStatus.VERIFIED
+        )
         response = self._quote(provider, make_event(customer))
         self.assertEqual(response.status_code, 201, response.content)
 

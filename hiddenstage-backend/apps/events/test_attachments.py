@@ -45,6 +45,7 @@ class AttachmentStorageTests(TestCase):
             {
                 "name": "Terrace supper",
                 "event_type": "Private dinner",
+                "event_category": "CORPORATE_DINNER",
                 "event_date": "2030-04-18",
                 "start_time": "18:30",
                 "end_time": "22:30",

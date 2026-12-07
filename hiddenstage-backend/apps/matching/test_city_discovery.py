@@ -7,7 +7,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.accounts.models import UserRole
-from apps.events.models import Event, RequirementStatus, ServiceRequirement, EventStatus
+from apps.events.models import Event, EventCategory, RequirementStatus, ServiceRequirement, EventStatus, Market
 from apps.matching.services import manager_city_requests
 from apps.profiles.models import (
     ManagerOperatingCity,
@@ -15,6 +15,7 @@ from apps.profiles.models import (
     ProviderProfile,
     ProviderService,
     ServiceCategory,
+    VerificationStatus,
 )
 
 User = get_user_model()
@@ -29,10 +30,16 @@ class ManagerCityDiscoveryTests(TestCase):
 
         # Categories
         self.cat_catering, _ = ServiceCategory.objects.get_or_create(
-            code="food-drink", defaults={"name": "Food & drink", "sort_order": 1, "is_active": True}
+            code="planning", defaults={"name": "Planning", "sort_order": 1, "is_active": True}
         )
         self.cat_decor, _ = ServiceCategory.objects.get_or_create(
-            code="decor-styling", defaults={"name": "Decor & styling", "sort_order": 2, "is_active": True}
+            code="videography", defaults={"name": "Videography", "sort_order": 2, "is_active": True}
+        )
+        market, _ = Market.objects.get_or_create(code="CORPORATE", defaults={"name": "Corporate"})
+        self.event_category, _ = EventCategory.objects.get_or_create(
+            market=market,
+            code="CONFERENCE",
+            defaults={"name": "Conference", "experience_key": "EXECUTIVE"},
         )
 
         # Customer
@@ -57,6 +64,7 @@ class ManagerCityDiscoveryTests(TestCase):
             kind=ProviderKind.MANAGER,
             contact="+919111111111",
             completed_at=timezone.now(),
+            verification_status=VerificationStatus.VERIFIED,
         )
         ProviderService.objects.create(provider=self.profile_a, category=self.cat_catering, is_active=True)
         ManagerOperatingCity.objects.create(provider=self.profile_a, city="Bengaluru", state="Karnataka", is_primary=True)
@@ -76,6 +84,7 @@ class ManagerCityDiscoveryTests(TestCase):
             kind=ProviderKind.MANAGER,
             contact="+919222222222",
             completed_at=timezone.now(),
+            verification_status=VerificationStatus.VERIFIED,
         )
         ProviderService.objects.create(provider=self.profile_b, category=self.cat_catering, is_active=True)
         ManagerOperatingCity.objects.create(provider=self.profile_b, city="Mumbai", state="Maharashtra", is_primary=True)
@@ -85,6 +94,7 @@ class ManagerCityDiscoveryTests(TestCase):
             customer=self.customer,
             name="Bengaluru Tech Gala",
             event_type="Corporate",
+            event_category=self.event_category,
             description="Annual corporate banquet",
             event_date=self.tomorrow,
             start_time="18:00",
@@ -111,6 +121,7 @@ class ManagerCityDiscoveryTests(TestCase):
             customer=self.customer,
             name="Mysuru Royal Wedding Reception",
             event_type="Wedding",
+            event_category=self.event_category,
             description="Traditional wedding reception",
             event_date=self.next_week,
             start_time="10:00",
@@ -137,6 +148,7 @@ class ManagerCityDiscoveryTests(TestCase):
             customer=self.customer,
             name="Mumbai Film Premiere Afterparty",
             event_type="Party",
+            event_category=self.event_category,
             description="VIP rooftop celebration",
             event_date=self.next_week,
             start_time="20:00",
@@ -163,6 +175,7 @@ class ManagerCityDiscoveryTests(TestCase):
             customer=self.customer,
             name="Bengaluru Draft Birthday",
             event_type="Birthday",
+            event_category=self.event_category,
             event_date=self.tomorrow,
             start_time="12:00",
             end_time="15:00",
@@ -179,6 +192,7 @@ class ManagerCityDiscoveryTests(TestCase):
             customer=self.customer,
             name="Bengaluru Past Festival",
             event_type="Festival",
+            event_category=self.event_category,
             event_date=self.past_date,
             start_time="10:00",
             end_time="18:00",
@@ -196,6 +210,7 @@ class ManagerCityDiscoveryTests(TestCase):
             customer=self.customer,
             name="Delhi Art Exhibition",
             event_type="Exhibition",
+            event_category=self.event_category,
             event_date=self.tomorrow,
             start_time="09:00",
             end_time="18:00",
@@ -260,7 +275,7 @@ class ManagerCityDiscoveryTests(TestCase):
         self.assertEqual(wedding_results[0]["id"], self.event_mys.id)
 
         # Filter by service category
-        catering_results = manager_city_requests(self.user_a, {"category": "food-drink"})
+        catering_results = manager_city_requests(self.user_a, {"category": "planning"})
         self.assertEqual(len(catering_results), 1)
         self.assertEqual(catering_results[0]["id"], self.event_blr.id)
 

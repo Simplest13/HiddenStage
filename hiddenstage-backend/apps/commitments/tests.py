@@ -28,7 +28,7 @@ from apps.core.testutils import (
     make_provider,
     submitted_quotation,
 )
-from apps.events.models import EventStatus, RequirementStatus, ServiceRequirement
+from apps.events.models import EventCategory, EventStatus, RequirementStatus, ServiceRequirement
 from apps.events.services import create_event_with_requirements
 from apps.profiles.models import ServiceCategory
 from apps.quotations.services import create_quotation
@@ -244,6 +244,7 @@ class PackageAcceptanceTests(TestCase):
         payload = {
             "name": "Anniversary",
             "event_type": "Anniversary",
+            "event_category": EventCategory.objects.get(code="CORPORATE_DINNER", market__code="CORPORATE"),
             "event_date": today + timedelta(days=45),
             "start_time": "19:00",
             "end_time": "23:00",

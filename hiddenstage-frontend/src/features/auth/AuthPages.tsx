@@ -228,7 +228,7 @@ export default function AuthPages() {
   }
   const intro: Record<Exclude<AuthPage, 'verifyEmail'>, string> = {
     login: 'Sign in to manage your event requests, quotations and commitments.',
-    register: 'Create an account to request quotes from event professionals.',
+    register: 'Choose the corporate path that matches how you will use HiddenStage.',
     forgotPassword: 'Enter the email address you registered with and we will send a reset link.',
     resetPassword: 'Choose a new password for your account.',
   }
@@ -266,8 +266,8 @@ export default function AuthPages() {
         </div>
       )}
       {page === 'register' && <Select label="I am joining as" name="accountType" defaultValue="CUSTOMER" required>
-        <option value="CUSTOMER">Customer — planning an event</option>
-        <option value="PROVIDER">Event professional — quoting for work</option>
+        <option value="CUSTOMER">Corporate customer — planning an event</option>
+        <option value="PROVIDER">Event manager or agency — responding to briefs</option>
       </Select>}
       <Input label="Email address" name="email" type="email" autoComplete="email" required error={fieldErrors.email} />
       {page === 'register' && <Input label="Mobile number (optional)" name="phone" type="tel" inputMode="tel" autoComplete="tel" hint="Used only so a chosen supplier can reach you." error={fieldErrors.phone} />}

@@ -132,27 +132,27 @@ function AboutPage() {
 }
 
 function ContactPage() {
-  const [sent, setSent] = useState(false)
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (event.currentTarget.reportValidity()) setSent(true) }
+  const [validated, setValidated] = useState(false)
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (event.currentTarget.reportValidity()) setValidated(true) }
   return <>
     <PageHero eyebrow="Contact" title="A note for the HiddenStage team." intro="This preview does not send messages. You can check how the contact form behaves; your details remain in this browser and are not transmitted." />
     <section className="section section--paper">
       <div className="wrap contact-layout">
-        <form className="contact-form" onSubmit={submit} onChange={() => setSent(false)}>
+        <form className="contact-form" onSubmit={submit} onChange={() => setValidated(false)}>
           <div className="contact-form__grid">
             <Input label="Your name" name="name" required minLength={2} autoComplete="name" />
             <Input label="Email address" name="email" type="email" required autoComplete="email" />
           </div>
           <Textarea label="How can we help?" name="message" required minLength={10} rows={6} />
-          <Button type="submit">Validate message</Button>
-          {sent && <p className="form-feedback" role="status">Form validated for preview. Your message has not been sent.</p>}
+          <Button type="submit">Check form only</Button>
+          {validated && <p className="form-feedback" role="status">The fields look valid in this preview. Nothing was submitted or sent.</p>}
         </form>
         <aside className="contact-aside">
           <h2>Before you write</h2>
           <p>For questions about a specific event, use the workspace once you have an account. For anything else, the form demonstrates validation only.</p>
           <dl>
-            <div><dt>Support hours</dt><dd>Monday–Friday, 9am–6pm IST (demo)</dd></div>
-            <div><dt>Email</dt><dd>hello@hiddenstage.test</dd></div>
+            <div><dt>Support hours</dt><dd>Not available in this preview</dd></div>
+            <div><dt>Email</dt><dd>No public support channel is configured</dd></div>
             <div><dt>Response time</dt><dd>Usually within one working day</dd></div>
           </dl>
         </aside>

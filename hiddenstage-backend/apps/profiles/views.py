@@ -20,8 +20,12 @@ from apps.core.validators import (
     validate_portfolio_upload,
     validate_profile_image_upload,
 )
+from apps.core.release import CORPORATE_CATEGORY_CODES, market_publicly_enabled
+from apps.events.models import EventCategory, Market
 from apps.profiles.models import (
     CustomerProfile,
+    BusinessOrganizationType,
+    BusinessRepresentative,
     ManagerOperatingCity,
     PortfolioItem,
     ProfileTeamMember,
@@ -44,6 +48,34 @@ from apps.profiles.serializers import (
     ServiceCategorySerializer,
     CustomCategoryCreateSerializer,
 )
+from apps.events.serializers import EventCategorySerializer, MarketSerializer
+
+
+class PublicMarketListView(generics.ListAPIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    serializer_class = MarketSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return Market.objects.filter(code__in=["CORPORATE"]).order_by("sort_order", "name")
+
+
+class PublicEventCategoryListView(generics.ListAPIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    serializer_class = EventCategorySerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        market_code = (self.request.query_params.get("market") or "CORPORATE").upper()
+        if not market_publicly_enabled(market_code):
+            return EventCategory.objects.none()
+        return EventCategory.objects.filter(
+            market__code=market_code,
+            is_active=True,
+            code__in=CORPORATE_CATEGORY_CODES,
+        ).select_related("market")
 
 
 class ServiceCategoryListView(generics.ListAPIView):
@@ -142,7 +174,7 @@ class CustomerProfileView(APIView):
     def get(self, request):
         if not getattr(request.user, "is_customer", False):
             return Response(None)
-        profile = CustomerProfile.objects.filter(user=request.user).first()
+        profile = CustomerProfile.objects.filter(user=request.user).select_related("business", "user").first()
         if profile is None:
             return Response(None)
         return Response(CustomerProfileSerializer(profile).data)
@@ -161,13 +193,23 @@ class CustomerProfileView(APIView):
                 {"detail": "This action is only available to customer accounts."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        profile = CustomerProfile.objects.filter(user=request.user).first()
-        serializer = CustomerProfileSerializer(
-            instance=profile, data=request.data, partial=partial
-        )
-        serializer.is_valid(raise_exception=True)
-        serializer.save(user=request.user)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        with transaction.atomic():
+            # Lock the stable authenticated parent even when the profile does not
+            # exist yet; this serializes first-time organization creation.
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            profile = (
+                CustomerProfile.objects.select_for_update()
+                .filter(user=user)
+                .first()
+            )
+            serializer = CustomerProfileSerializer(
+                instance=profile, data=request.data, partial=partial,
+                context={"request": request},
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save(user=user)
+        profile = CustomerProfile.objects.select_related("business", "user").get(pk=serializer.instance.pk)
+        return Response(CustomerProfileSerializer(profile).data, status=status.HTTP_200_OK)
 
 
 class ProviderVerificationView(APIView):
@@ -199,6 +241,10 @@ class ProviderVerificationView(APIView):
                 return Response(
                     {"detail": "Complete your professional profile first."},
                     status=status.HTTP_404_NOT_FOUND,
+                )
+            if profile.kind == ProviderKind.MANAGER and not profile.business_id:
+                raise ValidationError(
+                    {"business": "Add a business identity before submitting Manager verification."}
                 )
             if profile.verification_status == VerificationStatus.PENDING:
                 return Response(
@@ -271,11 +317,14 @@ class ProviderProfileView(APIView):
         if profile is None and partial:
             # A patch cannot create a profile: display_name and contact are required.
             partial = False
-        serializer = ProviderProfileSerializer(
-            instance=profile, data=request.data, partial=partial
-        )
-        serializer.is_valid(raise_exception=True)
-        profile = serializer.save(user=target_user)
+        with transaction.atomic():
+            if profile is not None:
+                profile = ProviderProfile.objects.select_for_update().get(pk=profile.pk)
+            serializer = ProviderProfileSerializer(
+                instance=profile, data=request.data, partial=partial
+            )
+            serializer.is_valid(raise_exception=True)
+            profile = serializer.save(user=target_user)
         profile = (
             ProviderProfile.objects.prefetch_related("services__category", "coverage").get(
                 pk=profile.pk
@@ -644,7 +693,7 @@ class PortfolioItemDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class PortfolioMediaView(APIView):
-    """Serve uploaded portfolio showcase media files publicly."""
+    """Serve only intentionally public portfolio media or authorized owner media."""
 
     permission_classes = [AllowAny]
     throttle_classes = []
@@ -657,6 +706,44 @@ class PortfolioMediaView(APIView):
         path = f"portfolio/{safe_name}"
         if not default_storage.exists(path):
             raise Http404("Portfolio media not found.")
+
+        item = PortfolioItem.objects.filter(media__endswith=f"/{safe_name}").select_related(
+            "provider", "provider__business", "owner"
+        ).first()
+        if item is None:
+            raise Http404("Portfolio media not found.")
+
+        managed_owners = _managed_portfolio_owners(request.user) if request.user.is_authenticated else set()
+        is_owner = request.user.is_authenticated and (
+            request.user.id == item.owner_id or item.owner_id in managed_owners
+        )
+        if not is_owner:
+            provider = item.provider
+            if item.visibility != "PUBLIC" or provider is None:
+                raise Http404("Portfolio media not found.")
+            business_is_public_agency = provider.business and provider.business.is_active and (
+                provider.business.organization_type == BusinessOrganizationType.EVENT_AGENCY
+                or (
+                    provider.business.organization_type == BusinessOrganizationType.UNCLASSIFIED
+                    and BusinessRepresentative.objects.filter(
+                        business=provider.business,
+                        user=provider.user,
+                        role="PRIMARY",
+                        is_active=True,
+                    ).exists()
+                )
+            )
+            if not (
+                provider.user.is_active
+                and provider.kind == ProviderKind.MANAGER
+                and provider.completed_at is not None
+                and provider.verification_status == VerificationStatus.VERIFIED
+                and provider.is_public is not False
+                and business_is_public_agency
+                and provider.services.filter(is_active=True, category__is_active=True).exists()
+                and provider.coverage.exists()
+            ):
+                raise Http404("Portfolio media not found.")
 
         url = default_storage.url(path)
         if url and (url.startswith("http://") or url.startswith("https://")):

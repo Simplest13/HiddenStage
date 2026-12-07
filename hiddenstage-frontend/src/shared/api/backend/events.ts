@@ -1,5 +1,5 @@
 import { apiRequest, jsonBody } from '../client'
-import type { ApiAttachment, ApiCategory, ApiEvent, ApiEventListItem } from './types'
+import type { ApiAttachment, ApiCategory, ApiEvent, ApiEventCategory, ApiEventListItem, ApiMarket } from './types'
 
 export type RequirementPayload = {
   category: string
@@ -12,6 +12,7 @@ export type RequirementPayload = {
 export type EventWritePayload = {
   name: string
   event_type: string
+  event_category: string
   description?: string
   event_date: string
   end_date?: string
@@ -29,6 +30,12 @@ export type EventWritePayload = {
 }
 
 export const eventsApi = {
+  markets() {
+    return apiRequest<ApiMarket[]>('/catalog/markets/')
+  },
+  eventCategories(market = 'CORPORATE') {
+    return apiRequest<ApiEventCategory[]>(`/catalog/event-categories/?market=${encodeURIComponent(market)}`)
+  },
   categories() {
     return apiRequest<ApiCategory[]>('/catalog/categories/')
   },

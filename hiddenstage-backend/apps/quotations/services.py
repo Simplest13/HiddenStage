@@ -15,6 +15,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.accounts.policy import verification_satisfied
 from apps.core.exceptions import BusinessRuleViolation, Conflict
+from apps.core.release import event_publicly_eligible, service_category_publicly_enabled
 from apps.events.models import EventStatus, RequirementStatus
 from apps.invitations.models import Invitation, InvitationStatus
 from apps.matching.services import provider_is_eligible_for_event
@@ -45,8 +46,8 @@ def _lock_quotation_for_provider(quotation_id, actor) -> Quotation:
 
 @transaction.atomic
 def create_quotation(*, provider_user, event) -> Quotation:
-    if event.status != EventStatus.SUBMITTED:
-        raise BusinessRuleViolation("Only a submitted event can be quoted.")
+    if event.status != EventStatus.SUBMITTED or not event_publicly_eligible(event):
+        raise BusinessRuleViolation("Only a submitted eligible event can be quoted.")
     if not verification_satisfied(provider_user):
         raise BusinessRuleViolation("Verify your email address before preparing quotations.")
     has_accepted = Invitation.objects.filter(
@@ -133,6 +134,8 @@ def update_draft_revision(*, revision_id, actor, notes=None, valid_until=UNSET, 
             seen.add(requirement.id)
             if requirement.status != RequirementStatus.OPEN:
                 raise Conflict(f"Requirement '{requirement.title}' is no longer open.")
+            if not service_category_publicly_enabled(requirement.category.code):
+                raise ValidationError({"items": "This service category is outside the current commercial release."})
             if requirement.category.code not in provider_categories:
                 raise ValidationError(
                     {"items": "You can only price services you have declared on your profile."}

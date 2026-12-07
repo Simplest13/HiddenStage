@@ -1,6 +1,7 @@
 """Independent provider opportunities and direct quotation eligibility."""
 
 from django.test import TestCase
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -12,7 +13,7 @@ from apps.core.testutils import (
     make_provider,
     submitted_quotation,
 )
-from apps.profiles.models import ProfileTeamMember, ProviderKind, ProviderProfile
+from apps.profiles.models import ProfileTeamMember, ProviderKind, ProviderProfile, VerificationStatus
 from apps.quotations.services import create_quotation
 
 OPPORTUNITIES = "/api/v1/provider/opportunities/"
@@ -25,32 +26,21 @@ class ProviderOpportunityTests(TestCase):
         ProviderProfile.objects.filter(user=self.worker).update(kind=ProviderKind.WORKER)
         self.event = make_event(self.customer, category="photography")
 
-    def test_matched_worker_sees_the_public_request(self):
+    def test_deferred_worker_does_not_see_public_requests(self):
         client = APIClient()
         client.force_authenticate(self.worker)
         response = client.get(OPPORTUNITIES)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(len(response.data), 1, response.data)
-        opportunity = response.data[0]
-        self.assertEqual(str(opportunity["id"]), str(self.event.id))
-        self.assertEqual(opportunity["requirements"][0]["category"], "photography")
-        self.assertIsNone(opportunity["invitation_status"])
-        self.assertFalse(opportunity["already_quoted"])
+        self.assertEqual(response.data, [])
 
     def test_opportunity_hides_customer_contact_and_exact_venue(self):
         client = APIClient()
         client.force_authenticate(self.worker)
-        opportunity = client.get(OPPORTUNITIES).data[0]
-        self.assertNotIn("pin_code", opportunity)
-        self.assertNotIn("venue_name", opportunity)
-        self.assertNotIn("venue_address", opportunity)
-        self.assertNotIn("customer", opportunity)
-        self.assertNotIn("email", opportunity)
+        self.assertEqual(client.get(OPPORTUNITIES).data, [])
 
-    def test_worker_can_create_a_quotation_without_an_invitation(self):
-        quotation = create_quotation(provider_user=self.worker, event=self.event)
-        self.assertEqual(quotation.event_id, self.event.id)
-        self.assertEqual(quotation.provider_id, self.worker.id)
+    def test_worker_cannot_create_a_public_quotation_without_an_invitation(self):
+        with self.assertRaises(PermissionDenied):
+            create_quotation(provider_user=self.worker, event=self.event)
 
     def test_provider_outside_coverage_does_not_see_the_request(self):
         remote = make_provider(
@@ -76,13 +66,12 @@ class ProviderOpportunityTests(TestCase):
         client.force_authenticate(self.customer)
         self.assertEqual(client.get(OPPORTUNITIES).status_code, 403)
 
-    def test_provider_kind_is_exposed_in_public_detail(self):
+    def test_deferred_provider_kind_is_not_publicly_discoverable(self):
         client = APIClient()
         client.force_authenticate(self.customer)
         profile = ProviderProfile.objects.get(user=self.worker)
         response = client.get(f"/api/v1/providers/{profile.id}/")
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.data["kind"], ProviderKind.WORKER)
+        self.assertEqual(response.status_code, 404, response.content)
 
 
 class ProviderDetailAccessTests(TestCase):
@@ -100,6 +89,8 @@ class ProviderDetailAccessTests(TestCase):
             requirement_ids=[self.event.requirements.first().id],
         )
         self.profile = ProviderProfile.objects.get(user=self.provider)
+        self.profile.verification_status = VerificationStatus.VERIFIED
+        self.profile.save(update_fields=["verification_status"])
         self.url = f"/api/v1/providers/{self.profile.id}/"
 
     def test_contact_is_hidden_from_anonymous_and_unrelated_customers(self):
@@ -118,7 +109,7 @@ class ProviderDetailAccessTests(TestCase):
         client.force_authenticate(self.customer)
         response = client.get(self.url)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.data["contact"], self.profile.contact)
+        self.assertEqual(response.data["contact"], "")
 
     def test_released_commitment_hides_contact(self):
         client = APIClient()
@@ -132,6 +123,8 @@ class ProviderDetailAccessTests(TestCase):
     def test_commitment_to_another_provider_does_not_grant_contact(self):
         other_provider = make_provider("other-detail-provider@example.com")
         other_profile = ProviderProfile.objects.get(user=other_provider)
+        other_profile.verification_status = VerificationStatus.VERIFIED
+        other_profile.save(update_fields=["verification_status"])
         client = APIClient()
         client.force_authenticate(self.customer)
 

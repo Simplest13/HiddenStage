@@ -44,6 +44,7 @@ export type ApiCustomerConnection = {
   provider: string
   provider_name: string
   provider_username?: string | null
+  provider_profile_id?: string | null
   provider_avatar?: string | null
   business_name: string
   category: string
@@ -55,17 +56,18 @@ export type ApiCustomerConnection = {
     id: string
     full_name: string
     username?: string | null
-    email: string
-    phone?: string
     avatar?: string | null
-    city?: string
-    locality?: string
-    state?: string
-    pin_code?: string
-    bio?: string
     joined_at: string
   }
   created_at: string
+  status?: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED' | 'DISCONNECTED' | 'LEGACY_ACTIVE'
+  request_sequence?: number
+  request_attempt_id?: string
+  request_created_at?: string
+  request_expires_at?: string | null
+  decision_at?: string | null
+  disconnected_at?: string | null
+  is_restricted?: boolean
 }
 
 export type ApiChatMessage = {
@@ -80,6 +82,9 @@ export type ApiChatMessage = {
   attachment?: string | null
   is_read: boolean
   read_at?: string | null
+  ordinal?: number | null
+  authorization_context?: string
+  request_attempt_id?: string | null
   created_at: string
 }
 
@@ -105,6 +110,16 @@ export type ApiConversation = {
   unread_count: number
   created_at: string
   updated_at: string
+  scope?: 'GENERAL' | 'EVENT'
+  is_canonical?: boolean
+  capabilities?: {
+    can_read: boolean
+    can_send: boolean
+    can_report: boolean
+    communication_state?: string
+    remaining_pre_acceptance_messages?: number
+    current_request_attempt_id?: string | null
+  }
 }
 
 export type ApiInvoice = {
@@ -159,6 +174,7 @@ export type ApiBooking = {
   id: string
   name: string
   event_type: string
+  event_category_code?: string | null
   description: string
   event_date: string | null
   end_date: string | null
@@ -192,6 +208,7 @@ export type ApiPublicFeedEvent = {
   id: string
   name: string
   event_type: string
+  event_category_code?: string | null
   city: string
   state: string
   event_date: string | null
@@ -214,6 +231,24 @@ export type ApiCategory = {
   name: string
   description: string
   sort_order: number
+}
+
+export type CorporateExperience = 'EXECUTIVE' | 'BRAND_ACTIVATION' | 'GALA' | 'EXPO' | 'CONNECT' | 'INNOVATION'
+
+export type ApiMarket = {
+  code: string
+  name: string
+  description: string
+  sort_order: number
+}
+
+export type ApiEventCategory = {
+  code: string
+  name: string
+  description: string
+  experience_key: CorporateExperience
+  display_order: number
+  market: string
 }
 
 export type RequirementStatus = 'OPEN' | 'COMMITTED' | 'CANCELLED'
@@ -252,6 +287,8 @@ export type ApiEvent = {
   id: string
   name: string
   event_type: string
+  event_category_code?: string | null
+  event_category_detail?: ApiEventCategory | null
   description: string
   event_date: string
   end_date?: string | null
@@ -278,6 +315,7 @@ export type ApiEventListItem = {
   id: string
   name: string
   event_type: string
+  event_category_code?: string | null
   event_date: string
   end_date?: string | null
   start_time: string
@@ -309,6 +347,36 @@ export type ApiCustomerProfile = {
   state: string
   avatar?: string | null
   bio?: string
+  organization: {
+    id: string
+    name: string
+    description: string
+    organization_type: 'CUSTOMER_ORGANIZATION' | 'EVENT_AGENCY' | 'UNCLASSIFIED'
+    industry: string
+    company_size: string
+    website: string
+    logo: string | null
+    pin_code: string
+    locality: string
+    city: string
+    state: string
+  } | null
+  authorized_representative: {
+    id: string
+    full_name: string
+    email: string
+    phone: string
+    designation: string
+    department: string
+    role: string
+  } | null
+  completion_state: {
+    location_complete: boolean
+    corporate_complete: boolean
+    account_email_verified: boolean
+    commercially_eligible: boolean
+  }
+  missing_required_fields: string[]
   completed_at: string | null
   created_at: string
   updated_at: string
@@ -498,6 +566,13 @@ export type ApiAvailability = {
 
 export type ApiProviderProfile = {
   id: string
+  business?: {
+    id: string
+    name: string
+    description: string
+    city: string
+    state: string
+  } | null
   display_name: string
   username?: string
   headline?: string

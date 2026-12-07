@@ -44,11 +44,10 @@ export function PublicLayout() {
     <a className="skip-link" href="#main-content">Skip to content</a>
     <div className="topbar">
       <div className="wrap topbar__inner">
-        <span className="topbar__note">India’s marketplace for event services — free to use, no commission</span>
+        <span className="topbar__note">Bengaluru corporate event procurement pilot</span>
         <div className="topbar__links">
           <Link to={routes.help}>Help</Link>
           <Link to={routes.contact}>Contact</Link>
-          <a className="topbar__phone" href="tel:+918047182200">+91 80 4718 2200</a>
         </div>
       </div>
     </div>
@@ -60,20 +59,20 @@ export function PublicLayout() {
           <Icon name={menuOpen ? 'close' : 'menu'} />
         </button>
         <nav id="public-nav" className={`site-nav ${menuOpen ? 'site-nav--open' : ''}`} aria-label="Main navigation">
-          <NavLink to={routes.services} onClick={() => setMenuOpen(false)}>Explore services</NavLink>
-          <NavLink to={routes.providers} onClick={() => setMenuOpen(false)}>Providers</NavLink>
-          <NavLink to={routes.myNetworks} onClick={() => setMenuOpen(false)}>My Networks</NavLink>
+          <NavLink to={`${routes.home}#experiences`} onClick={() => setMenuOpen(false)}>Corporate experiences</NavLink>
+          <NavLink to={routes.services} onClick={() => setMenuOpen(false)}>Services</NavLink>
           <NavLink to={routes.howItWorks} onClick={() => setMenuOpen(false)}>How it works</NavLink>
-          <NavLink to={routes.forProfessionals} onClick={() => setMenuOpen(false)}>For professionals</NavLink>
+          <NavLink to={`${routes.howItWorks}#companies`} onClick={() => setMenuOpen(false)}>For companies</NavLink>
+          <NavLink to={routes.forProfessionals} onClick={() => setMenuOpen(false)}>For partners</NavLink>
           <div className="site-nav__actions">
             {isLoading ? null : isAuthenticated ? (
               <AccountControls variant="public" />
             ) : (
               <>
                 <ThemeToggle />
-                <Link className="site-nav__login" to={routes.auth.login}>Log in</Link>
-                <ButtonLink to={routes.auth.register} variant="secondary" size="sm">List your business</ButtonLink>
-                <ButtonLink to={routes.customer.newRequest} size="sm">Get quotes</ButtonLink>
+                <Link className="site-nav__login" to={routes.auth.login}>Sign in</Link>
+                <ButtonLink to={routes.forProfessionals} variant="secondary" size="sm">Become a partner</ButtonLink>
+                <ButtonLink to={routes.customer.newRequest} size="sm">Plan an event</ButtonLink>
               </>
             )}
           </div>
@@ -85,12 +84,13 @@ export function PublicLayout() {
       <div className="wrap site-footer__main">
         <div className="site-footer__brand">
           <Brand inverse />
-          <p>Thoughtful event services and trusted professionals for the gatherings that matter — from intimate dinners to celebrations of every size.</p>
-          <span className="badge">Demo marketplace preview</span>
+          <p>HiddenStage helps corporate teams discover event partners, compare proposals and make better event decisions.</p>
+          <span className="badge">Corporate pilot preview</span>
         </div>
         <div className="site-footer__links">
           <div>
             <span className="eyebrow">Discover</span>
+            <Link to={routes.experiences}>Corporate experiences</Link>
             <Link to={routes.services}>All services</Link>
             <Link to={routes.providers}>Event professionals</Link>
             <Link to={routes.howItWorks}>How it works</Link>
@@ -128,8 +128,8 @@ export function PublicLayout() {
         </div>
       </div>
       <div className="wrap site-footer__bottom">
-        <span>© {COPYRIGHT_YEAR} HiddenStage. Made for gatherings across India.</span>
-        <span>Demo content only — listings, quotes, and verification shown in this preview are not live.</span>
+        <span>© {COPYRIGHT_YEAR} HiddenStage. Corporate pilot preview.</span>
+        <span>Sample content is illustrative and not a live marketplace claim.</span>
       </div>
     </footer>
   </div>

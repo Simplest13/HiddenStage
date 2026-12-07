@@ -39,6 +39,7 @@ export default function ProviderOnboardingPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [categories, setCategories] = useState<ApiCategory[]>([])
   const [step, setStep] = useState(0)
+  const [hasExistingProfile, setHasExistingProfile] = useState(false)
   const [kind, setKind] = useState<ProviderKind>('MANAGER')
   const [displayName, setDisplayName] = useState('')
   const [logo, setLogo] = useState('')
@@ -94,6 +95,7 @@ export default function ProviderOnboardingPage() {
         if (!active) return
         setCategories(items)
         if (!saved) return
+        setHasExistingProfile(true)
         setKind(saved.kind)
         setDisplayName(saved.display_name || '')
         setLogo(saved.logo || '')
@@ -106,7 +108,16 @@ export default function ProviderOnboardingPage() {
         setExperience(saved.experience_summary || '')
         setSelected(saved.categories || [])
         setCoverage(saved.coverage?.length ? saved.coverage.map((item) => ({ pinCode: item.pin_code, locality: item.locality, city: item.city, state: item.state })) : [blankLocation()])
-        setRoleData(saved.role_data && typeof saved.role_data === 'object' ? saved.role_data : {})
+        const savedRoleData = saved.role_data && typeof saved.role_data === 'object' ? saved.role_data : {}
+        setRoleData({
+          ...savedRoleData,
+          ...(saved.business ? {
+            businessName: saved.business.name,
+            businessDescription: saved.business.description,
+            businessCity: saved.business.city,
+            businessState: saved.business.state,
+          } : {}),
+        })
         setStep(saved.onboarding_completed_at ? 4 : Math.min(saved.onboarding_step || 0, 4))
       })
       .catch(() => { if (active) setError('Could not resume your onboarding. You can start again below.') })
@@ -223,6 +234,14 @@ export default function ProviderOnboardingPage() {
     return {
       display_name: displayName.trim(),
       kind,
+      business: kind === 'MANAGER' && String(roleData.businessName || '').trim()
+        ? {
+            name: String(roleData.businessName).trim(),
+            description: String(roleData.businessDescription || '').trim(),
+            city: String(roleData.businessCity || '').trim(),
+            state: String(roleData.businessState || '').trim(),
+          }
+        : undefined,
       description: description.trim(),
       contact: contact.trim(),
       categories: selected,
@@ -259,6 +278,11 @@ export default function ProviderOnboardingPage() {
     if (!displayName.trim() || !description.trim() || !contact.trim()) {
       setError('Complete your professional name, introduction, and contact details.')
       setStep(1)
+      return
+    }
+    if (kind === 'MANAGER' && !String(roleData.businessName || '').trim()) {
+      setError('Add the legal or trading name your business uses for event work.')
+      setStep(2)
       return
     }
     if (!selected.length) {
@@ -301,6 +325,7 @@ export default function ProviderOnboardingPage() {
     { name: 'Coverage', description: 'Service locations' },
     { name: 'Review', description: 'Confirm and finish' },
   ]
+  const availableRoles = hasExistingProfile ? roles : roles.filter((role) => role.kind === 'MANAGER')
 
   if (loading) {
     return <section className="customer-page customer-page--standalone"><p className="form-note">Loading your onboarding…</p></section>
@@ -329,7 +354,7 @@ export default function ProviderOnboardingPage() {
             <fieldset className="role-choice">
               <legend>How do you work?</legend>
               <div className="role-choice__grid">
-                {roles.map((role) => (
+                {availableRoles.map((role) => (
                   <label key={role.kind} className={kind === role.kind ? 'is-selected' : ''}>
                     <input type="radio" name="professionalKind" checked={kind === role.kind} onChange={() => changeKind(role.kind)} />
                     <strong>{role.name}</strong>
@@ -337,6 +362,7 @@ export default function ProviderOnboardingPage() {
                   </label>
                 ))}
               </div>
+              {!hasExistingProfile && <p className="form-note">Public onboarding starts with the Manager or agency path. Associated providers join through an authorized private Manager invitation.</p>}
             </fieldset>
           )}
 
@@ -353,7 +379,11 @@ export default function ProviderOnboardingPage() {
 
           {step === 2 && kind === 'MANAGER' && (
             <>
-              <Input label="Business or company name" name="businessName" value={String(roleData.businessName || '')} onChange={(event) => setRoleValue('businessName', event.target.value)} />
+              <Input label="Business or company name" name="businessName" required minLength={2} value={String(roleData.businessName || '')} onChange={(event) => setRoleValue('businessName', event.target.value)} error={fieldErrors.business} />
+              <p className="form-note">This creates the business identity attached to your Manager profile. It is separate from your personal account.</p>
+              <Input label="Business city" name="businessCity" value={String(roleData.businessCity || '')} onChange={(event) => setRoleValue('businessCity', event.target.value)} />
+              <Input label="Business state" name="businessState" value={String(roleData.businessState || '')} onChange={(event) => setRoleValue('businessState', event.target.value)} />
+              <Textarea label="Business description (optional)" name="businessDescription" value={String(roleData.businessDescription || '')} onChange={(event) => setRoleValue('businessDescription', event.target.value)} />
               <Input label="Year established" name="yearEstablished" type="number" min="1900" max={currentYear} value={String(roleData.yearEstablished || '')} onChange={(event) => setRoleValue('yearEstablished', event.target.value)} />
               <Input label="Business type" name="businessType" value={String(roleData.businessType || '')} onChange={(event) => setRoleValue('businessType', event.target.value)} />
               <Input label="Business email" name="businessEmail" type="email" value={String(roleData.businessEmail || '')} onChange={(event) => setRoleValue('businessEmail', event.target.value)} />
@@ -674,6 +704,7 @@ export default function ProviderOnboardingPage() {
               <dl>
                 <div><dt>Professional type</dt><dd>{roles.find((role) => role.kind === kind)?.name}</dd></div>
                 <div><dt>Name</dt><dd>{displayName || 'Not entered'}</dd></div>
+                {kind === 'MANAGER' && <div><dt>Business identity</dt><dd>{String(roleData.businessName || 'Not entered')}</dd></div>}
                 <div><dt>Contact</dt><dd>{contact || 'Not entered'}</dd></div>
                 <div>
                   <dt>{kind === 'INDIVIDUAL_SERVICE_PROVIDER' ? 'Specialty' : 'Services'}</dt>
@@ -687,6 +718,7 @@ export default function ProviderOnboardingPage() {
                 </div>
                 <div><dt>Coverage</dt><dd>{coverage.map((item) => `${item.locality}, ${item.city} ${item.pinCode}`).filter((item) => item !== ',  ').join(' • ') || 'Not entered'}</dd></div>
               </dl>
+              <p className="form-note">Completion saves your profile. Verification is a separate staff-reviewed step; matching stays unavailable until the backend marks the profile verified.</p>
             </div>
           )}
 

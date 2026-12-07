@@ -220,6 +220,7 @@ class EmailVerificationToken(SingleUseToken):
 class Notification(UUIDModel):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     event = models.ForeignKey("events.Event", on_delete=models.SET_NULL, null=True, blank=True, related_name="notifications")
+    source_message = models.ForeignKey("network.ChatMessage", on_delete=models.PROTECT, null=True, blank=True, related_name="notifications")
     title = models.CharField(max_length=200)
     message = models.TextField()
     notification_type = models.CharField(max_length=50, default="INFO")
@@ -232,6 +233,13 @@ class Notification(UUIDModel):
         indexes = [
             models.Index(fields=["user", "is_read"]),
             models.Index(fields=["user", "-created_at"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "source_message"],
+                condition=models.Q(source_message__isnull=False),
+                name="uniq_notification_message_recipient",
+            ),
         ]
 
     def __str__(self):

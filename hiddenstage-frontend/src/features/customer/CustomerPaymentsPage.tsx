@@ -31,9 +31,6 @@ export function CustomerPaymentsPage() {
 
   // Modals
   const [selectedInvoice, setSelectedInvoice] = useState<ApiInvoice | null>(null)
-  const [payModalInvoice, setPayModalInvoice] = useState<ApiInvoice | null>(null)
-  const [paying, setPaying] = useState(false)
-  const [paySuccess, setPaySuccess] = useState<string | null>(null)
 
   async function loadData() {
     try {
@@ -56,20 +53,6 @@ export function CustomerPaymentsPage() {
   useEffect(() => {
     void loadData()
   }, [])
-
-  async function handleSimulatePayment(invoice: ApiInvoice) {
-    try {
-      setPaying(true)
-      const res = await paymentsApi.simulatePayment(invoice.id)
-      setPaySuccess(res.detail || 'Escrow deposit completed successfully!')
-      setPayModalInvoice(null)
-      await loadData()
-    } catch (err: unknown) {
-      alert((err as Error)?.message || 'Payment simulation failed')
-    } finally {
-      setPaying(false)
-    }
-  }
 
   const filteredInvoices = invoices.filter((inv) => {
     if (invoiceFilter === 'PAID') return inv.status === 'PAID'
@@ -103,32 +86,6 @@ export function CustomerPaymentsPage() {
           </ButtonLink>
         </div>
       </div>
-
-      {paySuccess && (
-        <div
-          style={{
-            background: 'rgba(34, 197, 94, 0.12)',
-            border: '1px solid rgba(34, 197, 94, 0.3)',
-            borderRadius: '12px',
-            padding: '1rem 1.25rem',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <Icon name="shieldCheck" size={21} />
-            <div>
-              <strong style={{ color: '#16a34a', display: 'block' }}>Payment Confirmed & Escrow Secured</strong>
-              <span style={{ fontSize: '0.9rem', color: 'var(--color-fg-muted)' }}>{paySuccess}</span>
-            </div>
-          </div>
-          <Button size="sm" variant="secondary" onClick={() => setPaySuccess(null)}>
-            Dismiss
-          </Button>
-        </div>
-      )}
 
       {/* KPI Financial Overview Cards */}
       <div
@@ -429,15 +386,6 @@ export function CustomerPaymentsPage() {
                             <Button size="sm" variant="secondary" onClick={() => setSelectedInvoice(inv)}>
                               View
                             </Button>
-                            {isPending && (
-                              <Button
-                                size="sm"
-                                onClick={() => setPayModalInvoice(inv)}
-                                style={{ background: '#16a34a', borderColor: '#16a34a', color: '#fff' }}
-                              >
-                                Pay Now (Escrow)
-                              </Button>
-                            )}
                           </div>
                         </div>
                       </Card>
@@ -508,131 +456,6 @@ export function CustomerPaymentsPage() {
             </div>
           )}
         </>
-      )}
-
-      {/* MODAL 1: PAY NOW (ESCROW) CONFIRMATION */}
-      {payModalInvoice && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '1rem',
-          }}
-          onClick={() => setPayModalInvoice(null)}
-        >
-          <div
-            style={{
-              background: 'var(--color-paper-bright)',
-              color: 'var(--color-ink)',
-              borderRadius: '16px',
-              maxWidth: '520px',
-              width: '100%',
-              padding: '2rem',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div
-                style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '50%',
-                  background: 'rgba(34, 197, 94, 0.15)',
-                  color: '#16a34a',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '1.5rem',
-                }}
-              >
-                <Icon name="shieldCheck" size={24} />
-              </div>
-              <div>
-                <h2 style={{ fontSize: '1.35rem', margin: 0, fontWeight: 800 }}>
-                  Escrow Deposit Authorization
-                </h2>
-                <span style={{ fontSize: '0.85rem', color: 'var(--color-fg-muted)' }}>
-                  {payModalInvoice.invoice_number}
-                </span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'var(--color-bg-subtle)',
-                padding: '1.25rem',
-                borderRadius: '12px',
-                marginBottom: '1.5rem',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ color: 'var(--color-fg-muted)' }}>Event</span>
-                <strong>{payModalInvoice.event_name}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ color: 'var(--color-fg-muted)' }}>Provider</span>
-                <span>{payModalInvoice.provider_business || payModalInvoice.provider_name}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ color: 'var(--color-fg-muted)' }}>Platform Markup</span>
-                <span style={{ color: '#16a34a', fontWeight: 600 }}>₹0 (Zero Commission)</span>
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  paddingTop: '0.75rem',
-                  borderTop: '1px dashed var(--color-border)',
-                  fontSize: '1.2rem',
-                  fontWeight: 800,
-                }}
-              >
-                <span>Deposit Amount</span>
-                <span style={{ color: 'var(--color-orange, #e05822)' }}>
-                  {formatPaise(payModalInvoice.amount_paise)}
-                </span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'rgba(245, 158, 11, 0.1)',
-                border: '1px solid rgba(245, 158, 11, 0.3)',
-                padding: '0.85rem 1rem',
-                borderRadius: '8px',
-                fontSize: '0.85rem',
-                lineHeight: 1.45,
-                color: 'var(--color-fg)',
-                marginBottom: '1.75rem',
-              }}
-            >
-              <Icon name="lock" size={15} /> <strong>HiddenStage Escrow Guarantee:</strong> This payment is held in a protected settlement trust. Funds are only disbursed to the specialist once milestones are fulfilled and confirmed.
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <Button
-                variant="secondary"
-                disabled={paying}
-                onClick={() => setPayModalInvoice(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                disabled={paying}
-                onClick={() => void handleSimulatePayment(payModalInvoice)}
-                style={{ background: '#16a34a', borderColor: '#16a34a', color: '#fff' }}
-              >
-                {paying ? 'Securing Deposit…' : 'Authorize Escrow Deposit'}
-              </Button>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* MODAL 2: VIEW INVOICE */}

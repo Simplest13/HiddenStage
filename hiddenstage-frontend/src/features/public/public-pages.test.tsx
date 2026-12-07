@@ -31,17 +31,13 @@ describe('public discovery pages', () => {
     expect(screen.queryByRole('link', { name: /Browse professionals/i })).not.toBeInTheDocument()
   })
 
-  it('filters provider records by PIN code and opens a demo profile', async () => {
+  it('filters the live agency directory by PIN code without fabricating a profile', async () => {
     const user = userEvent.setup()
     renderRoute('/providers')
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/Meet Event Professionals/i)
     await user.type(screen.getByLabelText('PIN code'), '560')
-    expect(screen.getByRole('heading', { name: 'Studio Ambar (demo)' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'The Small Feast (demo)' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Studio Ambar (demo)' }))
-    expect(await screen.findByRole('heading', { name: 'Studio Ambar (demo)' })).toBeInTheDocument()
-    expect(screen.getByText('Demo profile')).toBeInTheDocument()
-    expect(screen.getByText('Sample table setting')).toBeInTheDocument()
+    expect(await screen.findByText(/No eligible agencies found/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add to Network|Message Privately|Request a Quote/i })).not.toBeInTheDocument()
   })
 
   it('validates contact details and clearly reports that nothing was sent', async () => {
@@ -51,12 +47,34 @@ describe('public discovery pages', () => {
     await user.type(screen.getByLabelText('Your name'), 'Taylor Guest')
     await user.type(screen.getByLabelText('Email address'), 'taylor@example.com')
     await user.type(screen.getByLabelText('How can we help?'), 'I would like to learn about the preview.')
-    await user.click(screen.getByRole('button', { name: 'Validate message' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Your message has not been sent')
+    await user.click(screen.getByRole('button', { name: 'Check form only' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing was submitted or sent')
   })
 
   it('labels policy content as unapproved draft', async () => {
     renderRoute('/privacy')
     expect(await screen.findByText('DRAFT — NOT APPROVED')).toBeInTheDocument()
+  })
+
+  it('presents the corporate landing experience and six registry-backed experiences', async () => {
+    renderRoute('/')
+    expect(await screen.findByRole('heading', { name: /Behind every extraordinary corporate event/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Every event has its own personality.' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Executive/i })).toHaveAttribute('href', '/experiences/executive')
+    expect(screen.getByRole('link', { name: /Brand Activation/i })).toHaveAttribute('href', '/experiences/brand_activation')
+    expect(screen.getByRole('link', { name: /Innovation/i })).toHaveAttribute('href', '/experiences/innovation')
+    expect(screen.getByText(/Bengaluru-first pilot/i)).toBeInTheDocument()
+  })
+
+  it('renders a shared corporate experience page and safely falls back to the index', async () => {
+    renderRoute('/experiences/gala')
+    expect(await screen.findByRole('heading', { name: 'Gala' })).toBeInTheDocument()
+    expect(screen.getByText(/Relevant event categories/i)).toBeInTheDocument()
+  })
+
+  it('falls back safely for an unknown corporate experience key', async () => {
+    renderRoute('/experiences/unknown-market')
+    expect(await screen.findByRole('heading', { name: 'Every event has its own personality.' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Unknown market' })).not.toBeInTheDocument()
   })
 })

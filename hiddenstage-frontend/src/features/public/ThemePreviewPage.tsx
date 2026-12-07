@@ -9,6 +9,7 @@ import photoImg from '../../assets/hero/photography.jpg'
 import musicImg from '../../assets/hero/music.jpg'
 import './public.css'
 import './theme-concepts.css'
+import { VibeEnginePreview } from './VibeEnginePreview'
 
 export type ConceptKey =
   | 'plum-blush'
@@ -231,6 +232,7 @@ export default function ThemePreviewPage() {
 
   return (
     <div className="theme-lab" data-theme="dark" data-theme-concept={selectedConcept}>
+      <VibeEnginePreview />
       {/* =========================================================================
           CONTROL BAR: Switch concepts on the fly
           ========================================================================= */}

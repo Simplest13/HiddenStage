@@ -43,6 +43,24 @@ export const networkApi = {
   listConnections() {
     return apiRequest<ApiCustomerConnection[]>('/network/connections/')
   },
+  requestConnection(managerId: string, notes = '') {
+    return apiRequest<ApiCustomerConnection>('/network/connection-requests/', {
+      method: 'POST',
+      ...jsonBody({ manager_id: managerId, notes }),
+    })
+  },
+  connectionAction(connectionId: string, action: 'accept' | 'decline' | 'withdraw' | 'disconnect' | 'block' | 'unblock', requestAttemptId?: string) {
+    return apiRequest<ApiCustomerConnection>(`/network/connection-requests/${encodeURIComponent(connectionId)}/${action}/`, {
+      method: 'POST',
+      ...jsonBody(requestAttemptId ? { request_attempt_id: requestAttemptId } : {}),
+    })
+  },
+  markConversationRead(conversationId: string, ordinal: number) {
+    return apiRequest<{ last_read_ordinal: number }>(`/network/conversations/${encodeURIComponent(conversationId)}/read/`, { method: 'POST', ...jsonBody({ ordinal }) })
+  },
+  reportConversation(conversationId: string, payload: { message_id?: string; reported_user_id?: string; category: string; description?: string }) {
+    return apiRequest<{ id: string; status: string }>(`/network/conversations/${encodeURIComponent(conversationId)}/reports/`, { method: 'POST', ...jsonBody(payload) })
+  },
 
   listInvitations() {
     return apiRequest<ApiNetworkInvitation[]>('/network/invitations/')

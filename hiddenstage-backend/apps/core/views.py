@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.locations import get_all_states, get_cities_for_state, lookup_pincode
+from apps.core.release import public_release_config
 
 
 class HealthView(APIView):
@@ -31,6 +32,17 @@ class HealthView(APIView):
             },
             status=status_code,
         )
+
+
+class ReleaseConfigView(APIView):
+    """Public, non-sensitive client release configuration."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(responses={200: None}, auth=[])
+    def get(self, request):
+        return Response(public_release_config())
 
 
 class PincodeLookupView(APIView):

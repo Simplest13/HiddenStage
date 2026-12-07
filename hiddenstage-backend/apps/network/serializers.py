@@ -11,6 +11,7 @@ from apps.network.models import (
     NetworkInvitation,
     WorkerAssignment,
 )
+from apps.network.privacy import redact_contact_information
 from apps.profiles.serializers import ProviderCoverageSerializer
 
 
@@ -356,6 +357,7 @@ class AvailabilityResponseSerializer(serializers.Serializer):
 class CustomerConnectionSerializer(serializers.ModelSerializer):
     provider_name = serializers.SerializerMethodField()
     provider_username = serializers.SerializerMethodField()
+    provider_profile_id = serializers.SerializerMethodField()
     provider_avatar = serializers.SerializerMethodField()
     business_name = serializers.SerializerMethodField()
     category = serializers.SerializerMethodField()
@@ -364,6 +366,7 @@ class CustomerConnectionSerializer(serializers.ModelSerializer):
     unread_messages_count = serializers.SerializerMethodField()
     customer = serializers.PrimaryKeyRelatedField(read_only=True)
     customer_details = serializers.SerializerMethodField()
+    is_restricted = serializers.SerializerMethodField()
 
     class Meta:
         model = CustomerConnection
@@ -373,6 +376,7 @@ class CustomerConnectionSerializer(serializers.ModelSerializer):
             "provider",
             "provider_name",
             "provider_username",
+            "provider_profile_id",
             "provider_avatar",
             "business_name",
             "category",
@@ -382,6 +386,14 @@ class CustomerConnectionSerializer(serializers.ModelSerializer):
             "unread_messages_count",
             "customer_details",
             "created_at",
+            "status",
+            "request_attempt_id",
+            "request_sequence",
+            "request_created_at",
+            "request_expires_at",
+            "decision_at",
+            "disconnected_at",
+            "is_restricted",
         ]
 
     def _is_provider_view(self, obj) -> bool:
@@ -401,6 +413,10 @@ class CustomerConnectionSerializer(serializers.ModelSerializer):
     def get_provider_avatar(self, obj) -> str | None:
         target = obj.customer if self._is_provider_view(obj) else obj.provider
         return network_avatar_url(target)
+
+    def get_provider_profile_id(self, obj) -> str | None:
+        profile = getattr(obj.provider, "provider_profile", None)
+        return str(profile.id) if profile else None
 
     def get_business_name(self, obj) -> str:
         if self._is_provider_view(obj):
@@ -440,32 +456,34 @@ class CustomerConnectionSerializer(serializers.ModelSerializer):
         if unread_map is not None:
             return unread_map.get((obj.customer_id, obj.provider_id), 0)
         request = self.context.get("request")
-        conv = Conversation.objects.filter(customer=obj.customer, provider=obj.provider).first()
+        conv = Conversation.objects.filter(customer=obj.customer, provider=obj.provider, is_canonical=True).first()
         if not conv:
             return 0
         exclude_user = request.user if request else obj.customer
-        return conv.messages.filter(is_read=False).exclude(sender=exclude_user).count()
+        state = conv.read_states.filter(participant=exclude_user).first()
+        cursor = state.last_read_ordinal if state else 0
+        return conv.messages.filter(ordinal__gt=cursor).exclude(sender=exclude_user).count()
 
     def get_customer_details(self, obj) -> dict:
         c = obj.customer
-        prof = getattr(c, "customer_profile", None)
         return {
             "id": str(c.id),
             "full_name": c.full_name,
             "username": c.username,
-            "email": c.email,
-            "phone": getattr(c, "phone", "") or "",
             "avatar": getattr(c, "avatar_url", None),
-            "city": prof.city if prof and prof.city else "",
-            "locality": prof.locality if prof and prof.locality else "",
-            "state": prof.state if prof and prof.state else "",
-            "pin_code": prof.pin_code if prof and prof.pin_code else "",
-            "bio": prof.bio if prof and prof.bio else "",
             "joined_at": c.date_joined,
         }
 
+    def get_is_restricted(self, obj) -> bool:
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return False
+        return obj.restrictions.filter(status="ACTIVE").exists()
+
 
 class ChatMessageSerializer(serializers.ModelSerializer):
+    content = serializers.SerializerMethodField()
+    attachment = serializers.SerializerMethodField()
     sender_name = serializers.CharField(source="sender.full_name", read_only=True)
     sender_username = serializers.CharField(source="sender.username", read_only=True)
     sender_avatar = serializers.SerializerMethodField()
@@ -485,12 +503,26 @@ class ChatMessageSerializer(serializers.ModelSerializer):
             "attachment",
             "is_read",
             "read_at",
+            "authorization_context",
+            "request_attempt_id",
+            "ordinal",
             "created_at",
         ]
-        read_only_fields = ["id", "conversation", "sender", "is_read", "read_at", "created_at"]
+        read_only_fields = ["id", "conversation", "sender", "is_read", "read_at", "authorization_context", "request_attempt_id", "ordinal", "created_at"]
 
     def get_sender_avatar(self, obj) -> str | None:
         return network_avatar_url(obj.sender)
+
+    def get_content(self, obj) -> str:
+        request = self.context.get("request")
+        if request and request.user.is_authenticated and obj.sender_id != request.user.id:
+            return redact_contact_information(obj.content)
+        return obj.content
+
+    def get_attachment(self, obj) -> None:
+        # Historical chat attachments remain stored but are withheld pending a
+        # separate privacy/access review. Event attachments use another API.
+        return None
 
     def get_is_me(self, obj) -> bool:
         request = self.context.get("request")
@@ -503,6 +535,7 @@ class ConversationSerializer(serializers.ModelSerializer):
     other_user = serializers.SerializerMethodField()
     latest_message = serializers.SerializerMethodField()
     unread_count = serializers.SerializerMethodField()
+    capabilities = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversation
@@ -511,6 +544,9 @@ class ConversationSerializer(serializers.ModelSerializer):
             "customer",
             "provider",
             "event",
+            "scope",
+            "is_canonical",
+            "capabilities",
             "other_user",
             "latest_message",
             "unread_count",
@@ -530,6 +566,11 @@ class ConversationSerializer(serializers.ModelSerializer):
             "business_name": prof.display_name if prof and prof.display_name else target.full_name,
         }
 
+    def get_capabilities(self, obj) -> dict:
+        from apps.network.messaging_policy import capabilities
+        request = self.context.get("request")
+        return capabilities(conversation=obj, actor=request.user) if request and request.user.is_authenticated else {"can_read": False, "can_send": False, "can_report": False}
+
     def get_latest_message(self, obj) -> dict | None:
         if hasattr(obj, "_prefetched_objects_cache") and "messages" in obj._prefetched_objects_cache:
             msgs = sorted(obj.messages.all(), key=lambda m: m.created_at, reverse=True)
@@ -540,11 +581,18 @@ class ConversationSerializer(serializers.ModelSerializer):
             return None
         return {
             "id": str(msg.id),
-            "content": msg.content,
+            "content": redact_contact_information(msg.content) if not self.context.get("request") or msg.sender_id != self.context["request"].user.id else msg.content,
             "sender_id": str(msg.sender_id),
             "created_at": msg.created_at,
-            "is_read": msg.is_read,
+            "is_read": self._message_is_read(msg),
         }
+
+    def _message_is_read(self, message) -> bool:
+        request = self.context.get("request")
+        if not request or message.sender_id == request.user.id:
+            return True
+        state = message.conversation.read_states.filter(participant=request.user).first()
+        return bool(state and message.ordinal and message.ordinal <= state.last_read_ordinal)
 
     def get_unread_count(self, obj) -> int:
         request = self.context.get("request")
@@ -552,5 +600,9 @@ class ConversationSerializer(serializers.ModelSerializer):
             return 0
         if hasattr(obj, "_prefetched_objects_cache") and "messages" in obj._prefetched_objects_cache:
             user_id = request.user.id
-            return sum(1 for m in obj.messages.all() if not m.is_read and m.sender_id != user_id)
-        return obj.messages.filter(is_read=False).exclude(sender=request.user).count()
+            return sum(1 for m in obj.messages.all() if m.ordinal and m.ordinal > self._read_cursor(obj, request.user) and m.sender_id != user_id)
+        return obj.messages.filter(ordinal__gt=self._read_cursor(obj, request.user)).exclude(sender=request.user).count()
+
+    def _read_cursor(self, conversation, user):
+        state = conversation.read_states.filter(participant=user).first()
+        return state.last_read_ordinal if state else 0

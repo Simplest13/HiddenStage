@@ -29,6 +29,7 @@ def event_payload(**overrides):
     payload = {
         "name": "Three day festival",
         "event_type": "Festival",
+        "event_category": "CONFERENCE",
         "event_date": start.isoformat(),
         "end_date": (start + timedelta(days=2)).isoformat(),
         "start_time": "10:00",

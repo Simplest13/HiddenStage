@@ -5,7 +5,7 @@ import { PublicLayout } from '../../layouts/PublicLayout'
 import { AuthenticationLayout } from '../../layouts/AuthenticationLayout'
 import { WorkspaceLayout } from '../../layouts/WorkspaceLayout'
 import { routes } from '../routes/routePaths'
-import { RequireAuthentication, RequireCustomerOnboarding, RequireVerifiedCustomer, RequireProviderOnboarding, RequireCompletedProvider, RequireAdmin, RequireAdminOrLogin } from './RouteGuards'
+import { RequireAuthentication, RequireCustomerOnboarding, RequireVerifiedCustomer, RequireProviderOnboarding, RequireCompletedProvider, RequireAdmin, RequireAdminOrLogin, RequireReleaseFeature } from './RouteGuards'
 import { Spinner } from '../../shared/ui/feedback'
 
 const PublicPages = lazy(() => import('../../features/public/PublicPages'))
@@ -28,6 +28,7 @@ const AdminPages = lazy(() => import('../../features/admin/AdminPages'))
 const AdminLoginPage = lazy(() => import('../../features/admin/AdminLoginPage'))
 const LegacyEventRedirect = lazy(() => import('../../features/events/LegacyEventRedirect'))
 const ThemePreviewPage = lazy(() => import('../../features/public/ThemePreviewPage'))
+const CorporateExperiencePage = lazy(() => import('../../features/public/CorporateExperiencePage'))
 const relativePath = (parentPath: string, fullPath: string) => fullPath.slice(parentPath.length).replace(/^\/+/, '')
 
 /** Build a legacy admin child path relative to /app/admin from the new-admin path.
@@ -52,6 +53,8 @@ const publicChildren: RouteObject[] = [
   { path: routes.home, element: lazyPage(PublicPages), handle: { page: 'home' } },
   { path: routes.myNetworks, element: lazyPage(HomepageMyNetworksPage), handle: { page: 'myNetworks' } },
   { path: routes.services, element: lazyPage(PublicPages), handle: { page: 'services' } },
+  { path: routes.experiences, element: lazyPage(CorporateExperiencePage), handle: { page: 'experiences' } },
+  { path: routes.corporateExperience, element: lazyPage(CorporateExperiencePage), handle: { page: 'corporateExperience' } },
   { path: routes.serviceCategory, element: lazyPage(PublicPages), handle: { page: 'serviceCategory' } },
   { path: routes.providers, element: lazyPage(PublicPages), handle: { page: 'providers' } },
   { path: routes.providerDetail, element: lazyPage(PublicPages), handle: { page: 'providerDetail' } },
@@ -63,7 +66,6 @@ const publicChildren: RouteObject[] = [
   { path: routes.help, element: lazyPage(PublicPages), handle: { page: 'help' } },
   { path: routes.privacy, element: lazyPage(PublicPages), handle: { page: 'privacy' } },
   { path: routes.terms, element: lazyPage(PublicPages), handle: { page: 'terms' } },
-  { path: routes.themePreview, element: lazyPage(ThemePreviewPage), handle: { page: 'themePreview' } },
 ]
 
 const authChildren: RouteObject[] = [
@@ -82,7 +84,9 @@ const protectedChildren: RouteObject[] = [
     { element: <RequireCustomerOnboarding />, children: [
     { index: true, element: lazyPage(CustomerPages), handle: { page: 'customerHome' } },
     { path: relativePath(routes.appBase, routes.customer.bookings), element: lazyPage(CustomerBookingsPage), handle: { page: 'customerBookings' } },
-    { path: relativePath(routes.appBase, routes.customer.network), element: lazyPage(CustomerNetworkPage), handle: { page: 'customerNetwork' } },
+    { element: <RequireReleaseFeature feature="secure_customer_manager_connections" />, children: [
+      { path: relativePath(routes.appBase, routes.customer.network), element: lazyPage(CustomerNetworkPage), handle: { page: 'customerNetwork' } },
+    ] },
     { path: relativePath(routes.appBase, routes.customer.payments), element: lazyPage(CustomerPaymentsPage), handle: { page: 'customerPayments' } },
     { path: relativePath(routes.appBase, routes.customer.requests), element: lazyPage(CustomerPages), handle: { page: 'customerRequests' } },
     { path: relativePath(routes.appBase, routes.customer.newRequest), element: lazyPage(EventPages), handle: { page: 'eventCreate' } },
@@ -111,7 +115,9 @@ const protectedChildren: RouteObject[] = [
     { path: relativePath(routes.provider.home, routes.provider.opportunities), element: lazyPage(ProviderPages), handle: { page: 'providerOpportunities' } },
     { path: relativePath(routes.provider.home, routes.provider.cityRequests), element: lazyPage(ProviderPages), handle: { page: 'providerCityRequests' } },
     { path: relativePath(routes.provider.home, routes.provider.network), element: lazyPage(NetworkPages), handle: { page: 'network' } },
-    { path: relativePath(routes.provider.home, routes.provider.customerNetwork), element: lazyPage(CustomerNetworkPage), handle: { page: 'customerNetwork' } },
+    { element: <RequireReleaseFeature feature="secure_customer_manager_connections" />, children: [
+      { path: relativePath(routes.provider.home, routes.provider.customerNetwork), element: lazyPage(CustomerNetworkPage), handle: { page: 'customerNetwork' } },
+    ] },
     { path: relativePath(routes.provider.home, routes.provider.networkDiscover), element: lazyPage(NetworkPages), handle: { page: 'networkDiscover' } },
     { path: relativePath(routes.provider.home, routes.provider.assignments), element: lazyPage(NetworkPages), handle: { page: 'assignments' } },
     { path: relativePath(routes.provider.home, routes.provider.assignmentDetail), element: lazyPage(NetworkPages), handle: { page: 'assignmentDetail' } },
@@ -139,6 +145,7 @@ export const routeConfig: RouteObject[] = [
   { element: <PublicLayout />, children: publicChildren },
   { path: routes.authBase, element: <AuthenticationLayout />, children: authChildren },
   { path: routes.admin.login, element: lazyPage(AdminLoginPage) },
+  { element: <RequireAdmin />, children: [{ path: routes.themePreview, element: lazyPage(ThemePreviewPage), handle: { page: 'themePreview' } }] },
   {
     path: routes.admin.home,
     element: <RequireAdminOrLogin />,

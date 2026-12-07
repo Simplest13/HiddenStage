@@ -20,6 +20,7 @@ from apps.core.exceptions import Conflict
 from apps.core.permissions import IsCustomer, IsCustomerOrProvider
 from apps.events.attachments import scan_attachment, validate_attachment_upload
 from apps.events.models import Event, EventAttachment, EventStatus, ServiceRequirement
+from apps.core.release import CORPORATE_CATEGORY_CODES, customer_commercial_eligibility_error
 from apps.invitations.models import Invitation
 from apps.quotations.models import Quotation, QuotationRevision
 from apps.events.serializers import (
@@ -78,6 +79,9 @@ class EventListCreateView(generics.ListCreateAPIView):
                 {"detail": "Only customer accounts can create events."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        eligibility_error = customer_commercial_eligibility_error(request.user)
+        if eligibility_error:
+            return Response({"detail": eligibility_error, "code": "corporate_identity_required"}, status=status.HTTP_403_FORBIDDEN)
         serializer = EventWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)
@@ -115,6 +119,10 @@ class EventDetailView(APIView):
         data = dict(serializer.validated_data)
         requirements = data.pop("requirements", None)
         wants_submit = data.pop("status", None) == EventStatus.SUBMITTED
+        if wants_submit:
+            eligibility_error = customer_commercial_eligibility_error(request.user)
+            if eligibility_error:
+                return Response({"detail": eligibility_error, "code": "corporate_identity_required"}, status=status.HTTP_403_FORBIDDEN)
         with transaction.atomic():
             for field, value in data.items():
                 setattr(event, field, value)
@@ -169,6 +177,9 @@ class EventSubmitView(APIView):
     @extend_schema(request=None, responses={200: EventSerializer})
     def post(self, request, pk):
         event = get_owned_event(actor=request.user, event_id=pk)
+        eligibility_error = customer_commercial_eligibility_error(request.user)
+        if eligibility_error:
+            return Response({"detail": eligibility_error, "code": "corporate_identity_required"}, status=status.HTTP_403_FORBIDDEN)
         event = submit_event(event)
         return Response(EventSerializer(event).data)
 
@@ -427,7 +438,11 @@ class PublicEventFeedView(APIView):
 
     def get(self, request):
         queryset = (
-            Event.objects.filter(status=EventStatus.SUBMITTED)
+            Event.objects.filter(
+                status=EventStatus.SUBMITTED,
+                event_category__market__code="CORPORATE",
+                event_category__code__in=CORPORATE_CATEGORY_CODES,
+            )
             .prefetch_related("requirements", "requirements__category")
             .order_by("-created_at")[:30]
         )

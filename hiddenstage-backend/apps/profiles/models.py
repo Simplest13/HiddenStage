@@ -44,19 +44,49 @@ class ServiceCategory(UUIDModel):
         return self.name
 
 
+class BusinessOrganizationType(models.TextChoices):
+    CUSTOMER_ORGANIZATION = "CUSTOMER_ORGANIZATION", "Corporate customer organization"
+    EVENT_AGENCY = "EVENT_AGENCY", "Event agency"
+    UNCLASSIFIED = "UNCLASSIFIED", "Unclassified"
+
+
+class CompanySize(models.TextChoices):
+    ONE_TO_TEN = "1-10", "1–10"
+    ELEVEN_TO_FIFTY = "11-50", "11–50"
+    FIFTY_ONE_TO_TWO_HUNDRED = "51-200", "51–200"
+    TWO_HUNDRED_ONE_TO_FIVE_HUNDRED = "201-500", "201–500"
+    FIVE_HUNDRED_ONE_TO_ONE_THOUSAND = "501-1000", "501–1000"
+    OVER_ONE_THOUSAND = "1000+", "1000+"
+
+
 class Business(UUIDModel):
-    """Business identity, independent of any individual account (D-010)."""
+    """Explicit organization identity shared by customer and agency workflows."""
 
     name = models.CharField(max_length=150)
     description = models.TextField(blank=True)
     city = models.CharField(max_length=80, blank=True)
     state = models.CharField(max_length=80, blank=True)
+    organization_type = models.CharField(
+        max_length=30,
+        choices=BusinessOrganizationType.choices,
+        default=BusinessOrganizationType.UNCLASSIFIED,
+        db_index=True,
+    )
+    industry = models.CharField(max_length=120, blank=True)
+    company_size = models.CharField(max_length=20, choices=CompanySize.choices, blank=True)
+    website = models.URLField(max_length=255, blank=True)
+    logo = models.CharField(max_length=255, blank=True, null=True)
+    pin_code = models.CharField(max_length=6, blank=True)
+    locality = models.CharField(max_length=120, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "businesses"
+        indexes = [
+            models.Index(fields=["organization_type", "is_active"], name="business_type_active_idx"),
+        ]
 
     def __str__(self):
         return self.name
@@ -84,6 +114,8 @@ class BusinessRepresentative(UUIDModel):
         max_length=20, choices=RepresentativeRole.choices, default=RepresentativeRole.ADDITIONAL
     )
     scopes = models.JSONField(default=list, blank=True)
+    designation = models.CharField(max_length=120, blank=True)
+    department = models.CharField(max_length=120, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -145,10 +177,17 @@ class CustomerProfile(UUIDModel):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="customer_profile"
     )
-    pin_code = models.CharField(max_length=6, validators=[validate_pin_code])
-    locality = models.CharField(max_length=120)
-    city = models.CharField(max_length=80)
-    state = models.CharField(max_length=80)
+    pin_code = models.CharField(max_length=6, validators=[validate_pin_code], blank=True, default="")
+    locality = models.CharField(max_length=120, blank=True, default="")
+    city = models.CharField(max_length=80, blank=True, default="")
+    state = models.CharField(max_length=80, blank=True, default="")
+    business = models.ForeignKey(
+        Business,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="customer_profiles",
+    )
     avatar = models.CharField(max_length=255, blank=True, null=True)
     bio = models.TextField(blank=True, null=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -169,6 +208,23 @@ class CustomerProfile(UUIDModel):
 
     def is_complete(self) -> bool:
         return all([self.pin_code, self.locality, self.city, self.state])
+
+    def is_corporate_complete(self) -> bool:
+        representative = self.business.representatives.filter(
+            user_id=self.user_id,
+            is_active=True,
+            role=RepresentativeRole.PRIMARY,
+        ).first() if self.business_id else None
+        return bool(
+            self.is_complete()
+            and self.business_id
+            and self.business.organization_type == BusinessOrganizationType.CUSTOMER_ORGANIZATION
+            and self.business.name.strip()
+            and self.business.industry.strip()
+            and representative
+            and representative.designation.strip()
+            and representative.department.strip()
+        )
 
     def __str__(self):
         return f"Customer profile for {self.user_id}"
@@ -286,11 +342,17 @@ class ProviderProfile(UUIDModel):
             else:
                 has_location = self.coverage.exists()
 
+        has_business_identity = (
+            self.kind != ProviderKind.MANAGER
+            or bool(self.business_id and self.business and self.business.name.strip())
+        )
+
         return bool(
             self.display_name
             and self.contact
             and has_active_service
             and has_location
+            and has_business_identity
         )
 
     def get_operating_cities(self) -> list[dict]:

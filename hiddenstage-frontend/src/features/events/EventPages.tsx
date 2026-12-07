@@ -5,10 +5,11 @@ import { eventsApi } from '../../shared/api/backend/events'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { useApiData } from '../../shared/api/backend/useApiData'
 import { addDays, formatDate, formatPaise, formatTime, formatTimeRange } from '../../shared/api/backend/format'
-import type { ApiAttachment, ApiCategory, EventStatus } from '../../shared/api/backend/types'
+import type { ApiAttachment, ApiCategory, ApiEventCategory, EventStatus } from '../../shared/api/backend/types'
 import { downloadApiFile, isApiError } from '../../shared/api/client'
 import { Badge, Button, ButtonLink, Card, ErrorState, Input, LocationSelector, type LocationValue, Modal, Select, Spinner, Textarea, useToast } from '../../shared/ui'
 import { Icon } from '../../shared/ui/Icon'
+import { VibeScope } from '../../shared/theme/VibeProvider'
 import './events.css'
 
 type Step = 0 | 1 | 2 | 3 | 4
@@ -44,7 +45,6 @@ type RequirementDraft = {
 
 type PickedFile = { id: string; file: File }
 
-const eventTypes = ['Wedding', 'Birthday', 'Anniversary', 'Corporate event', 'Engagement', 'Housewarming', 'Festival', 'Other']
 const stepLabels = ['Basic details', 'Location', 'Services', 'Attachments', 'Review']
 const allowedTypes = [
   'image/*',
@@ -309,6 +309,8 @@ export default function EventPages() {
 
   const categoriesState = useApiData(() => eventsApi.categories(), [])
   const categories: ApiCategory[] = useMemo(() => categoriesState.data ?? [], [categoriesState.data])
+  const eventCategoriesState = useApiData(() => eventsApi.eventCategories(), [])
+  const eventCategories: ApiEventCategory[] = useMemo(() => eventCategoriesState.data ?? [], [eventCategoriesState.data])
 
   useEffect(() => {
     if (!eventId && targetCategory && requirements.length === 0) {
@@ -330,9 +332,8 @@ export default function EventPages() {
       .then(([event, invitations]) => {
         if (!active) return
         setStatus(event.status)
-        const isStandard = eventTypes.includes(event.event_type) && event.event_type !== 'Other'
-        const formType = isStandard ? event.event_type : (event.event_type ? 'Other' : '')
-        const customType = isStandard ? '' : (event.event_type === 'Other' ? '' : event.event_type)
+        const formType = event.event_category_code ?? ''
+        const customType = event.event_category_code ? '' : event.event_type
         setValues({
           name: event.name,
           type: formType,
@@ -429,9 +430,6 @@ export default function EventPages() {
     if (lastStep >= 0) {
       if (values.name.trim().length < 3) next.name = 'Give your request a name of at least 3 characters.'
       if (!values.type) next.type = 'Choose the type of event.'
-      else if (values.type === 'Other' && (!values.customType || values.customType.trim().length < 2)) {
-        next.customType = 'Specify what type of event this is.'
-      }
       const minDate = today()
       const maxDate = maxAllowedDate()
       if (!values.date) {
@@ -504,13 +502,12 @@ export default function EventPages() {
       values.date && values.startTime && values.endTime && values.endTime <= values.startTime
     )
     const effectiveEndDate = values.endDate || (isOvernight ? addDays(values.date, 1) : values.date)
-    const resolvedEventType = values.type === 'Other'
-      ? (values.customType?.trim() || 'Other')
-      : values.type
+    const selectedEventCategory = eventCategories.find((category) => category.code === values.type)
 
     return {
       name: values.name.trim(),
-      event_type: resolvedEventType,
+      event_type: selectedEventCategory?.name || values.customType?.trim() || values.type,
+      event_category: values.type,
       description: values.description.trim(),
       event_date: values.date,
       end_date: effectiveEndDate,
@@ -579,7 +576,9 @@ export default function EventPages() {
     <ButtonLink to={customerEventPath(eventId ?? '')} variant="secondary">Back to the request</ButtonLink>
   </section>
 
-  return <section className="customer-page">
+  const selectedEventCategory = eventCategories.find((category) => category.code === values.type)
+
+  return <VibeScope eventCategory={selectedEventCategory} className="event-form-vibe-scope"><section className="customer-page">
     <div className="customer-page__heading">
       <div>
         <span className="eyebrow eyebrow--accent">{editing ? 'EDIT REQUEST' : 'NEW REQUEST'}</span>
@@ -610,9 +609,15 @@ export default function EventPages() {
       </ol>
 
       {error && <p className="customer-error" role="alert">{error}</p>}
+      {eventCategoriesState.error && (
+        <div className="callout callout--danger" role="alert">
+          Corporate event categories could not be loaded. Refresh before creating or publishing a request.
+          <Button type="button" size="sm" variant="secondary" onClick={eventCategoriesState.reload}>Retry</Button>
+        </div>
+      )}
 
       <Card className="customer-form">
-        {step === 0 && <BasicDetails values={values} errors={errors} onChange={update} />}
+        {step === 0 && <BasicDetails values={values} errors={errors} eventCategories={eventCategories} onChange={update} />}
         {step === 1 && <Location values={values} errors={errors} onChange={update} />}
         {step === 2 && <Services
           requirements={requirements}
@@ -671,14 +676,14 @@ export default function EventPages() {
         </div>
       </div>
     </Modal>}
-  </section>
+  </section></VibeScope>
 }
 
 function FormHeading({ number, title, intro }: { number: string; title: string; intro: ReactNode }) {
   return <div className="form-heading"><span className="form-heading__number">{number}</span><div><h2>{title}</h2><p>{intro}</p></div></div>
 }
 
-function BasicDetails({ values, errors, onChange }: { values: EventValues; errors: Record<string, string>; onChange: <K extends keyof EventValues>(field: K, value: EventValues[K]) => void }) {
+function BasicDetails({ values, errors, eventCategories, onChange }: { values: EventValues; errors: Record<string, string>; eventCategories: ApiEventCategory[]; onChange: <K extends keyof EventValues>(field: K, value: EventValues[K]) => void }) {
   const isOvernight = Boolean(
     values.date && values.startTime && values.endTime && values.endTime <= values.startTime
   )
@@ -691,39 +696,19 @@ function BasicDetails({ values, errors, onChange }: { values: EventValues; error
     <Input label="Request name" name="name" required minLength={3} maxLength={120} value={values.name} onChange={(event) => onChange('name', event.target.value)} hint="A name only you see, for example “Aisha & Tom’s wedding”." error={errors.name} />
     <div className="event-form-grid">
       <Select
-        label="Type of event"
+        label="Corporate event category"
         name="type"
         required
         value={values.type}
         onChange={(event) => {
-          const selected = event.target.value
-          onChange('type', selected)
-          if (selected !== 'Other') {
-            onChange('customType', '')
-          }
+          onChange('type', event.target.value)
         }}
         error={errors.type}
       >
-        <option value="">Choose an event type</option>
-        {eventTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+        <option value="">Choose a corporate category</option>
+        {eventCategories.map((category) => <option key={category.code} value={category.code}>{category.name}</option>)}
       </Select>
       <Input label="Guest count" name="guests" type="number" min={1} max={10000} required value={values.guests} onChange={(event) => onChange('guests', event.target.value)} error={errors.guests} />
-      {values.type === 'Other' && (
-        <div style={{ gridColumn: '1 / -1' }}>
-          <Input
-            label="Other type of event"
-            name="customType"
-            required
-            minLength={2}
-            maxLength={60}
-            placeholder="e.g. Baby shower, Exhibition, Reunion, Gala dinner"
-            value={values.customType ?? ''}
-            onChange={(event) => onChange('customType', event.target.value)}
-            error={errors.customType}
-            hint="Please specify the type of event so specialists can tailor their quote."
-          />
-        </div>
-      )}
       <Input
         label="Event start date"
         name="date"

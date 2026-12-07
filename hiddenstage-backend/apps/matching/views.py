@@ -8,9 +8,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import UserRole
-from apps.commitments.models import Commitment, CommitmentStatus
 from apps.core.permissions import IsCustomer, IsProvider
+from apps.core.release import public_provider_kind_enabled
 from apps.events.services import get_owned_event
 from apps.matching.serializers import (
     DiscoveryQuerySerializer,
@@ -23,9 +22,10 @@ from apps.matching.serializers import (
 from apps.matching.services import (
     discover_providers,
     manager_city_requests,
+    public_agency_queryset,
     provider_opportunities,
 )
-from apps.profiles.models import PortfolioItem, ProfileTeamMember, ProviderProfile
+from apps.profiles.models import PortfolioItem, ProfileTeamMember, ProviderProfile, VerificationStatus
 from apps.reviews.services import provider_rating_summary, rating_for_provider
 
 
@@ -42,14 +42,9 @@ class PublicDirectoryView(APIView):
             return Response(cached)
 
         queryset = (
-            ProviderProfile.objects.filter(
-                user__is_active=True,
-                completed_at__isnull=False,
-            )
-            .filter(Q(is_public=True) | Q(is_public__isnull=True))
+            public_agency_queryset()
             .select_related("primary_category", "business")
             .prefetch_related("services__category", "coverage")
-            .distinct()
         )
 
         q = request.query_params.get("q", "").strip()
@@ -70,8 +65,10 @@ class PublicDirectoryView(APIView):
             )
 
         kind = request.query_params.get("kind", "").strip().upper()
-        if kind:
+        if kind and public_provider_kind_enabled(kind):
             queryset = queryset.filter(kind=kind)
+        elif kind:
+            return Response([])
 
         location = request.query_params.get("location", "").strip().lower()
         if location:
@@ -133,7 +130,7 @@ class PublicDirectoryView(APIView):
                 "city": first_coverage.city if first_coverage else "",
                 "state": first_coverage.state if first_coverage else "",
                 "locality": first_coverage.locality if first_coverage else "",
-                "pin_code": first_coverage.pin_code if first_coverage else "",
+                "pin_code": "",
                 "starting_price_paise": min_price,
                 "coverage_count": len(coverages),
                 "coverage_locations": coverage_locations,
@@ -142,7 +139,7 @@ class PublicDirectoryView(APIView):
                         "locality": c.locality or "",
                         "city": c.city or "",
                         "state": c.state or "",
-                        "pin_code": c.pin_code or "",
+                        "pin_code": "",
                     }
                     for c in coverages
                 ],
@@ -285,8 +282,12 @@ class ProviderDetailView(APIView):
             request.user.is_authenticated
             and (request.user == provider.user or request.user.is_staff)
         )
+        if not is_owner and not public_agency_queryset().filter(pk=provider.pk).exists():
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         if not is_owner:
             if provider.completed_at is None:
+                return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            if provider.verification_status != VerificationStatus.VERIFIED:
                 return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
             if provider.is_public is False:
                 return Response({"detail": "This profile is not currently public."}, status=status.HTTP_404_NOT_FOUND)
@@ -305,18 +306,6 @@ class ProviderDetailView(APIView):
                 for tm in ProfileTeamMember.objects.filter(owner=provider.user, is_active=True).select_related("member")
             ]
 
-        has_matching_commitment = (
-            request.user.is_authenticated
-            and request.user.role == UserRole.CUSTOMER
-            and Commitment.objects.filter(
-                provider=provider.user,
-                customer=request.user,
-                # Contact is revealed for a live engagement only. A released
-                # commitment must not keep the provider's private contact public.
-                status=CommitmentStatus.ACTIVE,
-            ).exists()
-        )
-
         declared_cats = provider.declared_categories()
         rating_summary = rating_for_provider(provider.user_id)
 
@@ -327,7 +316,9 @@ class ProviderDetailView(APIView):
             "headline": provider.headline,
             "kind": provider.kind,
             "description": provider.description,
-            "contact": provider.contact if is_owner or has_matching_commitment else "",
+            # Counterpart contact is never exposed through discovery, including
+            # after quotation acceptance. Owners/staff retain authorized access.
+            "contact": provider.contact if is_owner else "",
             "verification_status": provider.verification_status,
             "categories": declared_cats,
             "coverage": provider.coverage.all(),
@@ -338,9 +329,9 @@ class ProviderDetailView(APIView):
             "performance_styles": [s.strip() for s in (provider.performance_styles or "").split(",") if s.strip()] if provider.performance_styles else [],
             "experience_summary": provider.experience_summary,
             "languages": [s.strip() for s in (provider.languages or "").split(",") if s.strip()] if provider.languages else [],
-            "website": provider.website,
-            "instagram": provider.instagram,
-            "youtube": provider.youtube,
+            "website": provider.website if is_owner else None,
+            "instagram": provider.instagram if is_owner else None,
+            "youtube": provider.youtube if is_owner else None,
             "availability_note": provider.availability_note,
             "logo": provider.logo,
             "cover_image": provider.cover_image,
@@ -354,6 +345,26 @@ class ProviderDetailView(APIView):
             "review_count": rating_summary["review_count"],
         }
         data = ProviderDetailSerializer(payload).data
+        if not is_owner:
+            # Public agency profiles expose city-level coverage and approved
+            # portfolio media only. No PINs, contact links, team identities or
+            # private portfolio metadata cross the public boundary.
+            data["coverage"] = [
+                {"id": item["id"], "pin_code": "", "locality": "", "city": item["city"], "state": item["state"]}
+                for item in data.get("coverage", [])
+            ]
+            data["website"] = None
+            data["instagram"] = None
+            data["youtube"] = None
+            data["portfolio"] = [
+                {
+                    key: item.get(key)
+                    for key in ("id", "title", "description", "category", "event_date", "media", "media_kind", "position")
+                    if key in item
+                }
+                for item in data.get("portfolio", [])
+            ]
+            data["portfolio_items"] = data["portfolio"]
         if not is_owner and not request.user.is_authenticated:
             cache.set(cache_key, data, timeout=60)
         return Response(data)

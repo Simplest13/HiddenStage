@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth'
 import type { AccountRole, SessionUser } from '../auth/authTypes'
 import { routes } from '../routes/routePaths'
 import { Spinner } from '../../shared/ui/feedback'
+import { useReleaseConfig } from '../../shared/api/backend/release'
 
 // Verification only blocks the workspace when the deployment still requires it.
 // The account's recorded state is left alone either way.
@@ -102,5 +103,14 @@ export function RequireAdmin() {
   if (auth.status === 'loading') return <Spinner label="Checking your session" />
   if (auth.status !== 'authenticated') return <Navigate to={routes.auth.login} replace />
   if (!auth.user.isStaff) return <Navigate to={routes.forbidden} replace />
+  return <Outlet />
+}
+
+export function RequireReleaseFeature({ feature }: { feature: string }) {
+  const auth = useAuth()
+  const release = useReleaseConfig()
+  if (auth.status === 'loading' || release.isLoading) return <Spinner label="Checking feature availability" />
+  if (auth.status !== 'authenticated') return <Navigate to={routes.auth.login} replace />
+  if (release.data?.public_features?.[feature] !== true) return <Navigate to={routes.forbidden} replace />
   return <Outlet />
 }

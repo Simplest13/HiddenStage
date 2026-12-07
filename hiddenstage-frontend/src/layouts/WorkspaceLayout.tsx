@@ -9,12 +9,15 @@ import { profilesApi } from '../shared/api/backend/profiles'
 import { marketplaceApi } from '../shared/api/backend/marketplace'
 import { networkApi } from '../shared/api/backend/network'
 import { useApiData } from '../shared/api/backend/useApiData'
-import { getWorkspaceConfig, type NavBadgeKey, type WorkspaceAudience } from './workspaceConfig'
+import { filterWorkspaceConfig, getWorkspaceConfig, type NavBadgeKey, type WorkspaceAudience } from './workspaceConfig'
 import { Brand } from './PublicLayout'
 import { useAuth, useAuthActions } from '../app/auth/useAuth'
+import { releaseConfigApi } from '../shared/api/backend/release'
 import './layouts.css'
+import './shell.css'
 
 const COLLAPSED_GROUPS_KEY = 'hs:workspace:collapsed-groups'
+const SIDEBAR_COLLAPSED_KEY = 'hs:workspace:sidebar-collapsed'
 
 function initials(name: string) {
   return name
@@ -34,13 +37,19 @@ function readCollapsedGroups(): Record<string, boolean> {
   }
 }
 
+function readSidebarCollapsed(audience: WorkspaceAudience) {
+  try { return window.localStorage.getItem(`${SIDEBAR_COLLAPSED_KEY}:${audience}`) === 'true' } catch { return false }
+}
+
 export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => readSidebarCollapsed(audience))
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(readCollapsedGroups)
   const location = useLocation()
   const navigate = useNavigate()
   const auth = useAuth()
   const authActions = useAuthActions()
+  const release = useApiData(() => releaseConfigApi.get(), [], { key: 'workspace-release-config', ttlMs: 300_000 })
   const providerProfile = useApiData(
     () => audience === 'provider' ? profilesApi.getProviderProfile() : Promise.resolve(null),
     [audience],
@@ -68,7 +77,11 @@ export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
     }
   }, [collapsedGroups])
 
-  const config = getWorkspaceConfig(audience, providerProfile.data?.kind)
+  useEffect(() => {
+    try { window.localStorage.setItem(`${SIDEBAR_COLLAPSED_KEY}:${audience}`, String(sidebarCollapsed)) } catch { /* storage disabled */ }
+  }, [audience, sidebarCollapsed])
+
+  const config = filterWorkspaceConfig(getWorkspaceConfig(audience, providerProfile.data?.kind), release.data?.public_features)
   const current = config.items.find((item) => location.pathname === item.href || (item.href !== config.home && location.pathname.startsWith(`${item.href}/`)))
   const pageTitle = current?.label ?? config.title
   const counts = navCounts.data
@@ -78,11 +91,16 @@ export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
     setCollapsedGroups((current) => ({ ...current, [groupId]: !current[groupId] }))
   }
 
-  return <div className={`workspace workspace--${audience}`}>
+  const homePath = audience === 'admin' ? routes.admin.home : audience === 'provider' ? routes.provider.home : audience === 'business' ? routes.business.home : routes.customer.home
+  const mobileItems = audience === 'provider'
+    ? [{ href: routes.provider.home, label: 'Home', icon: 'layoutDashboard' as const }, { href: routes.provider.opportunities, label: 'Leads', icon: 'search' as const }, { href: routes.provider.commitments, label: 'Events', icon: 'calendarCheck' as const }]
+    : [{ href: config.home, label: 'Home', icon: 'layoutDashboard' as const }, { href: routes.providers, label: 'Explore', icon: 'search' as const }, { href: routes.customer.requests, label: 'Events', icon: 'calendarDays' as const }]
+
+  return <div className={`workspace workspace--${audience} ${sidebarCollapsed ? 'workspace--sidebar-collapsed' : ''}`}>
     <a className="skip-link" href="#workspace-content">Skip to content</a>
     {sidebarOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={`workspace-sidebar ${sidebarOpen ? 'workspace-sidebar--open' : ''}`}>
-      <div className="workspace-sidebar__brand"><Brand to={routes.home} /><Button className="sidebar-close" variant="quiet" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}><Icon name="close" /></Button></div>
+      <div className="workspace-sidebar__brand"><Brand to={homePath} /><Button className="sidebar-close" variant="quiet" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}><Icon name="close" /></Button></div>
       {auth.status === 'authenticated' && auth.user ? (
         <div className="workspace-sidebar__identity">
           <span className="workspace-sidebar__avatar" aria-hidden="true">{initials(auth.user.fullName)}</span>
@@ -106,13 +124,13 @@ export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
                 aria-controls={`nav-group-${group.id}`}
                 onClick={() => toggleGroup(group.id)}
               >
-                <span>{group.label}</span>
+              <span className="workspace-nav__group-label">{group.label}</span>
                 {collapsed && groupBadge > 0 && <span className="workspace-nav__group-count">{groupBadge}</span>}
                 <span className="workspace-nav__group-chevron" aria-hidden="true"><Icon name="chevronDown" size={13} /></span>
               </button>
               : null}
             <div className="workspace-nav__items" id={`nav-group-${group.id}`} hidden={collapsed}>
-              {group.items.map((item) => <NavLink key={item.href} to={item.href} end={item.href === config.home} onClick={() => setSidebarOpen(false)}>
+              {group.items.map((item) => <NavLink key={item.href} to={item.href} end={item.href === config.home} onClick={() => setSidebarOpen(false)} title={item.label} aria-label={item.label}>
                 <span className="workspace-nav__icon"><Icon name={item.icon} size={16} /></span>
                 <span className="workspace-nav__text">{item.label}</span>
                 {item.badgeKey && (counts?.[item.badgeKey] ?? 0) > 0 && (
@@ -156,6 +174,7 @@ export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
     <div className="workspace-main">
       <header className="workspace-topbar">
         <Button variant="quiet" className="sidebar-toggle" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}><Icon name="menu" /></Button>
+        <Button variant="quiet" className="sidebar-collapse-toggle" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setSidebarCollapsed((value) => !value)}><Icon name="menu" /></Button>
         <div className="workspace-topbar__context"><span className="eyebrow">{config.eyebrow}</span><strong>{pageTitle}</strong></div>
         <div className="workspace-topbar__actions">
           <AccountControls variant="workspace" audience={audience} />
@@ -165,6 +184,12 @@ export function WorkspaceLayout({ audience }: { audience: WorkspaceAudience }) {
         <Breadcrumb items={[{ label: 'Workspace', href: config.home }, { label: pageTitle }]} />
         <Outlet context={providerProfile.data} />
       </main>
+      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+        {mobileItems.map((item) => <NavLink key={item.href} to={item.href} end={item.href === config.home} onClick={() => setSidebarOpen(false)}>
+          <Icon name={item.icon} size={18} /><span>{item.label}</span>
+        </NavLink>)}
+        <button type="button" onClick={() => setSidebarOpen(true)}><Icon name="menu" size={18} /><span>More</span></button>
+      </nav>
     </div>
   </div>
 }

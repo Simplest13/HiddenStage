@@ -30,6 +30,7 @@ class EventStreamRenderer(BaseRenderer):
 
 from apps.accounts.models import Notification, User
 from apps.core.permissions import IsCustomerOrProvider, IsProvider
+from apps.core.release import feature_enabled
 from apps.core.validators import validate_chat_attachment
 from apps.network.events import event_bus
 from apps.profiles.models import ProviderCoverage, ProviderProfile, ProviderService
@@ -37,6 +38,7 @@ from apps.network.models import (
     AssociationStatus,
     ChatMessage,
     Conversation,
+    ConversationReadState,
     CustomerConnection,
     NetworkAssociation,
     NetworkInvitation,
@@ -77,6 +79,19 @@ from apps.network.services import (
     request_network_association,
     start_assignment,
 )
+from apps.network.connection_services import (
+    block_connection,
+    block_communication_pair,
+    customer_withdraw,
+    disconnect_connection,
+    expire_connection,
+    manager_decide,
+    request_connection,
+    unblock_connection,
+    unblock_communication_pair,
+)
+from apps.network.messaging_policy import create_report, mark_read, resolve_conversation, send_message as persist_message
+from apps.network.technical_limits import TechnicalLimitUnavailable, technical_limiter
 from apps.profiles.models import ProviderKind, ProviderProfile
 
 
@@ -424,9 +439,11 @@ class CustomerNetworkListView(APIView):
             ).prefetch_related("messages")
             for conv in convs:
                 pair_key = (conv.customer_id, conv.provider_id)
+                state = ConversationReadState.objects.filter(conversation=conv, participant=request.user).first()
+                cursor = state.last_read_ordinal if state else 0
                 unread_cnt = sum(
                     1 for m in conv.messages.all()
-                    if not m.is_read and m.sender_id != request.user.id
+                    if m.ordinal and m.ordinal > cursor and m.sender_id != request.user.id
                 )
                 unread_map[pair_key] = unread_cnt
 
@@ -442,10 +459,105 @@ class CustomerNetworkListView(APIView):
         return Response(serializer.data)
 
 
+class SecureConnectionRequestView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not request.user.is_customer and not request.user.is_provider:
+            raise PermissionDenied("This account cannot access customer-manager connections.")
+        filters = Q(customer=request.user)
+        if request.user.is_provider:
+            filters |= Q(provider=request.user)
+        connections = CustomerConnection.objects.filter(filters).select_related(
+            "customer", "customer__customer_profile", "provider", "provider__provider_profile"
+        ).prefetch_related("restrictions").order_by("-updated_at")
+        # Expiry is lazy but audited: reading an inbox must not continue to show
+        # an expired request as actionable when no cleanup job has run.
+        for connection in list(connections):
+            if connection.status == "PENDING" and connection.request_expires_at and connection.request_expires_at <= timezone.now():
+                expire_connection(
+                    connection=CustomerConnection.objects.select_for_update().get(pk=connection.pk),
+                    actor=None,
+                )
+        connections = CustomerConnection.objects.filter(filters).select_related(
+            "customer", "customer__customer_profile", "provider", "provider__provider_profile"
+        ).prefetch_related("restrictions").order_by("-updated_at")
+        return Response(CustomerConnectionSerializer(
+            connections, many=True, context={"request": request}
+        ).data)
+
+    def post(self, request):
+        if not feature_enabled("secure_customer_manager_connections"):
+            return Response(
+                {"detail": "Secure customer-manager connections are temporarily unavailable."},
+                status=status.HTTP_410_GONE,
+            )
+        connection, _created = request_connection(
+            customer=request.user,
+            manager_id=request.data.get("manager_id"),
+            notes=request.data.get("notes", ""),
+        )
+        return Response(
+            CustomerConnectionSerializer(connection, context={"request": request}).data,
+            status=status.HTTP_201_CREATED if _created else status.HTTP_200_OK,
+        )
+
+
+class SecureConnectionActionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, connection_id, action):
+        if not feature_enabled("secure_customer_manager_connections"):
+            return Response(
+                {"detail": "Secure customer-manager connections are temporarily unavailable."},
+                status=status.HTTP_410_GONE,
+            )
+        if action == "accept":
+            connection = manager_decide(manager=request.user, connection_id=connection_id, accept=True, expected_attempt_id=request.data.get("request_attempt_id"))
+            if connection.status == "EXPIRED":
+                return Response({"detail": "This connection request has expired."}, status=status.HTTP_409_CONFLICT)
+        elif action == "decline":
+            connection = manager_decide(manager=request.user, connection_id=connection_id, accept=False, expected_attempt_id=request.data.get("request_attempt_id"))
+        elif action == "withdraw":
+            connection = customer_withdraw(customer=request.user, connection_id=connection_id, expected_attempt_id=request.data.get("request_attempt_id"))
+        elif action == "disconnect":
+            connection = disconnect_connection(actor=request.user, connection_id=connection_id)
+        elif action == "block":
+            block_connection(actor=request.user, connection_id=connection_id)
+            connection = CustomerConnection.objects.get(id=connection_id)
+        elif action == "unblock":
+            connection = unblock_connection(actor=request.user, connection_id=connection_id)
+        else:
+            raise ValidationError({"action": "Unsupported connection action."})
+        return Response(CustomerConnectionSerializer(
+            connection, context={"request": request}
+        ).data)
+
+
+class CommunicationPairActionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pair_id, action):
+        if not feature_enabled("secure_customer_manager_connections"):
+            return Response({"detail": "Secure customer-manager connections are temporarily unavailable."}, status=status.HTTP_410_GONE)
+        if action == "block":
+            block_communication_pair(actor=request.user, pair_id=pair_id)
+        elif action == "unblock":
+            unblock_communication_pair(actor=request.user, pair_id=pair_id)
+        else:
+            raise ValidationError({"action": "Unsupported pair action."})
+        return Response({"pair": str(pair_id), "action": action})
+
+
 class CustomerNetworkConnectView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        if not feature_enabled("customer_manager_connections"):
+            return Response(
+                {"detail": "New customer-manager connections are temporarily unavailable."},
+                status=status.HTTP_410_GONE,
+            )
         provider_id = request.data.get("provider_id")
         username = request.data.get("username", "").strip().lstrip("@")
         notes = request.data.get("notes", "")
@@ -536,15 +648,10 @@ class CustomerNetworkDisconnectView(APIView):
     permission_classes = [IsAuthenticated]
 
     def delete(self, request, provider_id):
-        conn = CustomerConnection.objects.filter(
-            customer=request.user, provider_id=provider_id
-        ).first()
-        if not conn:
-            return Response(
-                {"detail": "Connection not found."}, status=status.HTTP_404_NOT_FOUND
-            )
-        conn.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(
+            {"detail": "Legacy connection deletion is unavailable; use the secure lifecycle."},
+            status=status.HTTP_410_GONE,
+        )
 
 
 class CustomerNetworkSearchView(APIView):
@@ -624,7 +731,7 @@ class ConversationListView(APIView):
     def get(self, request):
         qs = (
             Conversation.objects.filter(
-                Q(customer=request.user) | Q(provider=request.user)
+                Q(customer=request.user) | Q(provider=request.user), is_canonical=True
             )
             .select_related(
                 "customer",
@@ -638,6 +745,11 @@ class ConversationListView(APIView):
         return Response(serializer.data)
 
     def post(self, request):
+        if not feature_enabled("restricted_messaging"):
+            return Response(
+                {"detail": "New conversations are temporarily unavailable."},
+                status=status.HTTP_410_GONE,
+            )
         target_id = request.data.get("provider_id") or request.data.get("user_id") or request.data.get("username")
         event_id = request.data.get("event_id")
         if not target_id:
@@ -681,10 +793,11 @@ class ConversationListView(APIView):
             customer = request.user
             provider = target_user
 
-        conv, _ = Conversation.objects.get_or_create(
-            customer=customer,
-            provider=provider,
-            defaults={"event_id": event_id if event_id else None},
+        conv = resolve_conversation(
+            actor=request.user,
+            manager_id=provider.id,
+            customer_id=customer.id,
+            event_id=event_id,
         )
         serializer = ConversationSerializer(conv, context={"request": request})
         return Response(serializer.data)
@@ -697,16 +810,12 @@ class ConversationDetailView(APIView):
     def get(self, request, pk):
         conv = Conversation.objects.filter(
             Q(customer=request.user) | Q(provider=request.user),
-            pk=pk,
+            pk=pk, is_canonical=True,
         ).first()
         if not conv:
             return Response(
                 {"detail": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND
             )
-
-        conv.messages.filter(is_read=False).exclude(sender=request.user).update(
-            is_read=True, read_at=timezone.now()
-        )
 
         messages = conv.messages.all().select_related("sender__provider_profile")
         msg_serializer = ChatMessageSerializer(
@@ -725,69 +834,47 @@ class SendMessageView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
-        conv = Conversation.objects.filter(
-            Q(customer=request.user) | Q(provider=request.user),
-            pk=pk,
-        ).first()
-        if not conv:
+        if not feature_enabled("restricted_messaging"):
             return Response(
-                {"detail": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND
+                {"detail": "Sending new messages is temporarily unavailable."},
+                status=status.HTTP_410_GONE,
             )
-
-        content = request.data.get("content", "").strip()
-        attachment = request.FILES.get("attachment")
-        if not content and not attachment:
-            return Response(
-                {"detail": "Message content or attachment required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if attachment:
-            validate_chat_attachment(attachment)
-
-        msg = ChatMessage.objects.create(
-            conversation=conv,
-            sender=request.user,
-            content=content,
-            attachment=attachment,
+        msg, created = persist_message(
+            actor=request.user,
+            conversation_id=pk,
+            content=request.data.get("content", ""),
+            idempotency_key=request.headers.get("Idempotency-Key") or request.data.get("idempotency_key", ""),
+            request_attempt_id=request.data.get("request_attempt_id"),
+            attachment=request.FILES.get("attachment"),
         )
-        conv.save(update_fields=["updated_at"])
-
-        recipient = conv.provider if request.user == conv.customer else conv.customer
-        recipient_is_provider = (
-            getattr(recipient, "is_provider", False) or getattr(recipient, "role", "") == "PROVIDER"
-        )
-        Notification.objects.create(
-            user=recipient,
-            title=f"New message from {request.user.full_name}",
-            message=content[:100] if content else "Sent an attachment",
-            notification_type="MESSAGE",
-            action_url="/app/provider/customer-network" if recipient_is_provider else "/app/network",
-        )
-
         msg_data = ChatMessageSerializer(msg, context={"request": request}).data
-
-        event_bus.publish_to_user(
-            str(recipient.id),
-            "chat_message",
-            {
-                "conversation_id": str(conv.id),
-                "message": msg_data,
-            },
-        )
-        event_bus.publish_to_user(
-            str(recipient.id),
-            "notification",
-            {
-                "title": f"New message from {request.user.full_name}",
-                "message": content[:100] if content else "Sent an attachment",
-                "notification_type": "MESSAGE",
-            },
-        )
 
         return Response(
             msg_data,
-            status=status.HTTP_201_CREATED,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class ConversationReadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        state = mark_read(actor=request.user, conversation_id=pk, ordinal=int(request.data.get("ordinal", 0)))
+        return Response({"conversation": str(state.conversation_id), "participant": str(state.participant_id), "last_read_ordinal": state.last_read_ordinal, "last_read_at": state.last_read_at})
+
+
+class CommunicationReportView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        report = create_report(
+            actor=request.user, conversation_id=pk,
+            message_id=request.data.get("message_id"),
+            reported_user_id=request.data.get("reported_user_id"),
+            category=request.data.get("category", "OTHER"),
+            description=request.data.get("description", ""),
+        )
+        return Response({"id": str(report.id), "status": report.status, "category": report.category}, status=status.HTTP_201_CREATED)
 
 
 class RealtimeStreamView(APIView):
@@ -802,6 +889,10 @@ class RealtimeStreamView(APIView):
 
     def get(self, request):
         user_id = str(request.user.id)
+        try:
+            technical_limiter.acquire_stream(user_id)
+        except TechnicalLimitUnavailable:
+            return Response({"detail": "Realtime service is temporarily unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         q = event_bus.subscribe(user_id)
 
         def event_stream():
@@ -817,6 +908,7 @@ class RealtimeStreamView(APIView):
                 event_bus.unsubscribe(q, user_id)
             finally:
                 event_bus.unsubscribe(q, user_id)
+                technical_limiter.release_stream(user_id)
 
         response = StreamingHttpResponse(
             event_stream(),

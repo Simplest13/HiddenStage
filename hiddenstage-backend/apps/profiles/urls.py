@@ -6,6 +6,8 @@ from apps.profiles import views
 app_name = "profiles"
 
 urlpatterns = [
+    path("catalog/markets/", views.PublicMarketListView.as_view(), name="markets"),
+    path("catalog/event-categories/", views.PublicEventCategoryListView.as_view(), name="event-categories"),
     path("catalog/categories/", views.ServiceCategoryListView.as_view(), name="categories"),
     path(
         "catalog/categories/custom/",

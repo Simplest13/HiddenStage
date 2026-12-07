@@ -17,6 +17,7 @@ def event_payload(**overrides):
     payload = {
         "name": "Terrace supper",
         "event_type": "Private dinner",
+        "event_category": "CORPORATE_DINNER",
         "event_date": str(timezone.localdate() + timedelta(days=21)),
         "start_time": "18:30",
         "end_time": "22:30",

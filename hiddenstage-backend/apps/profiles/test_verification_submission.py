@@ -14,13 +14,25 @@ SUBMIT = "/api/v1/me/provider-profile/verification/"
 
 class ProviderVerificationSubmissionTests(TestCase):
     def setUp(self):
-        self.provider = make_provider("verify-me@example.com")
+        self.provider = make_provider("verify-me@example.com", verified=False)
         self.profile = ProviderProfile.objects.get(user=self.provider)
         self.client = APIClient()
         self.client.force_authenticate(self.provider)
 
     def test_short_note_is_rejected(self):
         response = self.client.post(SUBMIT, {"note": "too short"}, format="json")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.verification_status, VerificationStatus.UNVERIFIED)
+
+    def test_manager_without_business_cannot_submit_for_review(self):
+        self.profile.business = None
+        self.profile.save(update_fields=["business"])
+        response = self.client.post(
+            SUBMIT,
+            {"note": "GST registration and studio address evidence are ready for review."},
+            format="json",
+        )
         self.assertEqual(response.status_code, 400, response.content)
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.verification_status, VerificationStatus.UNVERIFIED)

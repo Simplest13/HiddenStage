@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { providerDetailPath, providerServiceDetailPath, routes, serviceCategoryPath } from '../../app/routes/routePaths'
-import { Badge, Button, ButtonLink, Card, Input, Select } from '../../shared/ui/primitives'
+import { Badge, Button, ButtonLink, Input, Select, Textarea } from '../../shared/ui/primitives'
+import { Modal } from '../../shared/ui'
 import { EmptyState, Spinner } from '../../shared/ui/feedback'
-import { Modal } from '../../shared/ui/overlays'
 import { Breadcrumb } from '../../shared/ui/navigation'
 import { Reveal } from '../../shared/motion'
 import { categoryName, demoProviders, serviceCategories } from './data/catalog'
-import { categoryIconName, providerInitials } from '../../shared/ui/monogram'
+import { providerInitials } from '../../shared/ui/monogram'
 import { CategoryIcon } from '../../shared/ui/CategoryIcon'
 import { Icon } from '../../shared/ui/Icon'
-import { Clock, MapPin, Phone, ShieldCheck } from 'kubai-icons-react'
+import { Clock, MapPin, ShieldCheck } from 'kubai-icons-react'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
-import { networkApi } from '../../shared/api/backend/ecosystem'
 import { useApiData } from '../../shared/api/backend/useApiData'
 import { formatPaise, formatShortDate } from '../../shared/api/backend/format'
-import { useAuth } from '../../app/auth/useAuth'
 import { useToast } from '../../shared/ui/useToast'
+import { useAuth } from '../../app/auth/useAuth'
+import { releaseConfigApi } from '../../shared/api/backend/release'
+import { networkApi } from '../../shared/api/backend/network'
 import { resolveMediaUrl } from '../../shared/api/client'
 import type {
   ApiPortfolioItem,
@@ -149,24 +150,10 @@ function CoverageLocationsDisplay({
 
 function PublicProviderCard({
   provider,
-  isInitiallyConnected,
-  onConnected,
 }: {
   provider: ApiPublicDirectoryProvider
-  isInitiallyConnected?: boolean
-  onConnected?: (id: string) => void
 }) {
-  const auth = useAuth()
-  const user = auth.status === 'authenticated' ? auth.user : null
-  const { showToast } = useToast()
-  const navigate = useNavigate()
-  const [connecting, setConnecting] = useState(false)
-  const [connected, setConnected] = useState(Boolean(isInitiallyConnected))
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (isInitiallyConnected) setConnected(true)
-  }, [isInitiallyConnected])
 
   const locationStr = [provider.locality, provider.city, provider.pin_code].filter(Boolean).join(', ')
   const logoUrl = resolveMediaUrl(provider.logo)
@@ -185,34 +172,6 @@ function PublicProviderCard({
     const loc = provider.locality || provider.city || provider.pin_code
     return loc ? [loc] : []
   }, [provider])
-
-  async function handleAddToNetwork(e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-
-    if (!user) {
-      navigate(`${routes.auth.login}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
-      return
-    }
-
-    if (user.id === provider.id) {
-      showToast('This is your own profile.', 'info')
-      return
-    }
-
-    setConnecting(true)
-    try {
-      await networkApi.connect(provider.id, provider.username || undefined, 'Connected from Provider Directory')
-      setConnected(true)
-      onConnected?.(provider.id)
-      showToast(`Added ${provider.display_name} to your network!`, 'success')
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not add to network.'
-      showToast(msg, 'error')
-    } finally {
-      setConnecting(false)
-    }
-  }
 
   return (
     <article className="directory-card">
@@ -249,61 +208,7 @@ function PublicProviderCard({
             <CoverageLocationsDisplay locations={coverageList} fallbackCount={provider.coverage_count} />
           </div>
           <div className="directory-card__actions">
-            <button
-              type="button"
-              className={`button button--sm directory-card__network-btn ${connected ? 'button--secondary directory-card__network-btn--connected' : 'button--primary'}`}
-              disabled={connected || connecting}
-              onClick={handleAddToNetwork}
-            >
-              {connecting ? (
-                <>Connecting…</>
-              ) : connected ? (
-                <><Icon name="circleCheck" size={13} /> In Network</>
-              ) : (
-                <>+ Add to my network</>
-              )}
-            </button>
             <ButtonLink to={providerDetailPath(provider.username || provider.id)} variant="secondary" size="sm">
-              View Profile <Icon name="arrowRight" size={14} />
-            </ButtonLink>
-          </div>
-        </div>
-      </div>
-    </article>
-  )
-}
-
-function DemoProviderCard({ provider }: { provider: (typeof demoProviders)[number] }) {
-  const { showToast } = useToast()
-  return (
-    <article className="directory-card">
-      <div className="directory-card__media" aria-hidden="true">
-        <span className="directory-card__monogram">{providerInitials(provider.name)}</span>
-        <span className="directory-card__chip">Sample listing</span>
-      </div>
-      <div className="directory-card__body">
-        <div className="directory-card__top">
-          <div>
-            <h2><Link to={providerDetailPath(provider.id)}>{provider.name}</Link></h2>
-            <p className="directory-card__location">{provider.locality}, {provider.city} · {provider.pinCode}</p>
-          </div>
-          <Badge tone={provider.verificationStatus === 'approved' ? 'success' : 'neutral'}>Verified sample</Badge>
-        </div>
-        <p className="directory-card__description">{provider.description}</p>
-        <div className="directory-card__tags">
-          {provider.categories.map((slug) => <Badge key={slug}>{categoryName(slug)}</Badge>)}
-        </div>
-        <div className="directory-card__footer">
-          <CoverageLocationsDisplay locations={provider.coverage} />
-          <div className="directory-card__actions">
-            <button
-              type="button"
-              className="button button--sm button--primary directory-card__network-btn"
-              onClick={() => showToast('Demo profile: register or sign in to connect with live event professionals.', 'info')}
-            >
-              + Add to my network
-            </button>
-            <ButtonLink to={providerDetailPath(provider.id)} variant="secondary" size="sm">
               View Profile <Icon name="arrowRight" size={14} />
             </ButtonLink>
           </div>
@@ -316,61 +221,51 @@ function DemoProviderCard({ provider }: { provider: (typeof demoProviders)[numbe
 export function ProviderDirectoryPage() {
   const { categorySlug } = useParams<{ categorySlug?: string }>()
   const navigate = useNavigate()
-  const auth = useAuth()
-  const user = auth.status === 'authenticated' ? auth.user : null
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
-  const [pin, setPin] = useState('')
-  const [kindFilter, setKindFilter] = useState<string>(() => searchParams.get('kind') ?? '')
+  const [pin, setPin] = useState(() => searchParams.get('pin') ?? '')
   const category = categorySlug || (searchParams.get('category') ?? '')
   const locality = searchParams.get('location') ?? ''
+  const locationFilter = locality || pin
 
   const liveData = useApiData(
-    () => marketplaceApi.listPublicProviders({ category, kind: kindFilter, location: locality, q: query }),
-    [category, kindFilter, locality, query]
+    () => marketplaceApi.listPublicProviders({ category, location: locationFilter, q: query }),
+    [category, locationFilter, query]
   )
   const liveProviders = liveData.data ?? []
-
-  const connectionsData = useApiData(
-    () => (user ? networkApi.listConnections().catch(() => []) : Promise.resolve([])),
-    [user]
-  )
-  const [locallyConnectedIds, setLocallyConnectedIds] = useState<Set<string>>(new Set())
-
-  const connectedIds = useMemo(() => {
-    const set = new Set<string>(locallyConnectedIds)
-      ; (connectionsData.data || []).forEach((c) => {
-        if (c.provider) set.add(c.provider)
-        if (c.provider_username) set.add(c.provider_username)
-      })
-    return set
-  }, [connectionsData.data, locallyConnectedIds])
-
-  const demoItems = useMemo(() => demoProviders.filter((p) => {
-    return (!category || p.categories.includes(category)) &&
-      (!locality || `${p.locality} ${p.city} ${p.coverage.join(' ')}`.toLowerCase().includes(locality.toLowerCase())) &&
-      (!pin || p.pinCode.startsWith(pin)) &&
-      `${p.name} ${p.description} ${p.city}`.toLowerCase().includes(query.toLowerCase())
-  }), [category, locality, pin, query])
 
   const setLocality = (value: string) => {
     if (categorySlug) {
       const sp = new URLSearchParams()
-      if (kindFilter) sp.set('kind', kindFilter)
       if (value) sp.set('location', value)
+      if (pin) sp.set('pin', pin)
       if (query) sp.set('q', query)
       const qStr = sp.toString() ? `?${sp.toString()}` : ''
       navigate(`${serviceCategoryPath(categorySlug)}${qStr}`)
     } else {
-      setSearchParams({ ...(category ? { category } : {}), ...(kindFilter ? { kind: kindFilter } : {}), ...(value ? { location: value } : {}), ...(query ? { q: query } : {}) })
+      setSearchParams({ ...(category ? { category } : {}), ...(value ? { location: value } : {}), ...(pin ? { pin } : {}), ...(query ? { q: query } : {}) })
+    }
+  }
+
+  const setQueryValue = (value: string) => {
+    setQuery(value)
+    if (categorySlug) {
+      const sp = new URLSearchParams()
+      if (locality) sp.set('location', locality)
+      if (pin) sp.set('pin', pin)
+      if (value) sp.set('q', value)
+      const qStr = sp.toString() ? `?${sp.toString()}` : ''
+      navigate(`${serviceCategoryPath(categorySlug)}${qStr}`)
+    } else {
+      setSearchParams({ ...(category ? { category } : {}), ...(locality ? { location: locality } : {}), ...(pin ? { pin } : {}), ...(value ? { q: value } : {}) })
     }
   }
 
   const setCategory = (value: string) => {
     if (categorySlug) {
       const sp = new URLSearchParams()
-      if (kindFilter) sp.set('kind', kindFilter)
       if (locality) sp.set('location', locality)
+      if (pin) sp.set('pin', pin)
       if (query) sp.set('q', query)
       const qStr = sp.toString() ? `?${sp.toString()}` : ''
       if (value) {
@@ -379,29 +274,14 @@ export function ProviderDirectoryPage() {
         navigate(`${routes.providers}${qStr}`)
       }
     } else {
-      setSearchParams({ ...(value ? { category: value } : {}), ...(kindFilter ? { kind: kindFilter } : {}), ...(locality ? { location: locality } : {}), ...(query ? { q: query } : {}) })
-    }
-  }
-
-  const setKind = (value: string) => {
-    setKindFilter(value)
-    if (categorySlug) {
-      const sp = new URLSearchParams()
-      if (value) sp.set('kind', value)
-      if (locality) sp.set('location', locality)
-      if (query) sp.set('q', query)
-      const qStr = sp.toString() ? `?${sp.toString()}` : ''
-      navigate(`${serviceCategoryPath(categorySlug)}${qStr}`)
-    } else {
-      setSearchParams({ ...(category ? { category } : {}), ...(value ? { kind: value } : {}), ...(locality ? { location: locality } : {}), ...(query ? { q: query } : {}) })
+      setSearchParams({ ...(value ? { category: value } : {}), ...(locality ? { location: locality } : {}), ...(pin ? { pin } : {}), ...(query ? { q: query } : {}) })
     }
   }
 
   const clearAllFilters = () => {
     setQuery('')
-    setLocality('')
     setPin('')
-    setKindFilter('')
+    setLocality('')
     if (categorySlug) {
       navigate(routes.providers)
     } else {
@@ -439,9 +319,9 @@ export function ProviderDirectoryPage() {
     </header>
     <div className="listing-search">
       <div className="wrap listing-search__inner listing-search__inner--providers">
-        <Input label="Search providers" name="provider-search" placeholder="Name, service, or specialization" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <Input label="Search providers" name="provider-search" placeholder="Name, service, or specialization" value={query} onChange={(event) => setQueryValue(event.target.value)} />
         <Input label="Locality or city" name="provider-locality" placeholder="e.g. Bengaluru, Indiranagar" value={locality} onChange={(event) => setLocality(event.target.value)} />
-        <Input label="PIN code" name="provider-pin" inputMode="numeric" maxLength={6} placeholder="e.g. 560038" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))} />
+        <Input label="PIN code" name="provider-pin" inputMode="numeric" maxLength={6} placeholder="e.g. 560038" value={pin} onChange={(event) => { const value = event.target.value.replace(/\D/g, ''); setPin(value); setSearchParams({ ...(category ? { category } : {}), ...(locality ? { location: locality } : {}), ...(value ? { pin: value } : {}), ...(query ? { q: query } : {}) }) }} />
       </div>
     </div>
     <div className="wrap listing-layout">
@@ -449,11 +329,7 @@ export function ProviderDirectoryPage() {
         <div className="filter-panel__head"><h2>Filter results</h2><button type="button" className="filter-clear" onClick={clearAllFilters}>Clear all</button></div>
         <fieldset className="filter-group">
           <legend>Professional Type</legend>
-          <label className="filter-radio"><input type="radio" name="filter-kind" checked={!kindFilter} onChange={() => setKind('')} /><span>All types</span></label>
-          <label className="filter-radio"><input type="radio" name="filter-kind" checked={kindFilter === 'MANAGER'} onChange={() => setKind('MANAGER')} /><span>Event Manager / Agency</span></label>
-          <label className="filter-radio"><input type="radio" name="filter-kind" checked={kindFilter === 'INDIVIDUAL_SERVICE_PROVIDER'} onChange={() => setKind('INDIVIDUAL_SERVICE_PROVIDER')} /><span>Individual Specialist</span></label>
-          <label className="filter-radio"><input type="radio" name="filter-kind" checked={kindFilter === 'TALENT'} onChange={() => setKind('TALENT')} /><span>Talent & Performer</span></label>
-          <label className="filter-radio"><input type="radio" name="filter-kind" checked={kindFilter === 'WORKER'} onChange={() => setKind('WORKER')} /><span>Event Operations Crew</span></label>
+          <label className="filter-radio"><input type="radio" name="filter-kind" checked readOnly /><span>Verified event agencies</span></label>
         </fieldset>
         <fieldset className="filter-group">
           <legend>Service category</legend>
@@ -470,7 +346,7 @@ export function ProviderDirectoryPage() {
       </aside>
       <section className="results-panel">
         <div className="results-head">
-          <p><strong>{liveProviders.length > 0 ? liveProviders.length : demoItems.length}</strong> event {((liveProviders.length > 0 ? liveProviders.length : demoItems.length) === 1 ? 'professional' : 'professionals')}{locality ? ` in ${locality}` : ''}</p>
+          <p><strong>{liveProviders.length}</strong> verified {liveProviders.length === 1 ? 'agency' : 'agencies'}{locality ? ` in ${locality}` : ''}</p>
         </div>
         {liveData.loading ? (
           <Spinner label="Loading professionals..." />
@@ -478,20 +354,12 @@ export function ProviderDirectoryPage() {
           <div className="directory-list">
             {liveProviders.map((provider, index) => (
               <Reveal className="directory-list__item" key={provider.id} delay={Math.min(index, 4) * 70}>
-                <PublicProviderCard
-                  provider={provider}
-                  isInitiallyConnected={connectedIds.has(provider.id) || (Boolean(provider.username) && connectedIds.has(provider.username!))}
-                  onConnected={(id) => setLocallyConnectedIds((prev) => new Set([...prev, id]))}
-                />
+                <PublicProviderCard provider={provider} />
               </Reveal>
             ))}
           </div>
-        ) : demoItems.length > 0 ? (
-          <div className="directory-list">
-            {demoItems.map((provider, index) => <Reveal className="directory-list__item" key={provider.id} delay={Math.min(index, 4) * 70}><DemoProviderCard provider={provider} /></Reveal>)}
-          </div>
         ) : (
-          <EmptyState title="No professionals found" description="Adjust your search, service category, or location filters." action={<Button type="button" variant="secondary" onClick={clearAllFilters}>Clear filters</Button>} />
+          <EmptyState title="No eligible agencies found" description="Try a different search, service category, or city. Only verified event agencies with a published profile appear here." action={<Button type="button" variant="secondary" onClick={clearAllFilters}>Clear filters</Button>} />
         )}
       </section>
     </div>
@@ -621,17 +489,22 @@ function resolveServiceBackground(
 
 export function ProviderProfilePage() {
   const { providerId, serviceId } = useParams()
-  const auth = useAuth()
-  const user = auth.status === 'authenticated' ? auth.user : null
   const { showToast } = useToast()
-  const navigate = useNavigate()
+  const auth = useAuth()
+  const release = useApiData(() => releaseConfigApi.get(), [], { key: 'provider-profile-release-config', ttlMs: 300_000 })
+  const secureConnectionsEnabled = release.data?.public_features?.secure_customer_manager_connections === true
+  const accountType = auth.status === 'authenticated' ? auth.user.accountType : undefined
+  const connectionData = useApiData(
+    () => (auth.status === 'authenticated' && accountType === 'CUSTOMER' && secureConnectionsEnabled ? networkApi.listConnections() : Promise.resolve([])),
+    [auth.status, accountType, secureConnectionsEnabled],
+    { key: 'customer-profile-connections', enabled: secureConnectionsEnabled && auth.status === 'authenticated' },
+  )
+  const [connectionDialogOpen, setConnectionDialogOpen] = useState(false)
+  const [connectionNote, setConnectionNote] = useState('')
+  const [connectionBusy, setConnectionBusy] = useState(false)
   const [activeTab, setActiveTab] = useState<'overview' | 'about' | 'services' | 'projects' | 'photos' | 'team' | 'coverage' | 'reviews'>(serviceId ? 'services' : 'overview')
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
-  const [showContactModal, setShowContactModal] = useState(false)
-  const [connectingNetwork, setConnectingNetwork] = useState(false)
   const [failedProviderLogo, setFailedProviderLogo] = useState<string | null>(null)
-  const [inNetwork, setInNetwork] = useState(false)
-  const [messagingLoading, setMessagingLoading] = useState(false)
 
   const liveData = useApiData(
     () => marketplaceApi.providerDetail(providerId ?? ''),
@@ -643,30 +516,6 @@ export function ProviderProfilePage() {
     if (!serviceId || !liveProvider) return
     requestAnimationFrame(() => document.getElementById(`provider-service-${serviceId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }, [serviceId, liveProvider])
-
-  const connectionsData = useApiData(
-    () => (user ? networkApi.listConnections().catch(() => []) : Promise.resolve([])),
-    [user]
-  )
-
-  useEffect(() => {
-    if (!liveProvider || !connectionsData.data) return
-    const isConn = connectionsData.data.some((c) => {
-      const pId = liveProvider.id
-      const pUser = (liveProvider as any).user_id
-      const pUsername = (liveProvider.username || '').toLowerCase()
-      return (
-        c.provider === pId ||
-        (pUser && c.provider === pUser) ||
-        (c.provider_username && c.provider_username.toLowerCase() === pUsername)
-      )
-    })
-    setInNetwork(isConn)
-  }, [liveProvider, connectionsData.data])
-
-  const demoProvider = useMemo(() => {
-    return demoProviders.find((item) => item.id === providerId)
-  }, [providerId])
 
   const startingPrice = useMemo(() => {
     if (!liveProvider) return null
@@ -713,59 +562,6 @@ export function ProviderProfilePage() {
     )
   }
 
-  // Fallback to demo profile if not found in live database
-  if (!liveProvider && demoProvider) {
-    return (
-      <div className="listing-page">
-        <header className="profile-hero">
-          <div className="wrap">
-            <Breadcrumb items={[{ label: 'Home', href: routes.home }, { label: 'Professionals', href: routes.providers }, { label: demoProvider.name }]} />
-            <div className="profile-hero__layout">
-              <div className="profile-hero__media" aria-hidden="true"><span>{providerInitials(demoProvider.name)}</span><small><Icon name={categoryIconName(categoryName(demoProvider.categories[0] ?? ''))} size={16} /></small></div>
-              <div className="profile-hero__copy">
-                <span className="eyebrow">Preview profile</span>
-                <h1>{demoProvider.name}</h1>
-                <p className="profile-hero__location">{demoProvider.locality}, {demoProvider.city} · {demoProvider.pinCode}</p>
-                <div className="profile-hero__tags">{demoProvider.categories.map((slug) => <Badge key={slug}>{categoryName(slug)}</Badge>)}<Badge tone="warning">Demo profile</Badge></div>
-              </div>
-              <div className="profile-hero__actions">
-                <ButtonLink to={routes.customer.newRequest}>Request a quote</ButtonLink>
-              </div>
-            </div>
-          </div>
-        </header>
-        <div className="wrap profile-layout">
-          <div className="profile-main">
-            <section className="profile-section">
-              <h2>About</h2>
-              <p>{demoProvider.description}</p>
-            </section>
-            <section className="profile-section">
-              <h2>Services</h2>
-              <div className="profile-services">{demoProvider.categories.map((slug) => <div key={slug}><span>{categoryName(slug)}</span><small>Service category</small></div>)}</div>
-            </section>
-            <section className="profile-section">
-              <h2>Coverage</h2>
-              <ul className="profile-coverage">{demoProvider.coverage.map((location) => <li key={location}>{location}</li>)}</ul>
-            </section>
-            <section className="profile-section">
-              <h2>Showcase</h2>
-              <div className="portfolio-grid">{demoProvider.portfolio.map((item, index) => <div className={`portfolio-sample portfolio-sample--${index + 1}`} key={item}><span>SAMPLE WORK</span><strong>{item}</strong></div>)}</div>
-            </section>
-          </div>
-          <aside className="profile-aside">
-            <Card className="profile-request">
-              <span className="eyebrow">Enquiry</span>
-              <h2>Request a Quote</h2>
-              <p>Planning an event? Describe your occasion to receive tailored proposals.</p>
-              <ButtonLink to={routes.customer.newRequest}>Start an event request</ButtonLink>
-            </Card>
-          </aside>
-        </div>
-      </div>
-    )
-  }
-
   if (liveData.loading) {
     return (
       <div className="wmg-page" style={{ padding: '4rem 1rem' }}>
@@ -793,61 +589,11 @@ export function ProviderProfilePage() {
   }
 
   const p: ApiProviderDetail = liveProvider
+  const existingConnection = connectionData.data?.find((item) => item.provider_profile_id === p.id)
   const primaryCity = p.coverage[0]?.city || ''
   const primaryState = p.coverage[0]?.state || ''
   const primaryLocality = p.coverage[0]?.locality || ''
   const locationDisplay = [primaryLocality, primaryCity, primaryState].filter(Boolean).join(', ')
-
-  const quoteRequestUrl = `${routes.customer.newRequest}?provider=${encodeURIComponent(p.id)}&category=${encodeURIComponent(p.primary_category || p.categories[0] || '')}&providerName=${encodeURIComponent(p.display_name)}`
-
-  async function handleAddToNetwork() {
-    if (!user) {
-      navigate(`${routes.auth.login}?next=${encodeURIComponent(window.location.pathname)}`)
-      return
-    }
-    if (user.id === p.id || user.id === (p as any).user_id || (user.username && user.username === p.username)) {
-      showToast('This is your own profile.', 'info')
-      return
-    }
-    if (inNetwork) {
-      showToast(`${p.display_name} is already in your network.`, 'info')
-      return
-    }
-    setConnectingNetwork(true)
-    try {
-      await networkApi.connect(p.id, p.username || undefined, 'Connected from Provider Profile')
-      setInNetwork(true)
-      showToast(`Added ${p.display_name} to your network!`, 'success')
-    } catch (err: any) {
-      const msg = err instanceof Error ? err.message : 'Could not add to network.'
-      showToast(msg, 'error')
-    } finally {
-      setConnectingNetwork(false)
-    }
-  }
-
-  async function handleMessagePrivately() {
-    if (!user) {
-      navigate(`${routes.auth.login}?next=${encodeURIComponent(window.location.pathname)}`)
-      return
-    }
-    if (user.id === p.id || user.id === (p as any).user_id || (user.username && user.username === p.username)) {
-      showToast('This is your own profile.', 'info')
-      return
-    }
-    setMessagingLoading(true)
-    const isProviderOnly = auth.status === 'authenticated' && auth.roles.includes('PROVIDER') && !auth.roles.includes('CUSTOMER')
-    const targetRoute = isProviderOnly ? routes.provider.customerNetwork : routes.customer.network
-    try {
-      const conv = await networkApi.startConversation(p.id)
-      navigate(`${targetRoute}?convId=${conv.id}&userId=${p.id}`)
-    } catch {
-      // If start failed (e.g. offline/network), navigate anyway with query params so destination loads/initiates it
-      navigate(`${targetRoute}?userId=${p.id}`)
-    } finally {
-      setMessagingLoading(false)
-    }
-  }
 
   async function handleShare() {
     const shareUrl = window.location.href
@@ -923,35 +669,10 @@ export function ProviderProfilePage() {
                     <Clock size={15} color="var(--color-orange)" /> {p.availability_note}
                   </span>
                 )}
-                {p.contact && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Phone size={15} color="var(--color-orange)" /> {p.contact}
-                  </span>
-                )}
               </div>
             </div>
 
             <div className="wmg-hero-actions">
-              <button
-                type="button"
-                className={`wmg-action-btn ${inNetwork ? 'wmg-action-btn--connected' : 'wmg-action-btn--primary'}`}
-                onClick={handleAddToNetwork}
-                disabled={connectingNetwork}
-              >
-                <Icon name={inNetwork ? 'circleCheck' : 'network'} size={15} />
-                {inNetwork ? 'In Network' : connectingNetwork ? 'Adding...' : 'Add to Network'}
-              </button>
-
-              <button
-                type="button"
-                className="wmg-action-btn wmg-action-btn--secondary"
-                onClick={handleMessagePrivately}
-                disabled={messagingLoading}
-              >
-                <Icon name="message" size={15} />
-                {messagingLoading ? 'Opening...' : 'Message Privately'}
-              </button>
-
               <button
                 type="button"
                 className="wmg-action-btn wmg-action-btn--secondary"
@@ -1000,9 +721,6 @@ export function ProviderProfilePage() {
           <button type="button" className={`wmg-nav-tab ${activeTab === 'services' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('services')}>Services & Pricing</button>
           <button type="button" className={`wmg-nav-tab ${activeTab === 'projects' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('projects')}>Projects & Work</button>
           <button type="button" className={`wmg-nav-tab ${activeTab === 'photos' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('photos')}>Photo Gallery ({photos.length})</button>
-          {p.kind === 'MANAGER' && p.team_members && p.team_members.length > 0 && (
-            <button type="button" className={`wmg-nav-tab ${activeTab === 'team' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('team')}>Team ({p.team_members.length})</button>
-          )}
           <button type="button" className={`wmg-nav-tab ${activeTab === 'coverage' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('coverage')}>Service Coverage ({p.coverage.length})</button>
           <button type="button" className={`wmg-nav-tab ${activeTab === 'reviews' ? 'wmg-nav-tab--active' : ''}`} onClick={() => setActiveTab('reviews')}>Reviews</button>
         </div>
@@ -1310,28 +1028,6 @@ export function ProviderProfilePage() {
             </div>
           )}
 
-          {/* Team Tab (for Manager) */}
-          {activeTab === 'team' && p.kind === 'MANAGER' && (
-            <div className="wmg-card-section">
-              <h2>Team & Event Management Staff</h2>
-              <p style={{ color: 'var(--color-text-muted)', marginBottom: '1.5rem' }}>Key event coordinators and production assistants on this manager's platform team.</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
-                {(p.team_members || []).map((member, index) => (
-                  <div key={`${member}-${index}`} className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <span className="pro-card__monogram" style={{ width: '42px', height: '42px', fontSize: '1rem', background: 'var(--color-burgundy)', color: '#fff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {providerInitials(member)}
-                      </span>
-                      <div>
-                        <strong>{member}</strong>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Event Production Team</div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Service Coverage Tab */}
           {activeTab === 'coverage' && (
@@ -1375,32 +1071,31 @@ export function ProviderProfilePage() {
             </div>
 
             <div className="wmg-enquiry-actions">
-              <Link to={quoteRequestUrl} className="wmg-btn-quote">
-                Request a Quote
-              </Link>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  if (auth.status === 'authenticated') {
-                    setShowContactModal(true)
-                  } else {
-                    window.location.href = `${routes.auth.login}?next=${encodeURIComponent(window.location.pathname)}`
-                  }
-                }}
-              >
-                {auth.status === 'authenticated' ? 'Contact Supplier' : 'Sign in to Contact'}
-              </Button>
+              {secureConnectionsEnabled && auth.status === 'authenticated' && accountType === 'CUSTOMER' ? (
+                existingConnection?.status === 'PENDING' ? <Button type="button" variant="secondary" disabled>Request sent</Button>
+                  : existingConnection?.status === 'ACCEPTED' ? <Button type="button" variant="secondary" disabled>Connected</Button>
+                    : existingConnection?.is_restricted ? <Button type="button" variant="secondary" disabled>Connection unavailable</Button>
+                      : <Button type="button" onClick={() => setConnectionDialogOpen(true)}>Connect with this agency</Button>
+              ) : <p className="dashboard-subtle">Contact and quotation workflows remain controlled by the event request process.</p>}
             </div>
 
             <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid var(--color-border)', fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <div><Icon name="shieldCheck" size={16} /> Verified Platform Supplier</div>
-              <div><Icon name="quote" size={16} /> Direct Quotation & Booking</div>
+              <div><Icon name="quote" size={16} /> Structured procurement workflow</div>
               <div><Icon name="mapPin" size={16} /> Explicit Location Coverage Guarantee</div>
             </div>
           </div>
         </aside>
       </div>
+
+      {connectionDialogOpen && <Modal open title={`Connect with ${p.display_name}`} onClose={() => { if (!connectionBusy) setConnectionDialogOpen(false) }}>
+        <p>Send a consent-based connection request. This does not start messaging or request a quotation.</p>
+        <Textarea label="Introductory context (optional)" name="connection-note" rows={4} maxLength={1000} value={connectionNote} onChange={(event) => setConnectionNote(event.target.value)} />
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '1rem' }}>
+          <Button type="button" variant="quiet" disabled={connectionBusy} onClick={() => setConnectionDialogOpen(false)}>Cancel</Button>
+          <Button type="button" disabled={connectionBusy} onClick={() => { setConnectionBusy(true); networkApi.requestConnection(p.id, connectionNote).then(() => { showToast('Connection request sent.', 'success'); setConnectionDialogOpen(false); setConnectionNote(''); connectionData.reload() }).catch((error: unknown) => showToast(error instanceof Error ? error.message : 'Could not send connection request.', 'error')).finally(() => setConnectionBusy(false)) }}>Send request</Button>
+        </div>
+      </Modal>}
 
       {/* Mobile Fixed Bottom Action Bar */}
       <div className="wmg-mobile-action-bar">
@@ -1408,8 +1103,8 @@ export function ProviderProfilePage() {
           <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', display: 'block' }}>Starting price</span>
           <strong style={{ fontSize: '1.1rem', color: 'var(--color-burgundy)' }}>{startingPrice ? formatPaise(startingPrice) : 'On Request'}</strong>
         </div>
-        <Link to={quoteRequestUrl} className="wmg-btn-quote" style={{ padding: '0.65rem 1.25rem !important' }}>
-          Request a Quote
+        <Link to={routes.providers} className="wmg-btn-quote" style={{ padding: '0.65rem 1.25rem !important' }}>
+          Back to agencies
         </Link>
       </div>
 
@@ -1423,26 +1118,6 @@ export function ProviderProfilePage() {
         />
       )}
 
-      {/* Contact Supplier Modal */}
-      {showContactModal && (
-        <Modal open title={`Contact ${p.display_name}`} onClose={() => setShowContactModal(false)}>
-          <div className="modal-stack">
-            <p>You can reach {p.display_name} directly regarding availability or specific requirements:</p>
-            <div style={{ background: 'var(--color-surface-subtle, #f8f9fa)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
-              <div><strong>Business Contact:</strong> {p.contact || 'Registered through platform'}</div>
-              {p.availability_note && <div style={{ marginTop: '0.5rem' }}><strong>Availability:</strong> {p.availability_note}</div>}
-              {p.website && <div style={{ marginTop: '0.5rem' }}><strong>Website:</strong> <a href={p.website} target="_blank" rel="noopener noreferrer">{p.website}</a></div>}
-            </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
-              For formal price quotes and booking protection, please use the official Request a Quote workflow.
-            </p>
-            <div className="modal-actions">
-              <Button type="button" variant="secondary" onClick={() => setShowContactModal(false)}>Close</Button>
-              <ButtonLink to={quoteRequestUrl}>Request a Quote Now</ButtonLink>
-            </div>
-          </div>
-        </Modal>
-      )}
     </div>
   )
 }

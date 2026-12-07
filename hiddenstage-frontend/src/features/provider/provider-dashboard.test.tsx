@@ -8,6 +8,7 @@ import { AuthProvider } from '../../app/auth/AuthProvider'
 import { profilesApi } from '../../shared/api/backend/profiles'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { networkApi } from '../../shared/api/backend/network'
+import { releaseConfigApi } from '../../shared/api/backend/release'
 import type { ApiProviderProfile, ProviderKind } from '../../shared/api/backend/types'
 import { routes } from '../../app/routes/routePaths'
 import ProviderPages from './ProviderPages'
@@ -57,6 +58,21 @@ function providerProfile(kind: ProviderKind): ApiProviderProfile {
 
 function renderWorkspace(kind: ProviderKind) {
   vi.spyOn(profilesApi, 'getProviderProfile').mockResolvedValue(providerProfile(kind))
+  vi.spyOn(releaseConfigApi, 'get').mockResolvedValue({
+    version: 'test',
+    default_market: 'CORPORATE',
+    enabled_public_markets: ['CORPORATE'],
+    corporate_experiences: [],
+    enabled_public_event_categories: [],
+    public_service_category_codes: [],
+    public_features: {
+      secure_customer_manager_connections: true,
+      execution_management: true,
+      worker_marketplace: true,
+      associated_provider_networks: true,
+      restricted_messaging: false,
+    },
+  })
   const router = createMemoryRouter(
     [{
       path: '/provider',

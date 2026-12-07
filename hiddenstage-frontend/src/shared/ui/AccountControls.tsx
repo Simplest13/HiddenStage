@@ -8,6 +8,8 @@ import { Avatar } from './primitives'
 import { Icon } from './Icon'
 import { ThemeToggle } from './ThemeToggle'
 import { NotificationDropdown } from './NotificationDropdown'
+import { releaseConfigApi } from '../api/backend/release'
+import { useApiData } from '../api/backend/useApiData'
 
 export interface AccountControlsProps {
   variant?: 'public' | 'workspace'
@@ -18,9 +20,11 @@ export function AccountControls({ variant = 'workspace', audience = 'customer' }
   const auth = useAuth()
   const navigate = useNavigate()
   const [unreadMessages, setUnreadMessages] = useState(0)
+  const release = useApiData(() => releaseConfigApi.get(), [], { key: 'account-release-config', ttlMs: 300_000 })
 
   const isAuthenticated = auth.status === 'authenticated'
   const isProvider = isAuthenticated && (auth.user?.accountType === 'PROVIDER' || auth.roles.includes('PROVIDER'))
+  const messagingEnabled = release.data?.public_features?.restricted_messaging === true
 
   const messagesPath = isProvider
     ? routes.provider.customerNetwork
@@ -39,7 +43,9 @@ export function AccountControls({ variant = 'workspace', audience = 'customer' }
     : routes.app.settings
 
   useEffect(() => {
-    if (!isAuthenticated) return
+    if (!isAuthenticated || !messagingEnabled) {
+      return
+    }
 
     let isMounted = true
 
@@ -72,7 +78,7 @@ export function AccountControls({ variant = 'workspace', audience = 'customer' }
       unsubscribe()
       clearInterval(timer)
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, messagingEnabled])
 
   if (!isAuthenticated) {
     return null
@@ -94,8 +100,8 @@ export function AccountControls({ variant = 'workspace', audience = 'customer' }
       {/* 1. Theme toggle */}
       <ThemeToggle />
 
-      {/* 2. Messages button */}
-      <button
+      {/* Messaging stays absent until the secure lifecycle is released. */}
+      {messagingEnabled && <button
         type="button"
         className="account-control-btn messages-btn"
         aria-label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'}
@@ -143,7 +149,7 @@ export function AccountControls({ variant = 'workspace', audience = 'customer' }
             {unreadMessages > 9 ? '9+' : unreadMessages}
           </span>
         )}
-      </button>
+      </button>}
 
       {/* 3. Notifications dropdown */}
       <NotificationDropdown />

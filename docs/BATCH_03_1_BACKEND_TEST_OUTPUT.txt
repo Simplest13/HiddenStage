@@ -1,0 +1,157 @@
+Creating test database for alias 'default'...
+2026-12-06 01:40:50,598 WARNING django.request Bad Request: /api/v1/auth/avatar/
+2026-12-06 01:40:50,606 WARNING django.request Bad Request: /api/v1/auth/avatar/
+..2026-12-06 01:40:52,189 WARNING django.request Bad Request: /api/v1/auth/avatar/
+2026-12-06 01:40:52,462 WARNING django.request Not Found: /api/v1/auth/avatars/nonexistent_avatar.png
+.2026-12-06 01:40:52,845 WARNING django.request Bad Request: /api/v1/auth/register/
+...2026-12-06 01:40:55,550 ERROR apps.accounts.views Verification email delivery failed for user a95bf3d2-3832-4300-a696-1dd12f3e0edd
+Traceback (most recent call last):
+  File "C:\Users\Admin\OneDrive\Desktop\HiddenStage Code\HiddenStage\hiddenstage-backend\apps\accounts\views.py", line 85, in post
+    send_verification_email(user, raw_token)
+  File "C:\Python312\Lib\unittest\mock.py", line 1134, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python312\Lib\unittest\mock.py", line 1138, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python312\Lib\unittest\mock.py", line 1193, in _execute_mock_call
+    raise effect
+RuntimeError
+.2026-12-06 01:40:55,922 WARNING django.request Bad Request: /api/v1/auth/register/
+2026-12-06 01:40:55,928 WARNING django.request Bad Request: /api/v1/auth/register/
+2026-12-06 01:40:55,963 WARNING django.request Bad Request: /api/v1/auth/register/
+..2026-12-06 01:40:56,625 WARNING django.request Bad Request: /api/v1/auth/register/
+.2026-12-06 01:40:56,920 WARNING django.request Bad Request: /api/v1/auth/email/verify/
+.2026-12-06 01:40:57,219 WARNING django.request Forbidden: /api/v1/events/
+..2026-12-06 01:40:57,964 WARNING django.request Forbidden: /api/v1/events/
+...2026-12-06 01:40:59,290 WARNING django.request Forbidden: /api/v1/auth/login/
+.2026-12-06 01:40:59,712 WARNING django.request Forbidden: /api/v1/auth/logout/
+..............2026-12-06 01:41:03,999 WARNING django.request Forbidden: /api/v1/admin/overview/
+2026-12-06 01:41:04,902 WARNING django.request Forbidden: /api/v1/admin/overview/
+2026-12-06 01:41:05,833 WARNING django.request Forbidden: /api/v1/admin/overview/
+2026-12-06 01:41:05,841 WARNING django.request Forbidden: /api/v1/admin/users/
+2026-12-06 01:41:05,855 WARNING django.request Forbidden: /api/v1/admin/users/
+2026-12-06 01:41:05,873 WARNING django.request Forbidden: /api/v1/admin/users/
+2026-12-06 01:41:05,881 WARNING django.request Forbidden: /api/v1/admin/providers/
+2026-12-06 01:41:05,886 WARNING django.request Forbidden: /api/v1/admin/providers/
+2026-12-06 01:41:05,890 WARNING django.request Forbidden: /api/v1/admin/providers/
+2026-12-06 01:41:05,907 WARNING django.request Forbidden: /api/v1/admin/businesses/
+2026-12-06 01:41:05,919 WARNING django.request Forbidden: /api/v1/admin/businesses/
+2026-12-06 01:41:05,926 WARNING django.request Forbidden: /api/v1/admin/businesses/
+2026-12-06 01:41:05,938 WARNING django.request Forbidden: /api/v1/admin/events/
+2026-12-06 01:41:05,951 WARNING django.request Forbidden: /api/v1/admin/events/
+2026-12-06 01:41:05,960 WARNING django.request Forbidden: /api/v1/admin/events/
+2026-12-06 01:41:05,980 WARNING django.request Forbidden: /api/v1/admin/commitments/
+2026-12-06 01:41:05,992 WARNING django.request Forbidden: /api/v1/admin/commitments/
+2026-12-06 01:41:05,998 WARNING django.request Forbidden: /api/v1/admin/commitments/
+2026-12-06 01:41:06,012 WARNING django.request Forbidden: /api/v1/admin/categories/
+2026-12-06 01:41:06,035 WARNING django.request Forbidden: /api/v1/admin/categories/
+2026-12-06 01:41:06,042 WARNING django.request Forbidden: /api/v1/admin/categories/
+2026-12-06 01:41:06,058 WARNING django.request Forbidden: /api/v1/admin/audit/
+2026-12-06 01:41:06,065 WARNING django.request Forbidden: /api/v1/admin/audit/
+2026-12-06 01:41:06,071 WARNING django.request Forbidden: /api/v1/admin/audit/
+...2026-12-06 01:41:11,828 WARNING django.request Forbidden: /api/v1/admin/triage/
+2026-12-06 01:41:11,836 WARNING django.request Forbidden: /api/v1/admin/triage/provider_verification/2ba32b67-9e58-4bd1-86a5-a7540d78860f/note/
+....2026-12-06 01:41:15,897 WARNING django.request Bad Request: /api/v1/admin/triage/bad-type/ffffffff-ffff-ffff-ffff-ffffffffffff/note/
+.2026-12-06 01:41:16,566 WARNING django.request Not Found: /api/v1/admin/triage/event_request/ffffffff-ffff-ffff-ffff-ffffffffffff/note/
+.2026-12-06 01:41:17,297 WARNING django.request Bad Request: /api/v1/admin/users/74827863-48dd-490f-b971-37a9e2775656/
+.2026-12-06 01:41:18,301 WARNING django.request Forbidden: /api/v1/provider/reports/commitments.csv
+2026-12-06 01:41:18,323 WARNING django.request Forbidden: /api/v1/provider/reports/commitments.csv
+...2026-12-06 01:41:26,489 WARNING django.request Gone: /api/v1/payments/pay/
+..2026-12-06 01:41:31,527 WARNING django.request Bad Request: /api/v1/quotations/a7a750ab-c898-4f1f-9492-46cfad5f36a1/acceptance/
+..2026-12-06 01:41:37,704 WARNING django.request Bad Request: /api/v1/quotations/99e070e9-c3d1-4fb0-a310-506fc45a939c/acceptance/
+.2026-12-06 01:41:39,874 WARNING django.request Bad Request: /api/v1/quotations/a0621afd-5219-439d-81df-a5ef96039836/acceptance/
+.2026-12-06 01:41:41,729 WARNING django.request Bad Request: /api/v1/quotations/b74a6f32-b315-4073-84a4-1d1a47ed55ef/acceptance/
+...2026-12-06 01:41:48,219 WARNING django.request Forbidden: /api/v1/commitments/1e2ed325-6000-4749-9720-86fb335892ee/
+.2026-12-06 01:41:49,879 WARNING django.request Conflict: /api/v1/quotations/2f7894fd-f809-4372-a06b-81d5ea36375d/acceptance/
+.2026-12-06 01:41:51,494 WARNING django.request Forbidden: /api/v1/quotations/2a9c87cf-612a-424f-9725-6be663fb6747/acceptance/
+.2026-12-06 01:41:52,854 WARNING django.request Forbidden: /api/v1/quotations/6204afcd-3267-4f21-9244-f8383081f96e/acceptance/
+.2026-12-06 01:41:54,820 WARNING django.request Forbidden: /api/v1/commitments/092fb471-dcb3-413a-81bf-266dd6ccb301/release/
+.2026-12-06 01:41:57,229 WARNING django.request Conflict: /api/v1/quotations/85ff38bf-fe16-433f-8ee7-40d84fb402d8/acceptance/
+.2026-12-06 01:41:59,356 WARNING django.request Conflict: /api/v1/commitments/f0cc1139-f37e-4702-8fb1-5b5801028164/release/
+.2026-12-06 01:42:01,243 WARNING django.request Bad Request: /api/v1/quotations/1928dd65-cfe2-47ba-98a0-10217cac6e2f/acceptance/
+.2026-12-06 01:42:02,932 WARNING django.request Bad Request: /api/v1/quotations/ba6821f2-d448-454d-84f4-2ca3db4eb827/acceptance/
+..........2026-12-06 01:42:03,929 WARNING django.request Bad Request: /api/v1/locations/cities/
+.......2026-12-06 01:42:08,615 WARNING django.request Forbidden: /api/v1/events/36d372df-5144-452d-8c9b-53346be26a53/attachments/99891275-881c-4251-b3fb-ff20a2d4a3b7/download/
+2026-12-06 01:42:08,636 WARNING django.request Forbidden: /api/v1/events/36d372df-5144-452d-8c9b-53346be26a53/attachments/
+.2026-12-06 01:42:13,305 WARNING django.request Forbidden: /api/v1/events/01fc3136-7c6c-48eb-a5a6-6eda3bfbc509/attachments/875ae599-25bf-4807-8d9f-9178084e4e3a/download/
+...2026-12-06 01:42:21,011 WARNING django.request Bad Request: /api/v1/events/2f0f4606-19fc-4882-bd2e-53ec6110fa0c/attachments/
+.....2026-12-06 01:43:12,936 WARNING django.request Not Found: /api/v1/events/c9a6cbf3-88d7-47bc-a5b4-bd22ebb51252/attachments/65671df2-2027-4b93-9ec3-92f2903e3fb4/download/
+....2026-12-06 01:43:19,607 WARNING django.request Gone: /api/v1/events/693e38a7-e2f5-45d0-837d-588039895797/attachments/9b2f0318-17d1-431b-87fe-0fea954f3156/download/
+..2026-12-06 01:43:22,291 WARNING django.request Forbidden: /api/v1/events/a63f7309-1d59-432f-ac1e-9a817f253b46/attachments/82fa1966-fb39-4b52-aca5-5ab6c09e47ed/download/
+.2026-12-06 01:43:24,964 WARNING django.request Forbidden: /api/v1/events/6f73ad95-189c-49f5-8cdb-29aff24e9081/attachments/dc11e2a0-77b9-4151-b801-f34e7972b233/download/
+.2026-12-06 01:43:26,724 WARNING django.request Bad Request: /api/v1/events/
+..2026-12-06 01:43:28,531 WARNING django.request Bad Request: /api/v1/events/
+.2026-12-06 01:43:29,226 WARNING django.request Bad Request: /api/v1/events/
+..2026-12-06 01:43:31,401 WARNING django.request Bad Request: /api/v1/events/2e965eed-8714-456d-ba87-a8ea975ebe2c/
+....2026-12-06 01:43:35,540 WARNING django.request Bad Request: /api/v1/events/
+2026-12-06 01:43:35,562 WARNING django.request Bad Request: /api/v1/events/
+...2026-12-06 01:43:37,406 WARNING django.request Bad Request: /api/v1/events/
+.2026-12-06 01:43:38,398 WARNING django.request Bad Request: /api/v1/events/9cefb157-7127-484c-8209-0296355ba133/complete/
+...2026-12-06 01:43:42,023 WARNING django.request Bad Request: /api/v1/events/
+.2026-12-06 01:43:44,255 WARNING django.request Bad Request: /api/v1/events/
+.2026-12-06 01:43:50,121 WARNING django.request Bad Request: /api/v1/events/
+.2026-12-06 01:43:52,178 WARNING django.request Forbidden: /api/v1/events/8d89dce6-f062-4842-aba0-d20bcf96eddb/
+..2026-12-06 01:43:54,637 WARNING django.request Bad Request: /api/v1/events/
+.2026-12-06 01:43:56,042 WARNING django.request Conflict: /api/v1/events/6bfb0b44-0d43-4a5e-946f-75207ffdf44b/
+.......2026-12-06 01:44:10,382 WARNING django.request Not Found: /api/v1/providers/a8589d10-ca66-44a4-859f-100e2d58ba57/
+.......2026-12-06 01:44:32,581 WARNING django.request Forbidden: /api/v1/provider/opportunities/
+.2026-12-06 01:44:33,983 WARNING django.request Not Found: /api/v1/providers/5c572a4d-7ef5-4d87-8542-10e99dde5875/
+.............2026-12-06 01:45:43,387 WARNING django.request Forbidden: /api/v1/assignments/
+.2026-12-06 01:45:48,714 WARNING django.request Conflict: /api/v1/network/invitations/9d487438-e884-422c-902f-95b2ac12cff4/accept/
+.2026-12-06 01:46:01,009 WARNING django.request Forbidden: /api/v1/network/invitations/7b427eaa-76be-485d-a924-5cc487396e41/cancel/
+.2026-12-06 01:46:03,075 WARNING django.request Forbidden: /api/v1/network/invitations/ab979232-b012-471d-9f17-1fc88acae7a0/accept/
+...2026-12-06 01:46:13,589 WARNING django.request Conflict: /api/v1/network/invitations/
+.2026-12-06 01:46:25,564 WARNING django.request Forbidden: /api/v1/assignments/
+.2026-12-06 01:46:31,606 WARNING django.request Conflict: /api/v1/network/invitations/a67549ab-f0b5-4d09-ab7c-7a8324f76b82/accept/
+...2026-12-06 01:46:50,738 WARNING django.request Forbidden: /api/v1/network/associations/66ef4fc2-b151-4315-a22f-c59662d3412a/end/
+2026-12-06 01:46:51,677 WARNING django.request Forbidden: /api/v1/network/associations/66ef4fc2-b151-4315-a22f-c59662d3412a/end/
+...2026-12-06 01:46:57,396 WARNING django.request Gone: /api/v1/network/connections/connect/
+2026-12-06 01:46:57,408 WARNING django.request Gone: /api/v1/network/conversations/
+2026-12-06 01:46:57,416 WARNING django.request Gone: /api/v1/network/conversations/d0480b2a-7807-4c94-a426-e0d7999bfca0/messages/
+.2026-12-06 01:46:59,867 WARNING django.request Forbidden: /api/v1/assignments/f59d70f1-5bce-48c4-9be6-356a88ae3728/
+2026-12-06 01:46:59,874 WARNING django.request Forbidden: /api/v1/assignments/f59d70f1-5bce-48c4-9be6-356a88ae3728/
+....2026-12-06 01:47:05,823 WARNING django.request Forbidden: /api/v1/assignments/
+.....2026-12-06 01:47:18,253 WARNING django.request Forbidden: /api/v1/assignments/availability/
+2026-12-06 01:47:19,187 WARNING django.request Forbidden: /api/v1/assignments/availability/
+................2026-12-06 01:47:44,232 WARNING django.request Forbidden: /api/v1/network/stream/
+.....2026-12-06 01:47:57,750 WARNING django.request Forbidden: /api/v1/catalog/categories/custom/
+.2026-12-06 01:47:58,702 WARNING django.request Bad Request: /api/v1/catalog/categories/custom/
+2026-12-06 01:47:58,709 WARNING django.request Bad Request: /api/v1/catalog/categories/custom/
+.2026-12-06 01:48:00,423 WARNING django.request Bad Request: /api/v1/catalog/categories/custom/
+....2026-12-06 01:48:17,624 WARNING django.request Bad Request: /api/v1/me/provider-services/
+.2026-12-06 01:48:20,364 WARNING django.request Bad Request: /api/v1/me/provider-profile/
+..2026-12-06 01:48:24,953 WARNING django.request Bad Request: /api/v1/me/provider-profile/
+.......2026-12-06 01:48:30,787 WARNING django.request Forbidden: /api/v1/network/invitations/d2ece680-0413-4be5-84cd-b4076f07bfa1/accept/
+.....2026-12-06 01:48:44,257 WARNING django.request Not Found: /api/v1/me/portfolio/e2d8af2c-8668-494c-910f-b3084eabca53/
+....2026-12-06 01:48:50,503 WARNING django.request Forbidden: /api/v1/me/provider-profile/photo/
+2026-12-06 01:48:51,414 WARNING django.request Bad Request: /api/v1/me/provider-profile/photo/
+...2026-12-06 01:48:59,520 WARNING django.request Bad Request: /api/v1/me/provider-profile/
+......2026-12-06 01:49:08,216 WARNING django.request Bad Request: /api/v1/me/provider-profile/
+..2026-12-06 01:49:10,999 WARNING django.request Bad Request: /api/v1/me/team/
+.2026-12-06 01:49:13,400 WARNING django.request Forbidden: /api/v1/me/provider-profile/
+....2026-12-06 01:49:20,352 WARNING django.request Conflict: /api/v1/me/provider-profile/verification/
+.2026-12-06 01:49:21,753 WARNING django.request Bad Request: /api/v1/me/provider-profile/verification/
+.2026-12-06 01:49:22,527 WARNING django.request Bad Request: /api/v1/me/provider-profile/verification/
+..2026-12-06 01:49:24,319 WARNING django.request Conflict: /api/v1/me/provider-profile/verification/
+...s.2026-12-06 01:49:32,051 WARNING django.request Bad Request: /api/v1/provider/quotations/1922e3a5-97e4-4d45-9d64-788c93f6ff9e/revisions/e13024a3-9b73-45ab-bd9e-668e8d5d9fc7/
+..2026-12-06 01:49:43,355 WARNING django.request Bad Request: /api/v1/provider/quotations/2a2773d4-3cbb-44f6-94f6-b9c90e87ba85/revisions/bd1e2d4f-5f95-4798-a0cb-1a2bb87f6cf3/
+..2026-12-06 01:49:46,716 WARNING django.request Conflict: /api/v1/provider/quotations/c19b67ba-e502-490c-9a70-f589729f1535/revisions/7199aab6-f025-4ee3-a25f-a8d947564fc3/
+.2026-12-06 01:49:47,797 WARNING django.request Forbidden: /api/v1/provider/quotations/
+.2026-12-06 01:49:48,971 WARNING django.request Forbidden: /api/v1/events/d58d62c9-c905-49d0-9da4-5004b546edbf/quotations/
+..2026-12-06 01:49:50,897 WARNING django.request Forbidden: /api/v1/provider/quotations/d1f52ad8-3f56-4c7d-879e-fe9af93729eb/
+.2026-12-06 01:49:51,852 WARNING django.request Forbidden: /api/v1/provider/quotations/
+..2026-12-06 01:49:53,977 WARNING django.request Bad Request: /api/v1/provider/quotations/
+....2026-12-06 01:50:01,222 WARNING django.request Conflict: /api/v1/events/1411434d-180e-4ef6-9525-d6f60ea92d34/reviews/
+.2026-12-06 01:50:03,525 WARNING django.request Bad Request: /api/v1/events/49802e0b-4e77-4ec8-9a69-0ddb070e09bb/complete/
+.2026-12-06 01:50:05,360 WARNING django.request Forbidden: /api/v1/reviews/d153eb19-b17d-4074-97ae-af5dc8637983/reply/
+2026-12-06 01:50:05,402 WARNING django.request Conflict: /api/v1/reviews/d153eb19-b17d-4074-97ae-af5dc8637983/reply/
+..2026-12-06 01:50:08,220 WARNING django.request Conflict: /api/v1/events/87d733d6-8cb0-42e8-91a9-dc790fcedf93/reviews/
+.ss...........
+----------------------------------------------------------------------
+Ran 273 tests in 578.208s
+
+OK (skipped=3)
+Destroying test database for alias 'default'...
+Found 273 test(s).
+System check identified no issues (0 silenced).

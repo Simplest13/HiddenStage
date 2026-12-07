@@ -53,6 +53,7 @@ def run_settings(database_url: str | None, extra_env: dict[str, str] | None = No
     env["DJANGO_ENV_FILE"] = ""
     # The surrounding suite may set this; each case opts in explicitly instead.
     env.pop("ALLOW_REMOTE_TEST_DB", None)
+    env.pop("HIDDENSTAGE_LOCAL_RUNTIME", None)
     if database_url is None:
         env.pop("DATABASE_URL", None)
     else:
@@ -126,6 +127,15 @@ class DatabaseUrlTests(SimpleTestCase):
         )
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["host"], "127.0.0.1")
+
+    def test_local_runtime_refuses_a_remote_database(self):
+        result = run_settings(
+            "postgresql://user:secret@ep-example-123.us-east-2.aws.neon.tech/neondb",
+            {"HIDDENSTAGE_LOCAL_RUNTIME": "1"},
+        )
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "ImproperlyConfigured")
+        self.assertIn("HIDDENSTAGE_LOCAL_RUNTIME", result["message"])
 
     def test_without_url_the_discrete_variables_still_apply(self):
         # An empty value counts as unset, so the POSTGRES_* path stays available.

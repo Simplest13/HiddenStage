@@ -1,0 +1,12 @@
+import type { CorporateExperienceKey } from '../../shared/theme/types'
+
+export const experienceContent: Record<CorporateExperienceKey, { image: string; summary: string; requirements: string[]; services: string[] }> = {
+  EXECUTIVE: { image: '/events/corporate-stage.jpg', summary: 'Conferences, leadership summits and seminars shaped around a clear agenda and a confident guest experience.', requirements: ['Agenda and run-of-show planning', 'Stage, AV and production scope', 'Guest flow and hospitality'], services: ['planning', 'spaces', 'event-hosting', 'dj-and-sound'] },
+  BRAND_ACTIVATION: { image: '/events/brand-activation.jpg', summary: 'Product launches, promotions and roadshows that turn a message into a moment people remember.', requirements: ['Brand expression and set design', 'Audience and guest journey', 'Production and content requirements'], services: ['planning', 'decor-and-styling', 'photography', 'videography'] },
+  GALA: { image: '/events/gala.jpg', summary: 'Awards, annual celebrations and corporate dinners with an atmosphere that feels considered from arrival to last course.', requirements: ['Venue and table setting', 'Food, beverage and service', 'Entertainment and programme moments'], services: ['spaces', 'food-and-drink', 'music-and-performance', 'decor-and-styling'] },
+  EXPO: { image: '/events/corporate-stage.jpg', summary: 'Exhibitions, trade shows and conventions with the structure to move people, content and suppliers together.', requirements: ['Floor plan and exhibitor flow', 'Build, lighting and AV', 'Registration and guest operations'], services: ['spaces', 'planning', 'dj-and-sound', 'event-hosting'] },
+  CONNECT: { image: '/events/decor.jpg', summary: 'Employee engagement, team building and offsites designed to make space for useful connection.', requirements: ['Group size and participation', 'Location and accessibility', 'Activities, food and facilitation'], services: ['spaces', 'food-and-drink', 'event-hosting', 'music-and-performance'] },
+  INNOVATION: { image: '/events/stage-lighting.jpg', summary: 'Technology summits, workshops and corporate hackathons where the room needs to keep pace with the ideas.', requirements: ['Workshop and breakout formats', 'Reliable technical production', 'Catering and participant support'], services: ['spaces', 'planning', 'dj-and-sound', 'food-and-drink'] },
+}
+
+export const corporateExperienceKeys = Object.keys(experienceContent) as CorporateExperienceKey[]

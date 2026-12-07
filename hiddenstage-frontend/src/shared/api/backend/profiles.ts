@@ -19,11 +19,33 @@ export type CustomerProfilePayload = {
   state: string
   avatar?: string | null
   bio?: string
+  organization?: {
+    name?: string
+    description?: string
+    industry?: string
+    company_size?: string
+    website?: string
+    logo?: string | null
+    pin_code?: string
+    locality?: string
+    city?: string
+    state?: string
+  } | null
+  representative?: {
+    designation?: string
+    department?: string
+  }
 }
 
 export type ProviderProfilePayload = {
   display_name: string
   kind: ProviderKind
+  business?: {
+    name: string
+    description?: string
+    city?: string
+    state?: string
+  }
   description: string
   contact: string
   categories: string[]
@@ -65,6 +87,9 @@ export const profilesApi = {
   },
   saveCustomerProfile(payload: CustomerProfilePayload) {
     return apiRequest<ApiCustomerProfile>('/me/customer-profile/', { method: 'PUT', ...jsonBody(payload) })
+  },
+  patchCustomerProfile(payload: Partial<CustomerProfilePayload>) {
+    return apiRequest<ApiCustomerProfile>('/me/customer-profile/', { method: 'PATCH', ...jsonBody(payload) })
   },
   async getProviderProfile() {
     return apiRequest<ApiProviderProfile | null>('/me/provider-profile/')

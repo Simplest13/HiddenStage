@@ -9,9 +9,12 @@ from datetime import time, timedelta
 from django.utils import timezone
 
 from apps.accounts.models import User, UserRole
-from apps.events.models import Event, EventStatus, ServiceRequirement
+from apps.events.models import Event, EventCategory, EventStatus, Market, ServiceRequirement
 from apps.events.services import create_event_with_requirements
 from apps.profiles.models import (
+    Business,
+    BusinessOrganizationType,
+    BusinessRepresentative,
     CustomerProfile,
     ProviderCoverage,
     ProviderProfile,
@@ -58,12 +61,25 @@ def make_user(email, role=UserRole.CUSTOMER, verified=True):
 def make_customer(email="customer@example.com", complete=True, verified=True):
     user = make_user(email, UserRole.CUSTOMER, verified=verified)
     if complete:
+        business = Business.objects.create(
+            name="Test Customer Organization",
+            industry="TECHNOLOGY",
+            organization_type=BusinessOrganizationType.CUSTOMER_ORGANIZATION,
+        )
         CustomerProfile.objects.create(
             user=user,
+            business=business,
             pin_code="560001",
             locality="MG Road",
             city="Bengaluru",
             state="Karnataka",
+        )
+        BusinessRepresentative.objects.create(
+            business=business,
+            user=user,
+            role="PRIMARY",
+            designation="Test Representative",
+            department="Operations",
         )
     return user
 
@@ -80,6 +96,10 @@ def make_provider(
     profile = ProviderProfile.objects.create(
         user=user, display_name="Test Studio", contact="+919812345678"
     )
+    profile.business = Business.objects.create(
+        name="Test Studio", organization_type="EVENT_AGENCY"
+    )
+    profile.save(update_fields=["business"])
     for code in categories:
         ProviderService.objects.create(
             provider=profile, category=ServiceCategory.objects.get(code=code)
@@ -97,10 +117,19 @@ def make_provider(
 
 def make_event(customer, category="photography", submit=True, **overrides):
     ensure_categories()
+    market, _ = Market.objects.get_or_create(
+        code="CORPORATE", defaults={"name": "Corporate", "sort_order": 0}
+    )
+    event_category, _ = EventCategory.objects.get_or_create(
+        market=market,
+        code="CONFERENCE",
+        defaults={"name": "Conference", "experience_key": "EXECUTIVE"},
+    )
     today = timezone.localdate()
     payload = {
         "name": "Rooftop dinner",
         "event_type": "Private dinner",
+        "event_category": event_category,
         "event_date": today + timedelta(days=30),
         "start_time": time(18, 0),
         "end_time": time(22, 0),

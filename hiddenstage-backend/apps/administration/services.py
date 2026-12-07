@@ -214,6 +214,15 @@ def set_provider_verification(
     if profile is None:
         raise NotFound("Provider profile not found.")
 
+    if (
+        verification_status == VerificationStatus.VERIFIED
+        and profile.kind == ProviderKind.MANAGER
+        and (not profile.business_id or not profile.business or not profile.business.name.strip())
+    ):
+        raise ValidationError(
+            {"verification_status": "A Manager must have a valid business identity before approval."}
+        )
+
     previous = profile.verification_status
     profile.verification_status = verification_status
     profile.save(update_fields=["verification_status", "updated_at"])

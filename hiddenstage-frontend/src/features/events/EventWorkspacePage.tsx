@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useMatches, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { customerEventEditPath, routes } from '../../app/routes/routePaths'
 import { Icon } from '../../shared/ui/Icon'
+import { VibeScope } from '../../shared/theme/VibeProvider'
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Modal, Select, Spinner, Textarea, useToast } from '../../shared/ui'
 import { downloadApiFile } from '../../shared/api/client'
 import { eventsApi } from '../../shared/api/backend/events'
@@ -93,7 +94,7 @@ export default function EventWorkspacePage({ initialTab }: { initialTab?: TabKey
   if (eventState.error) return <div className="customer-page"><ErrorState description={eventState.error} onRetry={eventState.reload} /></div>
   if (!event) return <div className="customer-page"><EmptyState title="Request not found" description="This request is not available to your account." action={<ButtonLink to={routes.customer.requests} variant="secondary">Back to my requests</ButtonLink>} /></div>
 
-  return <section className="customer-page event-workspace">
+  return <VibeScope eventCategory={event.event_category_detail} className="event-workspace-surface"><section className="customer-page event-workspace">
     <div className="event-workspace__head">
       <div>
         <Link className="text-link" to={routes.customer.requests}><Icon name="arrowLeft" size={14} /> My requests</Link>
@@ -384,7 +385,7 @@ export default function EventWorkspacePage({ initialTab }: { initialTab?: TabKey
         </div>
       </div>
     </Modal>}
-  </section>
+  </section></VibeScope>
 }
 
 function InviteDialog({ event, match, busy, onClose, onInvite }: {

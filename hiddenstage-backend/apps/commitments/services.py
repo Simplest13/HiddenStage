@@ -30,6 +30,7 @@ from apps.commitments.models import (
     InvoiceStatus,
 )
 from apps.core.exceptions import BusinessRuleViolation, Conflict
+from apps.core.release import event_publicly_eligible
 from apps.events.models import EventStatus, RequirementStatus, mark_requirements_committed
 from apps.network.models import ChatMessage, Conversation, CustomerConnection
 from apps.quotations.models import (
@@ -131,6 +132,8 @@ def accept_quotation(
     event = quotation.event
     if event.status != EventStatus.SUBMITTED:
         raise Conflict("Only an open event request can be accepted.")
+    if not event_publicly_eligible(event):
+        raise Conflict("This event is not eligible for the current commercial release.")
     if quotation.status != QuotationStatus.OPEN:
         raise Conflict("This quotation has been withdrawn.")
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { providerDetailPath, routes } from '../../app/routes/routePaths'
 import { networkApi } from '../../shared/api/backend/ecosystem'
+import { networkApi as secureNetworkApi } from '../../shared/api/backend/network'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { formatPaise, revisionStatusLabels } from '../../shared/api/backend/format'
 import { subscribeToRealtime } from '../../shared/api/realtime'
@@ -9,6 +10,8 @@ import type { ApiChatMessage, ApiCommitment, ApiConversation, ApiCustomerConnect
 import { AvatarImage, Badge, Button, ButtonLink, Card, Spinner, useToast } from '../../shared/ui'
 import { Icon } from '../../shared/ui/Icon'
 import { useAuth } from '../../app/auth/useAuth'
+import { releaseConfigApi } from '../../shared/api/backend/release'
+import { useApiData } from '../../shared/api/backend/useApiData'
 import '../network/network.css'
 
 function getConnectionPartnerId(
@@ -50,7 +53,9 @@ function findConversationForPartner(
 
 export function CustomerNetworkPage() {
   const auth = useAuth()
-  const { showToast } = useToast()
+  const release = useApiData(() => releaseConfigApi.get(), [], { key: 'customer-network-release-config', ttlMs: 300_000 })
+  const secureConnectionsEnabled = release.data?.public_features?.secure_customer_manager_connections === true
+  const messagingEnabled = release.data?.public_features?.restricted_messaging === true
   const isProvider = auth.status === 'authenticated' && auth.roles.includes('PROVIDER') && !auth.roles.includes('CUSTOMER')
   const currentUserId = (auth as any).user?.id
   const [searchParams] = useSearchParams()
@@ -66,7 +71,7 @@ export function CustomerNetworkPage() {
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [messageText, setMessageText] = useState('')
   const [sending, setSending] = useState(false)
-  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const [sendError, setSendError] = useState('')
   const [eventContext, setEventContext] = useState<{ quotation?: ApiQuotation; commitment?: ApiCommitment } | null>(null)
 
   // Live suggestions for left search bar
@@ -98,16 +103,16 @@ export function CustomerNetworkPage() {
   }, [isProvider, activeConv?.event])
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const retryKeyRef = useRef<string | null>(null)
   const modalSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   async function loadData() {
     try {
       setLoading(true)
-      const [conns, convs] = await Promise.all([
-        networkApi.listConnections(),
-        networkApi.listConversations(),
-      ])
+      const conns = secureConnectionsEnabled
+        ? await secureNetworkApi.listConnections()
+        : await networkApi.listConnections()
+      const convs = await networkApi.listConversations()
       setConnections(conns)
       setConversations(convs)
       if (convs.length > 0 && !activeConvId) {
@@ -122,7 +127,7 @@ export function CustomerNetworkPage() {
 
   useEffect(() => {
     void loadData()
-  }, [])
+  }, [secureConnectionsEnabled, messagingEnabled])
 
   // Deep-linking: auto-select chat based on URL search query (?user= or ?convId= or ?provider= or ?conv=)
   useEffect(() => {
@@ -180,6 +185,8 @@ export function CustomerNetworkPage() {
         const res = await networkApi.getConversation(activeConvId!)
         if (!active) return
         setActiveConv(res.conversation)
+        const lastOrdinal = Math.max(0, ...res.messages.map((message) => (message as ApiChatMessage & { ordinal?: number }).ordinal || 0))
+        if (lastOrdinal > 0) void secureNetworkApi.markConversationRead(activeConvId!, lastOrdinal).catch(() => {})
         setMessages((prev) => {
           if (
             prev.length === res.messages.length &&
@@ -205,15 +212,8 @@ export function CustomerNetworkPage() {
     // Realtime instant push for incoming messages
     const unsubscribe = subscribeToRealtime((evt) => {
       if (!active) return
-      if (evt.type === 'chat_message' && evt.data?.conversation_id === activeConvId) {
-        const incoming = evt.data.message
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === incoming.id)) return prev
-          return [...prev, incoming]
-        })
-        setTimeout(() => {
-          messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' })
-        }, 50)
+      if ((evt.type === 'chat_message' || evt.type === 'message.created') && evt.data?.conversation_id === activeConvId) {
+        void fetchThread(true)
       }
     })
 
@@ -231,17 +231,16 @@ export function CustomerNetworkPage() {
 
   async function handleSendMessage(e: FormEvent) {
     e.preventDefault()
-    if (!activeConvId || (!messageText.trim() && !attachmentFile)) return
-    if (attachmentFile) {
-      const ext = attachmentFile.name.split('.').pop()?.toLowerCase() || ''
-      const allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'webm', 'mkv', 'pdf', 'docx']
-      if (!allowed.includes(ext)) {
-        showToast(`File extension '.${ext}' is not allowed. Only images, videos, PDF, and DOCX are allowed.`, 'error')
-        return
-      }
-    }
+    const capability = activeConv?.capabilities
+    if (!activeConvId || !capability?.can_send || !messageText.trim()) return
     const textToSend = messageText.trim()
-    const fileToSend = attachmentFile
+    if (textToSend.length > 2000) {
+      setSendError('Messages are limited to 2,000 characters.')
+      return
+    }
+    setSendError('')
+    const idempotencyKey = retryKeyRef.current || crypto.randomUUID()
+    retryKeyRef.current = idempotencyKey
 
     // Optimistic UI update: message appears instantly in chat window (0ms)
     const tempId = `temp-${Date.now()}`
@@ -255,24 +254,24 @@ export function CustomerNetworkPage() {
       sender_avatar: currentUser?.avatar || '',
       is_me: true,
       content: textToSend,
-      attachment: fileToSend ? URL.createObjectURL(fileToSend) : undefined,
       created_at: new Date().toISOString(),
-      is_read: false,
+      is_read: true,
     }
 
     setMessages((prev) => [...prev, optimisticMsg])
     setMessageText('')
-    setAttachmentFile(null)
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' })
     }, 20)
 
     try {
       setSending(true)
-      const newMsg = await networkApi.sendMessage(activeConvId, textToSend, fileToSend || undefined)
+      const newMsg = await networkApi.sendMessage(activeConvId, textToSend, undefined, idempotencyKey, capability.current_request_attempt_id)
       setMessages((prev) => prev.map((m) => (m.id === tempId ? newMsg : m)))
-    } catch {
-      // ignore
+      retryKeyRef.current = null
+    } catch (caught) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId))
+      setSendError(caught instanceof Error ? caught.message : 'Message was not sent. Retry when ready.')
     } finally {
       setSending(false)
     }
@@ -545,6 +544,10 @@ export function CustomerNetworkPage() {
         </div>
       </li>
     )
+  }
+
+  if (secureConnectionsEnabled && !messagingEnabled) {
+    return <SecureConnectionPage connections={connections} isProvider={isProvider} loading={loading} onReload={loadData} />
   }
 
   return (
@@ -1022,6 +1025,12 @@ export function CustomerNetworkPage() {
                 <div ref={messagesEndRef} />
               </div>
 
+              {!activeConv.capabilities?.can_send && <p role="status" style={{ margin: 0, padding: '0.65rem 1.25rem', color: 'var(--color-muted)', background: 'var(--color-tint)', fontSize: '0.82rem' }}>
+                {activeConv.capabilities?.communication_state === 'PENDING_GENERAL'
+                  ? `Your connection request is pending. You have ${activeConv.capabilities.remaining_pre_acceptance_messages ?? 0} follow-up messages remaining.`
+                  : 'This conversation is read-only until the required authorization is active.'}
+              </p>}
+              {sendError && <p role="alert" style={{ margin: 0, padding: '0.55rem 1.25rem', color: 'var(--color-danger)' }}>{sendError}</p>}
               {/* Chat Input Bar */}
               <form
                 onSubmit={handleSendMessage}
@@ -1034,72 +1043,20 @@ export function CustomerNetworkPage() {
                   background: 'var(--color-paper-bright)',
                 }}
               >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf,.docx"
-                  style={{ display: 'none' }}
-                  onChange={(e) => {
-                    const picked = e.target.files?.[0]
-                    if (!picked) return
-                    const ext = picked.name.split('.').pop()?.toLowerCase() || ''
-                    const allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'webm', 'mkv', 'pdf', 'docx']
-                    if (!allowed.includes(ext)) {
-                      showToast(`File extension '.${ext}' not allowed. Only images, videos, PDF, and DOCX are allowed.`, 'error')
-                      e.target.value = ''
-                      setAttachmentFile(null)
-                      return
-                    }
-                    setAttachmentFile(picked)
-                  }}
-                />
-                <button
-                  type="button"
-                  title="Attach file"
-                  onClick={() => fileInputRef.current?.click()}
-                  style={{
-                    background: attachmentFile ? 'var(--color-orange-soft)' : 'var(--color-tint)',
-                    border: '1px solid var(--color-line)',
-                    borderRadius: '50%',
-                    width: '2.4rem',
-                    height: '2.4rem',
-                    display: 'grid',
-                    placeItems: 'center',
-                    cursor: 'pointer',
-                    fontSize: '1rem',
-                  }}
-                >
-                  <Icon name="paperclip" size={18} />
-                </button>
-
                 <div style={{ flex: 1, position: 'relative' }}>
                   <input
                     className="control"
+                    maxLength={2000}
+                    disabled={!activeConv.capabilities?.can_send || sending}
                     placeholder="Type a message or proposal inquiry…"
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
                     style={{ height: '2.6rem', fontSize: '0.9rem' }}
                   />
-                  {attachmentFile && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        right: '0.6rem',
-                        top: '0.55rem',
-                        fontSize: '0.72rem',
-                        background: 'var(--color-tint)',
-                        padding: '0.1rem 0.4rem',
-                        borderRadius: 'var(--radius-sm)',
-                        color: 'var(--color-orange)',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {attachmentFile.name}
-                    </span>
-                  )}
+                  <span style={{ position: 'absolute', right: '0.6rem', top: '0.55rem', fontSize: '0.68rem', color: 'var(--color-muted)' }}>{messageText.length}/2000</span>
                 </div>
 
-                <Button type="submit" disabled={sending || (!messageText.trim() && !attachmentFile)}>
+                <Button type="submit" disabled={sending || !activeConv.capabilities?.can_send || !messageText.trim()}>
                   {sending ? '…' : 'Send'}
                 </Button>
               </form>
@@ -1224,6 +1181,56 @@ export function CustomerNetworkPage() {
       )}
     </div>
   )
+}
+
+function SecureConnectionPage({
+  connections,
+  isProvider,
+  loading,
+  onReload,
+}: {
+  connections: ApiCustomerConnection[]
+  isProvider: boolean
+  loading: boolean
+  onReload: () => Promise<void>
+}) {
+  const { showToast } = useToast()
+  const [busy, setBusy] = useState<string>('')
+  const visible = connections.filter((connection) => connection.status !== 'LEGACY_ACTIVE' || connection.is_restricted)
+
+  async function act(connection: ApiCustomerConnection, action: 'accept' | 'decline' | 'withdraw' | 'disconnect' | 'block' | 'unblock') {
+    setBusy(`${connection.id}:${action}`)
+    try {
+      await secureNetworkApi.connectionAction(connection.id, action, connection.request_attempt_id)
+      showToast(action === 'accept' ? 'Connection accepted.' : action === 'decline' ? 'Request declined.' : 'Connection updated.', 'success')
+      await onReload()
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not update the connection.', 'error')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return <section className="customer-page">
+    <div className="customer-page__heading">
+      <div><span className="eyebrow eyebrow--accent">CONNECTIONS</span><h1>{isProvider ? 'Agency connection requests' : 'My agency connections'}</h1><p>Consent-based relationships only. Messaging and quotation actions remain separately disabled.</p></div>
+    </div>
+    {loading ? <Card><p className="muted-note">Loading connection requests…</p></Card> : visible.length === 0 ? <Card><h2>No connection relationships yet</h2><p className="muted-note">Connection requests from eligible corporate customers will appear here.</p></Card> : <div className="network-list">{visible.map((connection) => {
+      const title = isProvider ? connection.customer_details?.full_name || 'Corporate customer' : connection.business_name || connection.provider_name
+      const state = connection.is_restricted ? 'Unavailable' : connection.status || 'Unknown'
+      return <Card className="network-card" key={connection.id}>
+        <div className="network-card__head"><div><h2>{title}</h2><p>{isProvider ? 'Customer connection request' : `${connection.category} · ${connection.city}`}</p></div><Badge tone={state === 'ACCEPTED' ? 'success' : 'accent'}>{state}</Badge></div>
+        {connection.notes && <blockquote className="network-message">“{connection.notes}”</blockquote>}
+        <p className="network-meta">Requested {connection.request_created_at ? new Date(connection.request_created_at).toLocaleDateString() : 'Previously'}</p>
+        <div className="network-actions">
+          {isProvider && connection.status === 'PENDING' && <><Button type="button" disabled={busy !== ''} onClick={() => void act(connection, 'accept')}>Accept</Button><Button type="button" variant="secondary" disabled={busy !== ''} onClick={() => void act(connection, 'decline')}>Decline</Button></>}
+          {!isProvider && connection.status === 'PENDING' && <Button type="button" variant="secondary" disabled={busy !== ''} onClick={() => void act(connection, 'withdraw')}>Withdraw request</Button>}
+          {connection.status === 'ACCEPTED' && <><Button type="button" variant="secondary" disabled={busy !== ''} onClick={() => void act(connection, 'disconnect')}>Disconnect</Button><Button type="button" variant="quiet" disabled={busy !== ''} onClick={() => void act(connection, 'block')}>Block</Button></>}
+          {connection.is_restricted && <Button type="button" variant="secondary" disabled={busy !== ''} onClick={() => void act(connection, 'unblock')}>Remove my restriction</Button>}
+        </div>
+      </Card>
+    })}</div>}
+  </section>
 }
 
 export default CustomerNetworkPage

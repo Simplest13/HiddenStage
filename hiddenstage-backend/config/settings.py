@@ -280,6 +280,17 @@ _pg_sslmode = os.environ.get("POSTGRES_SSLMODE", "").strip()
 if _pg_sslmode:
     DATABASES["default"]["OPTIONS"].setdefault("sslmode", _pg_sslmode)
 
+# Local runtime commands opt into a fail-closed guard so an inherited dotenv
+# selection cannot silently point a developer process at Neon or production.
+# Hosted deployments do not set this flag and retain their explicit database
+# configuration path.
+if env_bool("HIDDENSTAGE_LOCAL_RUNTIME"):
+    local_runtime_host = str(DATABASES["default"].get("HOST", ""))
+    if local_runtime_host and local_runtime_host not in {"localhost", "127.0.0.1", "::1"}:
+        raise ImproperlyConfigured(
+            "HIDDENSTAGE_LOCAL_RUNTIME only permits a loopback database target."
+        )
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
@@ -442,7 +453,8 @@ CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = _samesite("CSRF_COOKIE_SAMESITE")
 CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", _is_hosted)
 CSRF_TRUSTED_ORIGINS = env_list(
-    "CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    "CSRF_TRUSTED_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174",
 )
 for _render_origin in [
     "https://hiddenstage-j2j3.onrender.com",
@@ -457,7 +469,8 @@ for _render_origin in [
         CSRF_TRUSTED_ORIGINS.append(_render_origin)
 
 CORS_ALLOWED_ORIGINS = env_list(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174",
 )
 for _cors_origin in [
     "https://hiddenstage-j2j3.onrender.com",

@@ -13,6 +13,8 @@ import { resolveMediaUrl } from '../../shared/api/client'
 import { useApiData } from '../../shared/api/backend/useApiData'
 import { formatDate, formatPaise, formatShortDate, formatTimeRange } from '../../shared/api/backend/format'
 import type { ApiEventListItem, ApiQuotation } from '../../shared/api/backend/types'
+import { experienceContent } from '../public/corporateExperienceData'
+import type { CorporateExperienceKey } from '../../shared/theme/types'
 import { EventStatusBadge } from '../marketplace/MarketplaceUI'
 import './customer.css'
 
@@ -64,6 +66,7 @@ function DashboardPage() {
   const activeCommitments = commitments.filter((item) => item.status === 'ACTIVE')
   const waitingQuotes = openRequests.length > 0 && quotes.length === 0
   const loading = data.events.loading || data.commitments.loading
+  const partialErrors = [data.commitments.error, data.quotations.error, data.profile.error].filter((error): error is string => Boolean(error))
 
   if (data.events.error) return <section className="customer-page"><ErrorState description={data.events.error} onRetry={data.events.reload} /></section>
 
@@ -94,6 +97,12 @@ function DashboardPage() {
     </div>
 
     {loading && <Spinner label="Loading your workspace" />}
+
+    {!loading && partialErrors.length > 0 && <ErrorState description="Some workspace data could not be loaded. You can retry the affected services." onRetry={() => {
+      data.commitments.reload()
+      data.quotations.reload()
+      data.profile.reload()
+    }} />}
 
     {!loading && <div className="stat-grid">
       <CardLink className="dashboard-stat" to={`${routes.customer.requests}?status=SUBMITTED`} aria-label="Open requests">
@@ -129,6 +138,37 @@ function DashboardPage() {
         <p>Unpublished requests only you can see.</p>
       </CardLink>
     </div>}
+
+    {!loading && <Card className="dashboard-panel dashboard-identity-panel">
+      <div className="dashboard-panel__head">
+        <div>
+          <h2>{data.profile.data?.organization?.name || 'Corporate identity'}</h2>
+          <p>{data.profile.data?.completion_state.commercially_eligible
+            ? 'Your verified corporate identity is ready for event procurement.'
+            : 'Complete your corporate identity before submitting a request.'}</p>
+        </div>
+        <ButtonLink to={routes.app.settings} variant="secondary" size="sm">Review identity</ButtonLink>
+      </div>
+    </Card>}
+
+    <Card className="dashboard-panel">
+      <div className="dashboard-panel__head">
+        <div><h2>Explore corporate experiences</h2><p>Start with a format, then shape the brief around your guests and outcome.</p></div>
+        <ButtonLink to={routes.experiences} variant="quiet" size="sm">View all</ButtonLink>
+      </div>
+      <div className="dashboard-experience-grid">
+        {(Object.keys(experienceContent) as CorporateExperienceKey[]).map((key) => {
+          const labels: Record<CorporateExperienceKey, string> = {
+            EXECUTIVE: 'Executive sessions', BRAND_ACTIVATION: 'Brand activations', GALA: 'Gala & awards', EXPO: 'Expos & conventions', CONNECT: 'Team connection', INNOVATION: 'Innovation labs',
+          }
+          return <Link key={key} className="dashboard-experience-tile" to={`/experiences/${key}`}>
+            <strong>{labels[key]}</strong>
+            <span>{experienceContent[key].summary}</span>
+            <em>Explore <Icon name="arrowRight" size={13} /></em>
+          </Link>
+        })}
+      </div>
+    </Card>
 
     {!loading && events.length === 0 && <div className="dashboard-empty">
       <h2>Your first request takes a few minutes.</h2>
@@ -174,6 +214,11 @@ function DashboardPage() {
         </Card>
       </div>
     </div>}
+
+    <Card className="dashboard-panel">
+      <div className="dashboard-panel__head"><div><h2>Agency discovery</h2><p>Browse verified event agencies with published corporate capabilities.</p></div><ButtonLink to={routes.providers} variant="secondary" size="sm">Explore agencies</ButtonLink></div>
+      <p className="dashboard-subtle">Public profiles show approved capabilities and city-level coverage. Contact details remain private until an authorized workflow exists.</p>
+    </Card>
 
     {quotes.length > 0 && <Card className="dashboard-panel">
       <div className="dashboard-panel__head">
@@ -328,6 +373,10 @@ function SettingsPage() {
   const [savingLocation, setSavingLocation] = useState(false)
   const [locationNotice, setLocationNotice] = useState('')
   const [locationError, setLocationError] = useState('')
+  const [corporateValues, setCorporateValues] = useState({ companyName: '', industry: '', designation: '', department: '' })
+  const [savingCorporate, setSavingCorporate] = useState(false)
+  const [corporateNotice, setCorporateNotice] = useState('')
+  const [corporateError, setCorporateError] = useState('')
 
   useEffect(() => {
     if (user) {
@@ -347,6 +396,12 @@ function SettingsPage() {
       city: profile.data.city,
       state: profile.data.state,
       bio: profile.data.bio || '',
+    })
+    setCorporateValues({
+      companyName: profile.data.organization?.name || '',
+      industry: profile.data.organization?.industry || '',
+      designation: profile.data.authorized_representative?.designation || '',
+      department: profile.data.authorized_representative?.department || '',
     })
   }, [profile.data])
 
@@ -488,6 +543,25 @@ function SettingsPage() {
       setLocationError(err instanceof Error ? err.message : 'Could not save profile.')
     } finally {
       setSavingLocation(false)
+    }
+  }
+
+  async function handleSaveCorporate(e: FormEvent) {
+    e.preventDefault()
+    setSavingCorporate(true)
+    setCorporateError('')
+    setCorporateNotice('')
+    try {
+      await profilesApi.patchCustomerProfile({
+        organization: { name: corporateValues.companyName.trim(), industry: corporateValues.industry },
+        representative: { designation: corporateValues.designation.trim(), department: corporateValues.department.trim() },
+      })
+      setCorporateNotice('Corporate identity updated successfully.')
+      profile.reload()
+    } catch (err) {
+      setCorporateError(err instanceof Error ? err.message : 'Could not update corporate identity.')
+    } finally {
+      setSavingCorporate(false)
     }
   }
 
@@ -675,6 +749,25 @@ function SettingsPage() {
               </div>
             </form>
           </Card>
+
+          {isCustomer && <Card className="detail-card">
+            <h2>Corporate Identity</h2>
+            <p className="detail-card__hint">Keep the organization and authorized representative details used for procurement briefs current.</p>
+            <form onSubmit={handleSaveCorporate} style={{ display: 'grid', gap: '1rem', marginTop: '1rem' }}>
+              <Input label="Organization name" value={corporateValues.companyName} onChange={(e) => setCorporateValues((current) => ({ ...current, companyName: e.target.value }))} required />
+              <Select label="Industry" value={corporateValues.industry} onChange={(e) => setCorporateValues((current) => ({ ...current, industry: e.target.value }))} required>
+                <option value="">Choose an industry</option>
+                {['TECHNOLOGY', 'FINANCE', 'MANUFACTURING', 'HEALTHCARE', 'RETAIL', 'EDUCATION', 'CONSULTING', 'HOSPITALITY', 'MEDIA', 'OTHER'].map((item) => <option key={item} value={item}>{item}</option>)}
+              </Select>
+              <div className="event-form-grid">
+                <Input label="Designation" value={corporateValues.designation} onChange={(e) => setCorporateValues((current) => ({ ...current, designation: e.target.value }))} required />
+                <Input label="Department" value={corporateValues.department} onChange={(e) => setCorporateValues((current) => ({ ...current, department: e.target.value }))} required />
+              </div>
+              {corporateError && <p className="customer-error" role="alert">{corporateError}</p>}
+              {corporateNotice && <p className="form-success" role="status">{corporateNotice}</p>}
+              <Button type="submit" disabled={savingCorporate}>{savingCorporate ? 'Saving…' : 'Save Corporate Identity'}</Button>
+            </form>
+          </Card>}
 
           {/* Customer Profile & Default Location */}
           {isCustomer && (

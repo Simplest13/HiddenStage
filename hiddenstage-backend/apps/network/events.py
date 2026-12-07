@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import queue
 import threading
 from typing import Any
@@ -23,6 +24,27 @@ class RealtimeEventBus:
         self._lock = threading.Lock()
         self._user_channels: dict[str, set[queue.Queue[dict[str, Any]]]] = {}
         self._broadcast_channels: set[queue.Queue[dict[str, Any]]] = set()
+        self._redis_url = os.environ.get("HIDDENSTAGE_REDIS_URL", "").strip()
+        self._redis = None
+        self._redis_subscriptions: dict[queue.Queue[dict[str, Any]], tuple[threading.Event, Any]] = {}
+        if self._redis_url:
+            try:
+                import redis
+                self._redis = redis.Redis.from_url(
+                    self._redis_url, socket_connect_timeout=0.5, socket_timeout=1.0,
+                    decode_responses=True,
+                )
+                self._redis.ping()
+            except Exception as exc:
+                logger.warning("Redis realtime is unavailable; no production fallback will be used: %s", exc)
+                self._redis = None
+
+    @property
+    def redis_enabled(self) -> bool:
+        return bool(self._redis)
+
+    def _local_fallback_allowed(self) -> bool:
+        return os.environ.get("HIDDENSTAGE_LOCAL_RUNTIME") == "1" and os.environ.get("HIDDENSTAGE_ALLOW_LOCAL_REALTIME_FALLBACK", "1") == "1"
 
     def subscribe(self, user_id: str | None = None) -> queue.Queue[dict[str, Any]]:
         """Register an event queue for a user or broadcast listener."""
@@ -35,7 +57,33 @@ class RealtimeEventBus:
                 self._user_channels[uid].add(q)
             else:
                 self._broadcast_channels.add(q)
+        if self._redis:
+            try:
+                stop = threading.Event()
+                pubsub = self._redis.pubsub(ignore_subscribe_messages=True)
+                pubsub.subscribe(f"hiddenstage:realtime:user:{user_id}")
+                self._redis_subscriptions[q] = (stop, pubsub)
+                threading.Thread(target=self._redis_reader, args=(q, stop, pubsub), daemon=True, name="realtime-redis-reader").start()
+            except Exception as exc:
+                logger.warning("Redis realtime subscription failed: %s", exc)
+                if not self._local_fallback_allowed():
+                    return q
         return q
+
+    @staticmethod
+    def _redis_reader(q, stop, pubsub) -> None:
+        try:
+            while not stop.is_set():
+                item = pubsub.get_message(timeout=0.5)
+                if item and item.get("data"):
+                    q.put_nowait(json.loads(item["data"]))
+        except Exception:
+            return
+        finally:
+            try:
+                pubsub.close()
+            except Exception:
+                pass
 
     def unsubscribe(self, q: queue.Queue[dict[str, Any]], user_id: str | None = None) -> None:
         """Unregister an event queue upon connection close."""
@@ -48,11 +96,26 @@ class RealtimeEventBus:
                         del self._user_channels[uid]
             else:
                 self._broadcast_channels.discard(q)
+        subscription = self._redis_subscriptions.pop(q, None)
+        if subscription:
+            subscription[0].set()
+            try:
+                subscription[1].close()
+            except Exception:
+                pass
 
     def publish_to_user(self, user_id: str, event_type: str, data: dict[str, Any]) -> None:
         """Publish an event to a specific user's active streams."""
         uid = str(user_id)
         payload = {"type": event_type, "data": data}
+        if self._redis:
+            try:
+                self._redis.publish(f"hiddenstage:realtime:user:{uid}", json.dumps(payload))
+                return
+            except Exception as exc:
+                logger.warning("Redis realtime publication failed after commit: %s", exc)
+                if not self._local_fallback_allowed():
+                    return
         with self._lock:
             queues = list(self._user_channels.get(uid, set()))
         for q in queues:

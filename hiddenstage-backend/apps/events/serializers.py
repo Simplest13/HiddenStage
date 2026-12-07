@@ -5,10 +5,27 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.core.release import CORPORATE_MARKET, event_category_publicly_enabled, service_category_publicly_enabled
 from apps.core.validators import normalize_pin_code, normalize_text, validate_pin_code
-from apps.events.models import Event, EventAttachment, EventStatus, ServiceRequirement
+from apps.events.models import Event, EventAttachment, EventCategory, EventStatus, Market, ServiceRequirement
 from apps.profiles.models import ServiceCategory
 from apps.profiles.serializers import ServiceCategorySerializer
+
+
+class MarketSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Market
+        fields = ["code", "name", "description", "sort_order"]
+        read_only_fields = fields
+
+
+class EventCategorySerializer(serializers.ModelSerializer):
+    market = serializers.CharField(source="market.code", read_only=True)
+
+    class Meta:
+        model = EventCategory
+        fields = ["code", "name", "description", "experience_key", "display_order", "market"]
+        read_only_fields = fields
 
 
 class ServiceRequirementSerializer(serializers.ModelSerializer):
@@ -53,6 +70,10 @@ class ServiceRequirementSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         category = attrs.get("category")
         code = (category.code if hasattr(category, "code") else str(category or "")).lower()
+        if code and code != "other" and not service_category_publicly_enabled(code):
+            raise serializers.ValidationError(
+                {"category": "This service category is outside the current commercial release."}
+            )
         custom_name = (attrs.get("custom_service_name") or "").strip()
         if code == "other":
             if not custom_name:
@@ -107,6 +128,8 @@ class EventSerializer(serializers.ModelSerializer):
     attachments = EventAttachmentSerializer(many=True, read_only=True)
     duration_days = serializers.IntegerField(read_only=True)
     is_multi_day = serializers.BooleanField(read_only=True)
+    event_category_code = serializers.CharField(source="event_category.code", read_only=True, allow_null=True)
+    event_category_detail = EventCategorySerializer(source="event_category", read_only=True, allow_null=True)
 
     class Meta:
         model = Event
@@ -114,6 +137,8 @@ class EventSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "event_type",
+            "event_category_code",
+            "event_category_detail",
             "description",
             "event_date",
             "end_date",
@@ -159,6 +184,7 @@ class PublicFeedRequirementSerializer(serializers.ModelSerializer):
 class PublicEventFeedSerializer(serializers.ModelSerializer):
     requirements = PublicFeedRequirementSerializer(many=True, read_only=True)
     anonymized_host = serializers.SerializerMethodField()
+    event_category_code = serializers.CharField(source="event_category.code", read_only=True, allow_null=True)
 
     class Meta:
         model = Event
@@ -166,6 +192,7 @@ class PublicEventFeedSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "event_type",
+            "event_category_code",
             "city",
             "state",
             "event_date",
@@ -187,6 +214,7 @@ class CustomerBookingSerializer(serializers.ModelSerializer):
     lifecycle_stage = serializers.SerializerMethodField()
     lifecycle_label = serializers.SerializerMethodField()
     financial_summary = serializers.SerializerMethodField()
+    event_category_code = serializers.CharField(source="event_category.code", read_only=True, allow_null=True)
 
     class Meta:
         model = Event
@@ -194,6 +222,7 @@ class CustomerBookingSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "event_type",
+            "event_category_code",
             "description",
             "event_date",
             "end_date",
@@ -362,6 +391,7 @@ class CustomerBookingSerializer(serializers.ModelSerializer):
 
 class EventListSerializer(serializers.ModelSerializer):
     requirement_count = serializers.IntegerField(read_only=True)
+    event_category_code = serializers.CharField(source="event_category.code", read_only=True, allow_null=True)
 
     class Meta:
         model = Event
@@ -369,6 +399,7 @@ class EventListSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "event_type",
+            "event_category_code",
             "event_date",
             "end_date",
             "start_time",
@@ -400,6 +431,8 @@ class EventRequirementInputSerializer(serializers.Serializer):
         code = normalize_text(value).lower()
         if not ServiceCategory.objects.filter(code=code, is_active=True).exists():
             raise serializers.ValidationError(f"Unknown service category: {code}.")
+        if code != "other" and not service_category_publicly_enabled(code):
+            raise serializers.ValidationError("This service category is outside the current commercial release.")
         return code
 
     def validate(self, attrs):
@@ -420,6 +453,7 @@ class EventRequirementInputSerializer(serializers.Serializer):
 
 class EventWriteSerializer(serializers.ModelSerializer):
     requirements = EventRequirementInputSerializer(many=True, required=False)
+    event_category = serializers.CharField(write_only=True, required=False, allow_blank=False)
     status = serializers.ChoiceField(
         choices=[EventStatus.DRAFT, EventStatus.SUBMITTED], required=False, default=EventStatus.DRAFT
     )
@@ -429,6 +463,7 @@ class EventWriteSerializer(serializers.ModelSerializer):
         fields = [
             "name",
             "event_type",
+            "event_category",
             "description",
             "event_date",
             "end_date",
@@ -464,12 +499,27 @@ class EventWriteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Select an event type.")
         return event_type
 
+    def validate_event_category(self, value):
+        code = normalize_text(value).upper()
+        category = EventCategory.objects.select_related("market").filter(
+            market__code=CORPORATE_MARKET, code=code, is_active=True
+        ).first()
+        if category is None or not event_category_publicly_enabled(category.market.code, category.code):
+            raise serializers.ValidationError("Select a valid enabled corporate event category.")
+        return category
+
     def validate(self, attrs):
         instance = self.instance
         start = attrs.get("start_time") or (instance.start_time if instance else None)
         end = attrs.get("end_time") or (instance.end_time if instance else None)
         event_date = attrs.get("event_date") or (instance.event_date if instance else None)
         end_date = attrs.get("end_date") or (instance.end_date if instance else None)
+        event_category = attrs.get("event_category")
+        requested_status = attrs.get("status")
+        if instance is None and event_category is None:
+            raise serializers.ValidationError({"event_category": "Select a normalized corporate event category."})
+        if requested_status == EventStatus.SUBMITTED and event_category is None and not getattr(instance, "event_category_id", None):
+            raise serializers.ValidationError({"event_category": "A normalized event category is required before submission."})
 
         if start and isinstance(start, str):
             start = time.fromisoformat(start)

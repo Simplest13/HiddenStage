@@ -42,12 +42,58 @@ class CustomReviewStatus(models.TextChoices):
     NOT_REQUIRED = "NOT_REQUIRED", "Not required"
 
 
+class Market(UUIDModel, TimeStampedModel):
+    """Stable commercial market registry; release availability is policy-owned."""
+
+    code = models.CharField(max_length=32, unique=True)
+    name = models.CharField(max_length=80)
+    description = models.TextField(blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class EventCategory(UUIDModel, TimeStampedModel):
+    """Normalized event category scoped to a commercial market."""
+
+    market = models.ForeignKey(Market, on_delete=models.PROTECT, related_name="event_categories")
+    code = models.CharField(max_length=60)
+    name = models.CharField(max_length=100)
+    description = models.TextField(blank=True)
+    experience_key = models.CharField(max_length=40)
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["display_order", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["market", "code"], name="uniq_event_category_market_code"
+            )
+        ]
+        indexes = [models.Index(fields=["market", "is_active"], name="eventcat_market_active_idx")]
+
+    def __str__(self):
+        return f"{self.market.code}: {self.name}"
+
+
 class Event(UUIDModel, TimeStampedModel):
     customer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="events"
     )
     name = models.CharField(max_length=150)
     event_type = models.CharField(max_length=60)
+    event_category = models.ForeignKey(
+        EventCategory,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="events",
+    )
     description = models.TextField(blank=True)
     event_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)

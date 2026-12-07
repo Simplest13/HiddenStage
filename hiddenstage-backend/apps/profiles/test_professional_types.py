@@ -16,6 +16,7 @@ from apps.profiles.models import (
     ProviderKind,
     ProviderProfile,
     ServiceCategory,
+    VerificationStatus,
 )
 
 PROFILE = "/api/v1/me/provider-profile/"
@@ -34,6 +35,12 @@ def base_payload(**overrides):
     payload = {
         "display_name": "Lumen Events",
         "kind": "MANAGER",
+        "business": {
+            "name": "Lumen Events",
+            "description": "Corporate event production studio",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+        },
         "description": "Full service event management studio for private celebrations.",
         "contact": "+919812345678",
         "categories": ["photography"],
@@ -66,6 +73,8 @@ class ProfessionalTypeTests(TestCase):
             "WORKER",
         ):
             payload = base_payload(kind=kind)
+            if kind != "MANAGER":
+                payload.pop("business", None)
             if kind == "INDIVIDUAL_SERVICE_PROVIDER":
                 payload["categories"] = ["photography"]
                 payload["primary_category"] = "photography"
@@ -74,11 +83,66 @@ class ProfessionalTypeTests(TestCase):
             self.assertEqual(response.data["kind"], kind)
             self.assertEqual(response.data["kind_label"], ProviderKind(kind).label)
 
+    def test_manager_onboarding_persists_business_identity_separately(self):
+        response = self.client.put(
+            PROFILE,
+            base_payload(
+                business={
+                    "name": "Lumen Events Private Limited",
+                    "description": "Corporate event production studio",
+                    "city": "Bengaluru",
+                    "state": "Karnataka",
+                }
+            ),
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        profile = ProviderProfile.objects.select_related("business").get(user=self.user)
+        self.assertIsNotNone(profile.business)
+        self.assertEqual(profile.business.name, "Lumen Events Private Limited")
+        self.assertEqual(response.data["business"]["city"], "Bengaluru")
+
+    def test_manager_without_business_does_not_complete(self):
+        response = self.client.put(
+            PROFILE,
+            base_payload(business=None, logo="https://example.test/lumen-events.jpg", onboarding_step=4),
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        profile = ProviderProfile.objects.get(user=self.user)
+        self.assertIsNone(profile.business_id)
+        self.assertIsNone(profile.completed_at)
+        self.assertIsNone(profile.onboarding_completed_at)
+
+    def test_verified_manager_business_edit_returns_to_pending_review(self):
+        response = self.client.put(PROFILE, base_payload(business={"name": "Lumen Events"}), format="json")
+        self.assertEqual(response.status_code, 200, response.content)
+        profile = ProviderProfile.objects.get(user=self.user)
+        profile.verification_status = VerificationStatus.VERIFIED
+        profile.save(update_fields=["verification_status"])
+
+        changed = self.client.patch(
+            PROFILE,
+            {"business": {"name": "Lumen Events Group"}},
+            format="json",
+        )
+        self.assertEqual(changed.status_code, 200, changed.content)
+        profile.refresh_from_db()
+        self.assertEqual(profile.business.name, "Lumen Events Group")
+        self.assertEqual(profile.verification_status, VerificationStatus.PENDING)
+
+    def test_repeated_manager_saves_do_not_create_duplicate_businesses(self):
+        payload = base_payload(business={"name": "Lumen Events"})
+        self.assertEqual(self.client.put(PROFILE, payload, format="json").status_code, 200)
+        self.assertEqual(self.client.put(PROFILE, payload, format="json").status_code, 200)
+        self.assertEqual(ProviderProfile.objects.get(user=self.user).business.provider_profiles.count(), 1)
+
     def test_individual_provider_cannot_select_multiple_primary_services(self):
         response = self.client.put(
             PROFILE,
             base_payload(
                 kind="INDIVIDUAL_SERVICE_PROVIDER",
+                business=None,
                 categories=["photography", "decor-and-styling"],
             ),
             format="json",
@@ -91,6 +155,7 @@ class ProfessionalTypeTests(TestCase):
             PROFILE,
             base_payload(
                 kind="INDIVIDUAL_SERVICE_PROVIDER",
+                business=None,
                 categories=["photography"],
                 primary_category="photography",
                 logo="https://example.test/lumen-events.jpg",
@@ -112,6 +177,8 @@ class ProfessionalTypeTests(TestCase):
         profile = ProviderProfile.objects.get(user=self.user)
         self.assertIsNotNone(profile.completed_at)
         self.assertIsNone(profile.onboarding_completed_at)
+        profile.verification_status = VerificationStatus.VERIFIED
+        profile.save(update_fields=["verification_status"])
 
         cache.clear()
         directory_response = APIClient().get("/api/v1/directory/providers/")
@@ -192,6 +259,8 @@ class ProfessionalTypeTests(TestCase):
         self.assertEqual(profile.logo, logo_url)
         self.assertIsNotNone(profile.completed_at)
         self.assertIsNone(profile.onboarding_completed_at)
+        profile.verification_status = VerificationStatus.VERIFIED
+        profile.save(update_fields=["verification_status"])
 
         cache.clear()
         directory_response = APIClient().get("/api/v1/directory/providers/")
@@ -326,6 +395,9 @@ class PortfolioTests(TestCase):
         ensure_categories()
         self.owner = make_provider("portfolio-owner@example.com")
         self.other = make_provider("portfolio-other@example.com")
+        owner_profile = ProviderProfile.objects.get(user=self.owner)
+        owner_profile.verification_status = VerificationStatus.VERIFIED
+        owner_profile.save(update_fields=["verification_status"])
         self.client = APIClient()
         self.client.force_authenticate(self.owner)
 

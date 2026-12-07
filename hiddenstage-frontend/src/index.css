@@ -1,3 +1,4 @@
+@import './shared/ui/design-tokens.css';
 @import './shared/motion/motion.css';
 
 :root {

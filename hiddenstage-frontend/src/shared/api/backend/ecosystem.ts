@@ -78,11 +78,13 @@ export const networkApi = {
       `/network/conversations/${id}/`
     )
   },
-  async sendMessage(convId: string, content: string, file?: File) {
+  async sendMessage(convId: string, content: string, file?: File, idempotencyKey: string = crypto.randomUUID(), requestAttemptId?: string | null) {
     await ensureCsrfToken()
     if (file) {
       const fd = new FormData()
       fd.append('content', content)
+      fd.append('idempotency_key', idempotencyKey)
+      if (requestAttemptId) fd.append('request_attempt_id', requestAttemptId)
       fd.append('attachment', file)
       return apiRequest<ApiChatMessage>(`/network/conversations/${convId}/messages/`, {
         method: 'POST',
@@ -91,7 +93,7 @@ export const networkApi = {
     }
     return apiRequest<ApiChatMessage>(`/network/conversations/${convId}/messages/`, {
       method: 'POST',
-      ...jsonBody({ content }),
+        ...jsonBody({ content, idempotency_key: idempotencyKey, ...(requestAttemptId ? { request_attempt_id: requestAttemptId } : {}) }),
     })
   },
 }
@@ -126,15 +128,5 @@ export const paymentsApi = {
   },
   listTransactions() {
     return apiRequest<ApiPaymentTransaction[]>('/payments/transactions/')
-  },
-  simulatePayment(invoiceId: string) {
-    return apiRequest<{
-      detail: string
-      transaction: ApiPaymentTransaction
-      invoice: ApiInvoice
-    }>('/payments/pay/', {
-      method: 'POST',
-      ...jsonBody({ invoice_id: invoiceId }),
-    })
   },
 }

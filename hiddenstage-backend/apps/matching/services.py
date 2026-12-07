@@ -6,14 +6,55 @@ or an explicit city+state coverage row is required. Ranking is deterministic and
 has no paid or inferred boost.
 """
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.core.validators import normalize_pin_code, normalize_text
+from apps.core.release import (
+    CORPORATE_CATEGORY_CODES,
+    event_publicly_eligible,
+    public_provider_kind_enabled,
+    service_category_publicly_enabled,
+)
 from apps.events.models import Event, EventStatus, RequirementStatus
 from apps.invitations.models import Invitation, InvitationStatus
-from apps.profiles.models import ProviderCoverage, ProviderKind, ProviderProfile
+from apps.profiles.models import (
+    BusinessOrganizationType,
+    RepresentativeRole,
+    ProviderCoverage,
+    ProviderKind,
+    ProviderProfile,
+    VerificationStatus,
+)
+
+
+def public_agency_queryset():
+    """Return only real, published event agencies eligible for public discovery."""
+    return (
+        ProviderProfile.objects.filter(
+            user__is_active=True,
+            completed_at__isnull=False,
+            verification_status=VerificationStatus.VERIFIED,
+            kind=ProviderKind.MANAGER,
+            business__is_active=True,
+            business__name__gt="",
+            services__is_active=True,
+            services__category__is_active=True,
+            coverage__isnull=False,
+        )
+        .filter(
+            Q(business__organization_type=BusinessOrganizationType.EVENT_AGENCY)
+            | Q(
+                business__organization_type=BusinessOrganizationType.UNCLASSIFIED,
+                business__representatives__user_id=F("user_id"),
+                business__representatives__role=RepresentativeRole.PRIMARY,
+                business__representatives__is_active=True,
+            )
+        )
+        .filter(Q(is_public=True) | Q(is_public__isnull=True))
+        .distinct()
+    )
 
 
 def matching_coverage_q(*, pin_code: str = "", city: str = "", state: str = "", prefix: str = ""):
@@ -55,6 +96,10 @@ def discover_providers(
     A provider is eligible when they have an active service in the requested
     category, a completed profile, and explicit coverage covering the location.
     """
+    if event is not None and not event_publicly_eligible(event):
+        return []
+    if category and not service_category_publicly_enabled(normalize_text(category).lower()):
+        return []
     if not category and event is not None:
         categories = list(
             event.requirements.filter(status="OPEN")
@@ -78,6 +123,9 @@ def discover_providers(
         ProviderProfile.objects.filter(
             user__is_active=True,
             completed_at__isnull=False,
+            verification_status=VerificationStatus.VERIFIED,
+            kind="MANAGER",
+            business__name__gt="",
             services__is_active=True,
             services__category__is_active=True,
             coverage__isnull=False,
@@ -149,10 +197,20 @@ def provider_covers_location(provider: ProviderProfile, *, pin_code: str, city: 
 def get_completed_provider(user) -> ProviderProfile | None:
     """The profile a provider account acts through, once onboarding is complete."""
     return (
-        ProviderProfile.objects.filter(user=user, completed_at__isnull=False)
+        ProviderProfile.objects.filter(
+            user=user,
+            completed_at__isnull=False,
+            verification_status=VerificationStatus.VERIFIED,
+        )
+        .select_related("business")
         .prefetch_related("services__category", "coverage")
         .first()
     )
+    if provider and provider.kind == ProviderKind.MANAGER and (
+        not provider.business_id or not provider.business or not provider.business.name.strip()
+    ):
+        return None
+    return provider
 
 
 def provider_is_eligible_for_event(user, event) -> bool:
@@ -162,10 +220,10 @@ def provider_is_eligible_for_event(user, event) -> bool:
     independent of an invitation so a worker can quote a matched public request;
     accepting an invitation is not a prerequisite for marketplace participation.
     """
-    if event.status != EventStatus.SUBMITTED:
+    if event.status != EventStatus.SUBMITTED or not event_publicly_eligible(event):
         return False
     provider = get_completed_provider(user)
-    if provider is None:
+    if provider is None or not public_provider_kind_enabled(provider.kind):
         return False
     categories = set(provider.declared_categories()) - {"other"}
     if not categories:
@@ -187,9 +245,12 @@ def provider_opportunities(user) -> list[dict]:
     invitation/commitment flow.
     """
     provider = get_completed_provider(user)
-    if provider is None:
+    if provider is None or not public_provider_kind_enabled(provider.kind):
         return []
-    categories = set(provider.declared_categories()) - {"other"}
+    categories = {
+        code for code in set(provider.declared_categories()) - {"other"}
+        if service_category_publicly_enabled(code)
+    }
     if not categories:
         return []
 
@@ -197,6 +258,8 @@ def provider_opportunities(user) -> list[dict]:
         Event.objects.filter(
             status=EventStatus.SUBMITTED,
             event_date__gte=timezone.localdate(),
+            event_category__market__code="CORPORATE",
+            event_category__code__in=tuple(CORPORATE_CATEGORY_CODES),
             requirements__status=RequirementStatus.OPEN,
             requirements__category__code__in=categories,
         )
@@ -314,6 +377,8 @@ def manager_city_requests(user, filters: dict | None = None) -> list[dict]:
         Event.objects.filter(
             status=EventStatus.SUBMITTED,
             event_date__gte=timezone.localdate(),
+            event_category__market__code="CORPORATE",
+            event_category__code__in=tuple(CORPORATE_CATEGORY_CODES),
         )
         .filter(city_q)
         .exclude(customer=user)

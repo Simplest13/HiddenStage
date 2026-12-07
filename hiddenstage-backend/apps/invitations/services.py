@@ -9,6 +9,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.accounts.policy import verification_satisfied
 from apps.core.exceptions import BusinessRuleViolation, Conflict
+from apps.core.release import event_publicly_eligible, service_category_publicly_enabled
 from apps.events.models import EventStatus, RequirementStatus
 from apps.invitations.models import Invitation, InvitationStatus
 from apps.matching.services import provider_covers_location
@@ -26,8 +27,8 @@ def expire_stale_invitations(queryset=None) -> int:
 def create_invitation(*, customer, event, provider_user, requirement=None, message="") -> Invitation:
     if event.customer_id != customer.id:
         raise PermissionDenied("This event is not available to your account.")
-    if event.status != EventStatus.SUBMITTED:
-        raise BusinessRuleViolation("Only a submitted event can be invited to providers.")
+    if event.status != EventStatus.SUBMITTED or not event_publicly_eligible(event):
+        raise BusinessRuleViolation("Only a submitted eligible event can be invited to providers.")
     if not verification_satisfied(customer):
         raise BusinessRuleViolation("Verify your email address before inviting providers.")
     if provider_user.id == customer.id:
@@ -54,6 +55,8 @@ def create_invitation(*, customer, event, provider_user, requirement=None, messa
             raise ValidationError({"requirement_id": "This requirement belongs to another event."})
         if requirement.status != RequirementStatus.OPEN:
             raise Conflict("This requirement is no longer open.")
+        if not service_category_publicly_enabled(requirement.category.code):
+            raise ValidationError({"requirement_id": "This service category is outside the current commercial release."})
         offered = set(provider.declared_categories())
         if requirement.category.code not in offered:
             raise ValidationError(
@@ -65,6 +68,9 @@ def create_invitation(*, customer, event, provider_user, requirement=None, messa
                 "category__code", flat=True
             )
         )
+        open_categories = {
+            code for code in open_categories if service_category_publicly_enabled(code)
+        }
         if not (open_categories & set(provider.declared_categories())):
             raise ValidationError(
                 {"provider_id": "This provider does not offer any requested service."}
