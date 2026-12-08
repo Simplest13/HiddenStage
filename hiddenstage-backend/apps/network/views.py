@@ -863,6 +863,24 @@ class ConversationReadView(APIView):
         return Response({"conversation": str(state.conversation_id), "participant": str(state.participant_id), "last_read_ordinal": state.last_read_ordinal, "last_read_at": state.last_read_at})
 
 
+class ConversationPairActionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk, action):
+        conversation = Conversation.objects.filter(
+            Q(customer=request.user) | Q(provider=request.user), pk=pk, is_canonical=True,
+        ).first()
+        if conversation is None or conversation.pair_id is None:
+            return Response({"detail": "This conversation does not expose a block action."}, status=status.HTTP_403_FORBIDDEN)
+        if action == "block":
+            block_communication_pair(actor=request.user, pair_id=conversation.pair_id)
+        elif action == "unblock":
+            unblock_communication_pair(actor=request.user, pair_id=conversation.pair_id)
+        else:
+            raise ValidationError({"action": "Unsupported conversation action."})
+        return Response({"conversation": str(conversation.id), "action": action})
+
+
 class CommunicationReportView(APIView):
     permission_classes = [IsAuthenticated]
 

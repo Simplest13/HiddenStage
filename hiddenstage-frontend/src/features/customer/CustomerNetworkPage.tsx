@@ -72,6 +72,9 @@ export function CustomerNetworkPage() {
   const [messageText, setMessageText] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
+  const [failedDraft, setFailedDraft] = useState<{ content: string; idempotencyKey: string } | null>(null)
+  const [reporting, setReporting] = useState(false)
+  const [reportDraft, setReportDraft] = useState<{ messageId?: string; category: string; description: string } | null>(null)
   const [eventContext, setEventContext] = useState<{ quotation?: ApiQuotation; commitment?: ApiCommitment } | null>(null)
 
   // Live suggestions for left search bar
@@ -133,6 +136,7 @@ export function CustomerNetworkPage() {
   useEffect(() => {
     const targetUserId = searchParams.get('userId') || searchParams.get('providerId') || searchParams.get('user')
     const targetConvId = searchParams.get('convId') || searchParams.get('conversation') || searchParams.get('conv')
+    const targetEventId = searchParams.get('eventId') || undefined
     if (targetConvId) {
       setActiveConvId(targetConvId)
     } else if (targetUserId && conversations.length > 0) {
@@ -142,7 +146,7 @@ export function CustomerNetworkPage() {
       if (match) {
         setActiveConvId(match.id)
       } else {
-        void networkApi.startConversation(targetUserId).then((conv) => {
+        void networkApi.startConversation(targetUserId, targetEventId).then((conv) => {
           if (conv?.id) {
             setConversations((prev) => [conv, ...prev.filter((c) => c.id !== conv.id)])
             setActiveConvId(conv.id)
@@ -188,13 +192,9 @@ export function CustomerNetworkPage() {
         const lastOrdinal = Math.max(0, ...res.messages.map((message) => (message as ApiChatMessage & { ordinal?: number }).ordinal || 0))
         if (lastOrdinal > 0) void secureNetworkApi.markConversationRead(activeConvId!, lastOrdinal).catch(() => {})
         setMessages((prev) => {
-          if (
-            prev.length === res.messages.length &&
-            prev[prev.length - 1]?.id === res.messages[res.messages.length - 1]?.id
-          ) {
-            return prev
-          }
-          return res.messages
+          const confirmed = new Map(res.messages.map((message) => [message.id, message]))
+          const pending = prev.filter((message) => message.id.startsWith('pending-') && !confirmed.has(message.id))
+          return [...res.messages, ...pending]
         })
         if (!isBackground) {
           setTimeout(() => {
@@ -234,16 +234,15 @@ export function CustomerNetworkPage() {
     const capability = activeConv?.capabilities
     if (!activeConvId || !capability?.can_send || !messageText.trim()) return
     const textToSend = messageText.trim()
-    if (textToSend.length > 2000) {
-      setSendError('Messages are limited to 2,000 characters.')
+    if ([...textToSend].length > 2000) {
+      setSendError('Messages are limited to 2,000 Unicode characters.')
       return
     }
     setSendError('')
     const idempotencyKey = retryKeyRef.current || crypto.randomUUID()
     retryKeyRef.current = idempotencyKey
 
-    // Optimistic UI update: message appears instantly in chat window (0ms)
-    const tempId = `temp-${Date.now()}`
+    const tempId = `pending-${Date.now()}`
     const currentUser = (auth as any).user
     const optimisticMsg: ApiChatMessage = {
       id: tempId,
@@ -255,7 +254,7 @@ export function CustomerNetworkPage() {
       is_me: true,
       content: textToSend,
       created_at: new Date().toISOString(),
-      is_read: true,
+      is_read: false,
     }
 
     setMessages((prev) => [...prev, optimisticMsg])
@@ -266,14 +265,48 @@ export function CustomerNetworkPage() {
 
     try {
       setSending(true)
-      const newMsg = await networkApi.sendMessage(activeConvId, textToSend, undefined, idempotencyKey, capability.current_request_attempt_id)
+      const newMsg = await networkApi.sendMessage(activeConvId, textToSend, idempotencyKey, capability.current_request_attempt_id)
       setMessages((prev) => prev.map((m) => (m.id === tempId ? newMsg : m)))
       retryKeyRef.current = null
+      setFailedDraft(null)
     } catch (caught) {
-      setMessages((prev) => prev.filter((m) => m.id !== tempId))
+      setFailedDraft({ content: textToSend, idempotencyKey })
+      setMessages((prev) => prev.map((m) => m.id === tempId ? { ...m, authorization_context: 'NOT_CONFIRMED' } : m))
       setSendError(caught instanceof Error ? caught.message : 'Message was not sent. Retry when ready.')
     } finally {
       setSending(false)
+    }
+  }
+
+  async function handleReportConversation() {
+    if (!activeConvId || !activeConv?.capabilities?.can_report || reporting) return
+    setReportDraft({ category: 'OTHER', description: '' })
+  }
+
+  async function submitReport() {
+    if (!activeConvId || !activeConv?.capabilities?.can_report || !reportDraft || reporting) return
+    setReporting(true)
+    try {
+      await networkApi.reportConversation(activeConvId, reportDraft.category, reportDraft.description, reportDraft.messageId)
+      setSendError('Report submitted for review.')
+      setReportDraft(null)
+    } catch (caught) {
+      setSendError(caught instanceof Error ? caught.message : 'Report could not be submitted.')
+    } finally {
+      setReporting(false)
+    }
+  }
+
+  async function handleBlockConversation(action: 'block' | 'unblock') {
+    if (!activeConv || !activeConv.capabilities?.pair_action_id) return
+    if (action === 'block' && !window.confirm('Block this contact? Existing authorized history remains available.')) return
+    try {
+      await networkApi.conversationAction(activeConv.id, action)
+      setSendError(action === 'block' ? 'Contact blocked. This conversation is now read-only.' : 'Contact unblocked. Authorization remains subject to the current relationship or invitation.')
+      const refreshed = await networkApi.getConversation(activeConv.id)
+      setActiveConv(refreshed.conversation)
+    } catch (caught) {
+      setSendError(caught instanceof Error ? caught.message : `Contact could not be ${action}ed.`)
     }
   }
 
@@ -904,9 +937,13 @@ export function CustomerNetworkPage() {
                       <Icon name="user" size={14} /> View Portfolio
                     </ButtonLink>
                   )}
-                  <Button size="sm" variant="secondary" onClick={() => window.open(`tel:+918047182200`)}>
-                    <Icon name="phone" size={14} /> Contact Support
-                  </Button>
+                  {activeConv.capabilities?.can_report && (
+                    <Button size="sm" variant="secondary" disabled={reporting} onClick={() => void handleReportConversation()}>
+                      <Icon name="circleAlert" size={14} /> {reporting ? 'Reporting…' : 'Report'}
+                    </Button>
+                  )}
+                  {activeConv.capabilities?.can_block && <Button size="sm" variant="secondary" onClick={() => void handleBlockConversation('block')}>Block</Button>}
+                  {activeConv.capabilities?.can_unblock && <Button size="sm" variant="secondary" onClick={() => void handleBlockConversation('unblock')}>Unblock</Button>}
                 </div>
               </div>
 
@@ -984,28 +1021,8 @@ export function CustomerNetworkPage() {
                           <div style={{ fontSize: '0.9rem', lineHeight: 1.5, wordBreak: 'break-word' }}>
                             {msg.content}
                           </div>
-                          {msg.attachment && (
-                            <div style={{ marginTop: '0.5rem' }}>
-                              <a
-                                href={msg.attachment}
-                                target="_blank"
-                                rel="noreferrer"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.4rem',
-                                  padding: '0.3rem 0.6rem',
-                                  borderRadius: 'var(--radius-sm)',
-                                  background: isMe ? 'rgba(255,255,255,0.2)' : 'var(--color-tint)',
-                                  color: isMe ? '#ffffff' : 'var(--color-orange)',
-                                  fontSize: '0.78rem',
-                                  textDecoration: 'none',
-                                  fontWeight: 600,
-                                }}
-                              >
-                                <Icon name="paperclip" size={14} /> View Attachment
-                              </a>
-                            </div>
+                          {msg.authorization_context === 'NOT_CONFIRMED' && (
+                            <div style={{ marginTop: '0.35rem', fontSize: '0.7rem' }}>Not confirmed</div>
                           )}
                           <div
                             style={{
@@ -1017,6 +1034,11 @@ export function CustomerNetworkPage() {
                           >
                             {new Date(msg.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                           </div>
+                          {!isMe && activeConv.capabilities?.can_report && (
+                            <button type="button" onClick={() => setReportDraft({ messageId: msg.id, category: 'OTHER', description: '' })} style={{ marginTop: '0.35rem', border: 0, background: 'transparent', color: 'inherit', fontSize: '0.68rem', textDecoration: 'underline', cursor: 'pointer' }}>
+                              Report message
+                            </button>
+                          )}
                         </div>
                       </div>
                     )
@@ -1031,6 +1053,28 @@ export function CustomerNetworkPage() {
                   : 'This conversation is read-only until the required authorization is active.'}
               </p>}
               {sendError && <p role="alert" style={{ margin: 0, padding: '0.55rem 1.25rem', color: 'var(--color-danger)' }}>{sendError}</p>}
+              {failedDraft && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.55rem 1.25rem', background: 'var(--color-orange-soft)', fontSize: '0.8rem' }}>
+                  <span>Message not confirmed. Retry with the same text to safely reuse its request key.</span>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setMessageText(failedDraft.content)}>Retry</Button>
+                </div>
+              )}
+              {reportDraft && (
+                <div role="dialog" aria-label="Report conversation" style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid var(--color-line)', background: 'var(--color-paper-bright)' }}>
+                  <strong>{reportDraft.messageId ? 'Report this message' : 'Report this conversation'}</strong>
+                  <select aria-label="Report category" value={reportDraft.category} onChange={(event) => setReportDraft({ ...reportDraft, category: event.target.value })} style={{ display: 'block', width: '100%', marginTop: '0.5rem' }}>
+                    <option value="HARASSMENT">Harassment</option>
+                    <option value="CONTACT_SHARING">Contact sharing</option>
+                    <option value="SPAM">Spam</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                  <textarea aria-label="Report description" maxLength={2000} value={reportDraft.description} onChange={(event) => setReportDraft({ ...reportDraft, description: event.target.value })} placeholder="Describe the concern (optional)" rows={3} style={{ display: 'block', width: '100%', marginTop: '0.5rem' }} />
+                  <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                    <Button type="button" size="sm" variant="quiet" onClick={() => setReportDraft(null)} disabled={reporting}>Cancel</Button>
+                    <Button type="button" size="sm" onClick={() => void submitReport()} disabled={reporting}>{reporting ? 'Submitting…' : 'Submit report'}</Button>
+                  </div>
+                </div>
+              )}
               {/* Chat Input Bar */}
               <form
                 onSubmit={handleSendMessage}
@@ -1050,10 +1094,17 @@ export function CustomerNetworkPage() {
                     disabled={!activeConv.capabilities?.can_send || sending}
                     placeholder="Type a message or proposal inquiry…"
                     value={messageText}
-                    onChange={(e) => setMessageText(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value
+                      if (failedDraft && next !== failedDraft.content) {
+                        retryKeyRef.current = null
+                        setFailedDraft(null)
+                      }
+                      setMessageText(next)
+                    }}
                     style={{ height: '2.6rem', fontSize: '0.9rem' }}
                   />
-                  <span style={{ position: 'absolute', right: '0.6rem', top: '0.55rem', fontSize: '0.68rem', color: 'var(--color-muted)' }}>{messageText.length}/2000</span>
+                  <span style={{ position: 'absolute', right: '0.6rem', top: '0.55rem', fontSize: '0.68rem', color: 'var(--color-muted)' }}>{[...messageText].length}/2000</span>
                 </div>
 
                 <Button type="submit" disabled={sending || !activeConv.capabilities?.can_send || !messageText.trim()}>

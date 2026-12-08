@@ -78,22 +78,23 @@ export const networkApi = {
       `/network/conversations/${id}/`
     )
   },
-  async sendMessage(convId: string, content: string, file?: File, idempotencyKey: string = crypto.randomUUID(), requestAttemptId?: string | null) {
+  async sendMessage(convId: string, content: string, idempotencyKey: string = crypto.randomUUID(), requestAttemptId?: string | null) {
     await ensureCsrfToken()
-    if (file) {
-      const fd = new FormData()
-      fd.append('content', content)
-      fd.append('idempotency_key', idempotencyKey)
-      if (requestAttemptId) fd.append('request_attempt_id', requestAttemptId)
-      fd.append('attachment', file)
-      return apiRequest<ApiChatMessage>(`/network/conversations/${convId}/messages/`, {
-        method: 'POST',
-        body: fd,
-      })
-    }
     return apiRequest<ApiChatMessage>(`/network/conversations/${convId}/messages/`, {
       method: 'POST',
-        ...jsonBody({ content, idempotency_key: idempotencyKey, ...(requestAttemptId ? { request_attempt_id: requestAttemptId } : {}) }),
+      ...jsonBody({ content, idempotency_key: idempotencyKey, ...(requestAttemptId ? { request_attempt_id: requestAttemptId } : {}) }),
+    })
+  },
+  reportConversation(conversationId: string, category: string, description = '', messageId?: string) {
+    return apiRequest<{ id: string; status: string; category: string }>(`/network/conversations/${conversationId}/reports/`, {
+      method: 'POST',
+      ...jsonBody({ category, description, ...(messageId ? { message_id: messageId } : {}) }),
+    })
+  },
+  conversationAction(conversationId: string, action: 'block' | 'unblock') {
+    return apiRequest<{ conversation: string; action: string }>(`/network/conversations/${conversationId}/${action}/`, {
+      method: 'POST',
+      ...jsonBody({}),
     })
   },
 }

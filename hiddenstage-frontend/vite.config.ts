@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react()],
   server: {
+    port: 5200,
     // Same-origin API calls keep the Django session cookie and CSRF token intact.
     proxy: {
       '/api': {

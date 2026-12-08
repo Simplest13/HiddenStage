@@ -18,6 +18,7 @@ urlpatterns = [
     path("network/conversations/<uuid:pk>/messages/", views.SendMessageView.as_view(), name="send-message"),
     path("network/conversations/<uuid:pk>/read/", views.ConversationReadView.as_view(), name="conversation-read"),
     path("network/conversations/<uuid:pk>/reports/", views.CommunicationReportView.as_view(), name="communication-report"),
+    path("network/conversations/<uuid:pk>/<str:action>/", views.ConversationPairActionView.as_view(), name="conversation-pair-action"),
     path("network/workers/", views.WorkerDiscoveryView.as_view(), name="worker-discovery"),
     path(
         "network/workers/<uuid:user_id>/",

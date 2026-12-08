@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Link, useMatches, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { customerEventEditPath, routes } from '../../app/routes/routePaths'
 import { Icon } from '../../shared/ui/Icon'
@@ -278,13 +278,13 @@ export default function EventWorkspacePage({ initialTab }: { initialTab?: TabKey
           <Badge>{invitations.length}</Badge>
         </div>
         {invitations.length
-          ? <ul className="invitation-list">{invitations.map((invitation) => <InvitationRow key={invitation.id} invitation={invitation} onWithdraw={(target) => {
+          ? <ul className="invitation-list">{invitations.map((invitation) => <Fragment key={invitation.id}><InvitationRow invitation={invitation} onWithdraw={(target) => {
             setBusy(`invitation-${target.id}`)
             marketplaceApi.withdrawInvitation(event.id, target.id)
               .then(() => { showToast('Invitation withdrawn.', 'success'); refreshAll() })
               .catch((caught: unknown) => setActionError(caught instanceof Error ? caught.message : 'Could not withdraw the invitation.'))
               .finally(() => setBusy(''))
-          }} />)}</ul>
+          }} />{invitation.status === 'ACCEPTED' && <li className="invitation-row__actions"><ButtonLink to={`${routes.customer.network}?providerId=${encodeURIComponent(invitation.provider)}&eventId=${encodeURIComponent(event.id)}`} variant="secondary" size="sm">Open event messages</ButtonLink></li>}</Fragment>)}</ul>
           : <p className="muted-note">No invitations yet. Publishing the request makes it visible to matching professionals; an invitation nudges a specific one.</p>}
       </section>
     </>}

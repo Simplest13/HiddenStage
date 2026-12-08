@@ -49,11 +49,15 @@ def capabilities(*, conversation, actor):
         customer_id=conversation.customer_id, manager_id=conversation.provider_id
     ).first()
     if pair is None:
-        return {"can_read": True, "can_send": False, "can_report": True, "conversation_scope": conversation.scope, "communication_state": "READ_ONLY_LEGACY"}
+        return {"can_read": True, "can_send": False, "can_report": True, "can_block": False, "can_unblock": False, "conversation_scope": conversation.scope, "communication_state": "READ_ONLY_LEGACY"}
     blocked = CustomerConnectionRestriction.objects.filter(
         pair=pair, status=CustomerConnectionRestrictionStatus.ACTIVE,
         blocker_id__in=[actor.id, counterpart.id],
     ).exists()
+    own_restriction = CustomerConnectionRestriction.objects.filter(
+        pair=pair, blocker=actor, status=CustomerConnectionRestrictionStatus.ACTIVE,
+    ).exists()
+    pair_actions = {"can_block": not own_restriction, "can_unblock": own_restriction, "pair_action_id": str(pair.id)}
     if conversation.scope == Conversation.Scope.EVENT:
         allowed = Invitation.objects.filter(
             event_id=conversation.event_id, provider_id=conversation.provider_id,
@@ -61,7 +65,7 @@ def capabilities(*, conversation, actor):
             expires_at__gt=timezone.now(), event__status="SUBMITTED",
         ).exists()
         send = bool(allowed and not blocked)
-        return {"can_read": True, "can_send": send, "can_report": True, "conversation_scope": "EVENT", "communication_state": "ACCEPTED_EVENT" if send else "READ_ONLY_EVENT"}
+        return {"can_read": True, "can_send": send, "can_report": True, **pair_actions, "conversation_scope": "EVENT", "communication_state": "ACCEPTED_EVENT" if send else "READ_ONLY_EVENT"}
     connection = CustomerConnection.objects.filter(
         customer_id=conversation.customer_id, provider_id=conversation.provider_id,
     ).first()
@@ -72,10 +76,10 @@ def capabilities(*, conversation, actor):
     elif connection and connection.status == "PENDING" and connection.request_expires_at and connection.request_expires_at > timezone.now() and actor.id == connection.customer_id:
         used = ChatMessage.objects.filter(conversation=conversation, sender_id=actor.id, request_attempt_id=connection.request_attempt_id, authorization_context="PENDING_GENERAL").count()
         state, send = "PENDING_GENERAL", used < PENDING_FOLLOW_UP_LIMIT
-        return {"can_read": True, "can_send": send, "can_report": True, "conversation_scope": "GENERAL", "communication_state": state, "remaining_pre_acceptance_messages": max(0, PENDING_FOLLOW_UP_LIMIT - used), "current_request_attempt_id": str(connection.request_attempt_id)}
+        return {"can_read": True, "can_send": send, "can_report": True, **pair_actions, "conversation_scope": "GENERAL", "communication_state": state, "remaining_pre_acceptance_messages": max(0, PENDING_FOLLOW_UP_LIMIT - used), "current_request_attempt_id": str(connection.request_attempt_id)}
     else:
         state, send = "READ_ONLY_" + (connection.status if connection else "UNAUTHORIZED"), False
-    return {"can_read": True, "can_send": send, "can_report": True, "conversation_scope": conversation.scope, "communication_state": state, "remaining_pre_acceptance_messages": 0, "current_request_attempt_id": str(connection.request_attempt_id) if connection else None}
+    return {"can_read": True, "can_send": send, "can_report": True, **pair_actions, "conversation_scope": conversation.scope, "communication_state": state, "remaining_pre_acceptance_messages": 0, "current_request_attempt_id": str(connection.request_attempt_id) if connection else None}
 
 
 def resolve_conversation(*, actor, manager_id, customer_id=None, event_id=None):

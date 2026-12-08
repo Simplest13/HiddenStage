@@ -79,7 +79,8 @@ export type ApiChatMessage = {
   sender_avatar?: string | null
   is_me: boolean
   content: string
-  attachment?: string | null
+  /** Always null for messaging; retained only for backwards-compatible API decoding. */
+  attachment?: null
   is_read: boolean
   read_at?: string | null
   ordinal?: number | null
@@ -116,6 +117,9 @@ export type ApiConversation = {
     can_read: boolean
     can_send: boolean
     can_report: boolean
+    can_block?: boolean
+    can_unblock?: boolean
+    pair_action_id?: string
     communication_state?: string
     remaining_pre_acceptance_messages?: number
     current_request_attempt_id?: string | null

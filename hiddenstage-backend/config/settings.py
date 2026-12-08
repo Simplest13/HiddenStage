@@ -28,10 +28,18 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / ".env")
+# Local-runtime commands must not inherit a checked-out .env that may contain
+# hosted configuration. They receive their isolated values from the process
+# environment or the explicit startup workflow instead.
+if os.environ.get("HIDDENSTAGE_LOCAL_RUNTIME") != "1":
+    load_dotenv(BASE_DIR / ".env")
 
 _env_file = os.environ.get("DJANGO_ENV_FILE", "").strip()
 if _env_file:
+    if os.environ.get("HIDDENSTAGE_LOCAL_RUNTIME") == "1":
+        raise ImproperlyConfigured(
+            "DJANGO_ENV_FILE must be empty when HIDDENSTAGE_LOCAL_RUNTIME=1."
+        )
     _env_path = Path(_env_file)
     if not _env_path.is_absolute():
         _env_path = BASE_DIR / _env_path
@@ -290,6 +298,14 @@ if env_bool("HIDDENSTAGE_LOCAL_RUNTIME"):
         raise ImproperlyConfigured(
             "HIDDENSTAGE_LOCAL_RUNTIME only permits a loopback database target."
         )
+    _redis_url = os.environ.get("HIDDENSTAGE_REDIS_URL", "").strip()
+    if _redis_url:
+        _redis_target = urlsplit(_redis_url)
+        _redis_host = _redis_target.hostname or ""
+        if _redis_target.scheme not in {"redis", "rediss"} or _redis_host not in {"localhost", "127.0.0.1", "::1"}:
+            raise ImproperlyConfigured(
+                "HIDDENSTAGE_LOCAL_RUNTIME only permits a loopback Redis target."
+            )
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

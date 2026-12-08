@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 from apps.accounts.models import Notification
 from apps.core.testutils import make_customer, make_event, make_provider
 from apps.invitations.models import Invitation, InvitationStatus
-from apps.network.messaging_policy import resolve_conversation, send_message
+from apps.network.messaging_policy import capabilities, resolve_conversation, send_message
 from apps.network.models import (
     ChatMessage,
     CommunicationPair,
@@ -17,6 +17,8 @@ from apps.network.models import (
     ConversationReadState,
     CustomerConnection,
     CustomerConnectionStatus,
+    CustomerConnectionRestriction,
+    CustomerConnectionRestrictionStatus,
 )
 
 
@@ -104,4 +106,22 @@ class SecureMessagingPolicyTests(TestCase):
         self.assertEqual(response.status_code, 200)
         state = ConversationReadState.objects.get(conversation=conversation, participant=self.manager)
         self.assertEqual(state.last_read_ordinal, message.ordinal)
+
+    def test_conversation_pair_actions_are_authorized_and_directional(self):
+        self.connection.status = CustomerConnectionStatus.ACCEPTED
+        self.connection.decision_at = timezone.now()
+        self.connection.save(update_fields=["status", "decision_at"])
+        with self.messaging():
+            conversation = resolve_conversation(actor=self.customer, manager_id=self.manager.id)
+        client = APIClient()
+        client.force_authenticate(self.customer)
+        detail = client.get(f"/api/v1/network/conversations/{conversation.id}/")
+        self.assertTrue(detail.data["conversation"]["capabilities"]["can_block"])
+        blocked = client.post(f"/api/v1/network/conversations/{conversation.id}/block/", {}, format="json")
+        self.assertEqual(blocked.status_code, 200)
+        self.assertFalse(capabilities(conversation=conversation, actor=self.customer)["can_block"])
+        self.assertTrue(capabilities(conversation=conversation, actor=self.customer)["can_unblock"])
+        self.assertEqual(CustomerConnectionRestriction.objects.filter(pair=self.pair, blocker=self.customer, status=CustomerConnectionRestrictionStatus.ACTIVE).count(), 1)
+        unblocked = client.post(f"/api/v1/network/conversations/{conversation.id}/unblock/", {}, format="json")
+        self.assertEqual(unblocked.status_code, 200)
 

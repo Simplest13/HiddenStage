@@ -11,6 +11,8 @@ vi.mock('../../shared/api/backend/ecosystem', () => ({
     getConversation: vi.fn(),
     startConversation: vi.fn(),
     sendMessage: vi.fn(),
+    reportConversation: vi.fn(),
+    conversationAction: vi.fn(),
     disconnect: vi.fn(),
     searchProviders: vi.fn(),
   },
@@ -18,6 +20,20 @@ vi.mock('../../shared/api/backend/ecosystem', () => ({
 
 vi.mock('../../shared/api/realtime', () => ({
   subscribeToRealtime: vi.fn(() => () => {}),
+}))
+
+vi.mock('../../shared/api/backend/release', () => ({
+  releaseConfigApi: {
+    get: vi.fn(() => Promise.resolve({ public_features: { secure_customer_manager_connections: false, restricted_messaging: true } })),
+  },
+}))
+
+vi.mock('../../shared/api/backend/network', () => ({
+  networkApi: {
+    listConnections: vi.fn(),
+    markConversationRead: vi.fn(() => Promise.resolve()),
+    connectionAction: vi.fn(() => Promise.resolve()),
+  },
 }))
 
 const mockProviderAuth = {
