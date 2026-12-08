@@ -4,23 +4,23 @@ Baseline: `a9d61b1332b550bd38df854262b9c3d07310d7a7`
 
 States: `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `VERIFIED`, `INTEGRATED`.
 
-| ID | Title | Owner | State | Dependencies | Owned area |
-|---|---|---|---|---|---|
-| OPS-01 | Safe development checkpoint | Coordinator | VERIFIED | — | checkpoint branch |
-| OPS-02 | Persistent engineering instructions | Coordinator | VERIFIED | OPS-01 | AGENTS.md |
-| OPS-03 | Worktree isolation | Coordinator | VERIFIED | OPS-01 | worktree paths |
-| INFRA-01 | Backend dependency/runtime stabilization | Track A | IN_PROGRESS | OPS-02, OPS-03 | backend dependencies/runtime |
-| INFRA-02 | PostgreSQL CI engine assertions | Track A | IN_PROGRESS | INFRA-01 | backend.yml, smoke checks |
-| INFRA-03 | Redis integration CI | Track A | IN_PROGRESS | INFRA-01 | backend.yml, Redis checks |
-| INFRA-04 | Vitest termination investigation | Track A | IN_PROGRESS | OPS-02, OPS-03 | frontend tests/config |
-| INFRA-05 | Authenticated Playwright CI | Track A | IN_PROGRESS | INFRA-02, INFRA-03 | frontend.yml, e2e |
-| MSG-01 | Batch 05 integration validation | Coordinator | BLOCKED | INFRA-01..05 | integration gates |
-| MSG-02 | Batch 05 adversarial security review | Reviewer | READY | MSG-01 | read-only review |
-| PROD-06 | Corporate event creation and matching | Track B | IN_PROGRESS | OPS-02, OPS-03 | event/matching domain |
-| PROD-07 | Manager workspace | Track B | READY | PROD-06 | manager domain/UI |
-| PROD-08 | Quotations | Track B | WAITING | PROD-06, PROD-07 | quotation domain |
-| PROD-09 | Awards and commercial confirmation | Track B | WAITING | PROD-08 | commercial domain |
-| SEC-01 | Credential rotation owner action | Owner | BLOCKED | owner approval | external account |
+| ID | Title | Owner | State | Dependencies | Owned area | Evidence / blocker | Integration |
+|---|---|---|---|---|---|---|---|
+| OPS-01 | Safe development checkpoint | Coordinator | VERIFIED | — | checkpoint branch | `a9d61b1` | ready |
+| OPS-02 | Persistent engineering instructions | Coordinator | VERIFIED | OPS-01 | AGENTS.md | committed `011790e` | ready |
+| OPS-03 | Worktree isolation | Coordinator | VERIFIED | OPS-01 | worktree paths | two branches verified | ready |
+| INFRA-01 | Backend dependency/runtime stabilization | Track A | BLOCKED | OPS-02, OPS-03 | backend dependencies/runtime | local `cloudinary_storage` missing | not integrated |
+| INFRA-02 | PostgreSQL CI engine assertions | Track A | BLOCKED | INFRA-01 | backend.yml, smoke checks | static checks pass; CI not run | not integrated |
+| INFRA-03 | Redis integration CI | Track A | BLOCKED | INFRA-01 | backend.yml, Redis checks | no local Redis; CI not run | not integrated |
+| INFRA-04 | Vitest termination investigation | Track A | BLOCKED | OPS-02, OPS-03 | frontend tests/config | bounded run hangs | not integrated |
+| INFRA-05 | Authenticated Playwright CI | Track A | BLOCKED | INFRA-02, INFRA-03 | frontend.yml, e2e | no local services/accounts; CI not run | not integrated |
+| MSG-01 | Batch 05 integration validation | Coordinator | BLOCKED | INFRA-01..05 | integration gates | dependent infrastructure evidence absent | not integrated |
+| MSG-02 | Batch 05 adversarial security review | Reviewer | READY | MSG-01 | read-only review | awaiting integration candidate | not integrated |
+| PROD-06 | Corporate event creation and matching | Track B | BLOCKED | OPS-02, OPS-03 | event/matching domain | scoped review pass; backend/Vitest blocked | not integrated |
+| PROD-07 | Manager workspace | Track B | READY | PROD-06 | manager domain/UI | dependency blocked | waiting |
+| PROD-08 | Quotations | Track B | WAITING | PROD-06, PROD-07 | quotation domain | dependency blocked | waiting |
+| PROD-09 | Awards and commercial confirmation | Track B | WAITING | PROD-08 | commercial domain | dependency blocked | waiting |
+| SEC-01 | Credential rotation owner action | Owner | BLOCKED | owner approval | external account | owner action required | not integrated |
 
 ## Operating rules
 
