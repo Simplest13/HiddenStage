@@ -2,7 +2,8 @@ from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from apps.core.testutils import make_provider
+from apps.core.testutils import make_customer, make_event, make_provider
+from apps.matching.services import discover_providers
 from apps.profiles.models import (
     BusinessOrganizationType,
     BusinessRepresentative,
@@ -73,3 +74,46 @@ class Batch04AgencyDiscoveryTests(TestCase):
         self.assertEqual(detail.data["contact"], "")
         self.assertIsNone(detail.data["website"])
         self.assertIsNone(detail.data["instagram"])
+
+
+class EventMatchingEligibilityTests(TestCase):
+    def test_customer_matching_uses_published_agency_eligibility(self):
+        customer = make_customer("matching-customer@example.com")
+        event = make_event(customer)
+        eligible = make_provider("matching-eligible@example.com")
+        private = make_provider("matching-private@example.com")
+        private_profile = ProviderProfile.objects.get(user=private)
+        private_profile.is_public = False
+        private_profile.save(update_fields=["is_public"])
+
+        unclassified = make_provider("matching-unclassified@example.com")
+        unclassified_profile = ProviderProfile.objects.get(user=unclassified)
+        unclassified_profile.business.organization_type = BusinessOrganizationType.UNCLASSIFIED
+        unclassified_profile.business.save(update_fields=["organization_type"])
+
+        matches = discover_providers(event=event, requester=customer)
+        matched_ids = {item["provider"].user_id for item in matches}
+
+        self.assertIn(eligible.id, matched_ids)
+        self.assertNotIn(private.id, matched_ids)
+        self.assertNotIn(unclassified.id, matched_ids)
+
+    def test_event_matching_payload_has_no_customer_contact_or_venue_address(self):
+        customer = make_customer("matching-privacy-customer@example.com")
+        event = make_event(
+            customer,
+            venue_name="Confidential Boardroom",
+            venue_address="Private address not for discovery",
+        )
+        provider = make_provider("matching-privacy-provider@example.com")
+
+        client = APIClient()
+        client.force_authenticate(customer)
+        response = client.get(f"/api/v1/providers/?event={event.id}")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row["user_id"] for row in response.data], [str(provider.id)])
+        row = response.data[0]
+        self.assertNotIn("contact", row)
+        self.assertNotIn("venue_name", row)
+        self.assertNotIn("venue_address", row)

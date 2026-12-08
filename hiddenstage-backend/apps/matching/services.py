@@ -119,20 +119,12 @@ def discover_providers(
 
     coverage_query = matching_coverage_q(pin_code=pin_code, city=city, state=state, prefix="coverage__")
 
-    providers = (
-        ProviderProfile.objects.filter(
-            user__is_active=True,
-            completed_at__isnull=False,
-            verification_status=VerificationStatus.VERIFIED,
-            kind="MANAGER",
-            business__name__gt="",
-            services__is_active=True,
-            services__category__is_active=True,
-            coverage__isnull=False,
-        )
-        .filter(coverage_query)
-        .distinct()
-    )
+    # Keep event matching on the same authoritative eligibility boundary as the
+    # public agency directory.  The previous duplicate queryset checked
+    # verification and coverage but omitted business publication, organization
+    # identity, and the public visibility flag, allowing non-agency profiles to
+    # appear in customer matching.
+    providers = public_agency_queryset().filter(coverage_query)
     if category_list:
         providers = providers.filter(services__category__code__in=category_list).distinct()
     if requester is not None:
