@@ -41,8 +41,11 @@ def public_agency_queryset():
             business__name__gt="",
             services__is_active=True,
             services__category__is_active=True,
-            coverage__isnull=False,
         )
+        # Managers may publish approved operating cities without duplicating
+        # each city into provider coverage; direct matching still requires an
+        # explicit coverage row below.
+        .filter(Q(coverage__isnull=False) | Q(operating_cities__isnull=False))
         .filter(
             Q(business__organization_type=BusinessOrganizationType.EVENT_AGENCY)
             | Q(
@@ -351,6 +354,8 @@ def manager_city_requests(user, filters: dict | None = None) -> list[dict]:
     filters = filters or {}
     provider = get_completed_provider(user)
     if provider is None or provider.kind != ProviderKind.MANAGER:
+        return []
+    if not public_agency_queryset().filter(pk=provider.pk).exists():
         return []
 
     operating_cities = provider.get_operating_city_names()

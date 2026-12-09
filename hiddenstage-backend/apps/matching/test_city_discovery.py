@@ -10,6 +10,8 @@ from apps.accounts.models import UserRole
 from apps.events.models import Event, EventCategory, RequirementStatus, ServiceRequirement, EventStatus, Market
 from apps.matching.services import manager_city_requests
 from apps.profiles.models import (
+    Business,
+    BusinessOrganizationType,
     ManagerOperatingCity,
     ProviderKind,
     ProviderProfile,
@@ -65,6 +67,10 @@ class ManagerCityDiscoveryTests(TestCase):
             contact="+919111111111",
             completed_at=timezone.now(),
             verification_status=VerificationStatus.VERIFIED,
+            business=Business.objects.create(
+                name="Bangalore Events Hub",
+                organization_type=BusinessOrganizationType.EVENT_AGENCY,
+            ),
         )
         ProviderService.objects.create(provider=self.profile_a, category=self.cat_catering, is_active=True)
         ManagerOperatingCity.objects.create(provider=self.profile_a, city="Bengaluru", state="Karnataka", is_primary=True)
@@ -85,6 +91,10 @@ class ManagerCityDiscoveryTests(TestCase):
             contact="+919222222222",
             completed_at=timezone.now(),
             verification_status=VerificationStatus.VERIFIED,
+            business=Business.objects.create(
+                name="Bombay Event Co",
+                organization_type=BusinessOrganizationType.EVENT_AGENCY,
+            ),
         )
         ProviderService.objects.create(provider=self.profile_b, category=self.cat_catering, is_active=True)
         ManagerOperatingCity.objects.create(provider=self.profile_b, city="Mumbai", state="Maharashtra", is_primary=True)

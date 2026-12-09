@@ -7,12 +7,13 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from apps.accounts.models import Notification
 from apps.accounts.policy import verification_satisfied
 from apps.core.exceptions import BusinessRuleViolation, Conflict
 from apps.core.release import event_publicly_eligible, service_category_publicly_enabled
 from apps.events.models import EventStatus, RequirementStatus
 from apps.invitations.models import Invitation, InvitationStatus
-from apps.matching.services import provider_covers_location
+from apps.matching.services import provider_covers_location, public_agency_queryset
 from apps.profiles.models import ProviderProfile
 
 
@@ -37,7 +38,8 @@ def create_invitation(*, customer, event, provider_user, requirement=None, messa
         raise ValidationError({"provider_id": "This account cannot receive invitations."})
 
     provider = (
-        ProviderProfile.objects.filter(user=provider_user, completed_at__isnull=False)
+        public_agency_queryset()
+        .filter(user=provider_user, completed_at__isnull=False)
         .prefetch_related("services__category")
         .first()
     )
@@ -81,7 +83,7 @@ def create_invitation(*, customer, event, provider_user, requirement=None, messa
     )
     try:
         with transaction.atomic():
-            return Invitation.objects.create(
+            invitation = Invitation.objects.create(
                 event=event,
                 provider=provider_user,
                 requirement=requirement,
@@ -90,6 +92,15 @@ def create_invitation(*, customer, event, provider_user, requirement=None, messa
                 status=InvitationStatus.PENDING,
                 expires_at=timezone.now() + timedelta(days=settings.INVITATION_TTL_DAYS),
             )
+            Notification.objects.create(
+                user=provider_user,
+                event=event,
+                title="New event invitation",
+                message=f"You have been invited to respond to {event.name}.",
+                notification_type="INVITATION",
+                action_url=f"/app/provider/invitations/{invitation.id}",
+            )
+            return invitation
     except IntegrityError as exc:
         raise Conflict("An active invitation already exists for this provider.") from exc
 

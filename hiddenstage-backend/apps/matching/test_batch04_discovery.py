@@ -82,12 +82,17 @@ class EventMatchingEligibilityTests(TestCase):
         event = make_event(customer)
         eligible = make_provider("matching-eligible@example.com")
         private = make_provider("matching-private@example.com")
+        ProviderProfile.objects.filter(user__in=[eligible, private]).update(
+            verification_status=VerificationStatus.VERIFIED
+        )
         private_profile = ProviderProfile.objects.get(user=private)
         private_profile.is_public = False
         private_profile.save(update_fields=["is_public"])
 
         unclassified = make_provider("matching-unclassified@example.com")
         unclassified_profile = ProviderProfile.objects.get(user=unclassified)
+        unclassified_profile.verification_status = VerificationStatus.VERIFIED
+        unclassified_profile.save(update_fields=["verification_status"])
         unclassified_profile.business.organization_type = BusinessOrganizationType.UNCLASSIFIED
         unclassified_profile.business.save(update_fields=["organization_type"])
 
@@ -106,6 +111,9 @@ class EventMatchingEligibilityTests(TestCase):
             venue_address="Private address not for discovery",
         )
         provider = make_provider("matching-privacy-provider@example.com")
+        ProviderProfile.objects.filter(user=provider).update(
+            verification_status=VerificationStatus.VERIFIED
+        )
 
         client = APIClient()
         client.force_authenticate(customer)
