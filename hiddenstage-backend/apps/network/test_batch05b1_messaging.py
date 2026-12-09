@@ -7,7 +7,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Notification
-from apps.core.testutils import make_customer, make_event, make_provider
+from apps.core.testutils import invite_and_accept, make_customer, make_event, make_provider
 from apps.invitations.models import Invitation, InvitationStatus
 from apps.network.messaging_policy import capabilities, resolve_conversation, send_message
 from apps.network.models import (
@@ -18,8 +18,9 @@ from apps.network.models import (
     CustomerConnection,
     CustomerConnectionStatus,
     CustomerConnectionRestriction,
-    CustomerConnectionRestrictionStatus,
+    CustomerConnectionRestrictionStatus, CommunicationReport,
 )
+from apps.network.messaging_policy import create_report
 
 
 class SecureMessagingPolicyTests(TestCase):
@@ -124,4 +125,68 @@ class SecureMessagingPolicyTests(TestCase):
         self.assertEqual(CustomerConnectionRestriction.objects.filter(pair=self.pair, blocker=self.customer, status=CustomerConnectionRestrictionStatus.ACTIVE).count(), 1)
         unblocked = client.post(f"/api/v1/network/conversations/{conversation.id}/unblock/", {}, format="json")
         self.assertEqual(unblocked.status_code, 200)
+
+    def test_accepted_event_invitation_authorizes_event_only_messaging_without_general_consent(self):
+        event = make_event(self.customer)
+        invitation = invite_and_accept(event, self.manager)
+        with self.messaging():
+            conversation = resolve_conversation(actor=self.customer, manager_id=self.manager.id, event_id=event.id)
+            policy = capabilities(conversation=conversation, actor=self.customer)
+            message, created = send_message(
+                actor=self.customer, conversation_id=conversation.id, content="Event details only",
+                idempotency_key="event-message-1",
+            )
+        self.assertTrue(created)
+        self.assertEqual(policy["conversation_scope"], "EVENT")
+        self.assertTrue(policy["can_send"])
+        self.assertEqual(message.authorization_context, "ACCEPTED_EVENT")
+        self.assertEqual(message.authorizing_invitation_id, invitation.id)
+        self.assertEqual(self.connection.status, CustomerConnectionStatus.PENDING)
+
+    def test_event_resolution_rejects_wrong_event_and_expired_authorization(self):
+        event = make_event(self.customer)
+        invite_and_accept(event, self.manager)
+        wrong_event = make_event(self.customer)
+        with self.messaging():
+            with self.assertRaises(PermissionDenied):
+                resolve_conversation(actor=self.customer, manager_id=self.manager.id, event_id=wrong_event.id)
+        Invitation.objects.filter(event=event, provider=self.manager).update(expires_at=timezone.now() - timedelta(minutes=1))
+        with self.messaging():
+            with self.assertRaises(PermissionDenied):
+                resolve_conversation(actor=self.customer, manager_id=self.manager.id, event_id=event.id)
+
+    def test_reporting_validates_counterpart_target_and_deduplicates_open_reports(self):
+        self.connection.status = CustomerConnectionStatus.ACCEPTED
+        self.connection.decision_at = timezone.now()
+        self.connection.save(update_fields=["status", "decision_at"])
+        with self.messaging():
+            conversation = resolve_conversation(actor=self.customer, manager_id=self.manager.id)
+            message, _ = send_message(actor=self.customer, conversation_id=conversation.id, content="Reportable", idempotency_key="reportable")
+        counterpart_message = ChatMessage.objects.create(
+            conversation=conversation, sender=self.manager, content="Counterpart content", ordinal=message.ordinal + 1,
+        )
+        first = create_report(actor=self.customer, conversation_id=conversation.id, message_id=counterpart_message.id, category="SPAM", description="Synthetic report")
+        duplicate = create_report(actor=self.customer, conversation_id=conversation.id, message_id=counterpart_message.id, category="SPAM", description="Synthetic report")
+        self.assertEqual(first.id, duplicate.id)
+        self.assertEqual(CommunicationReport.objects.filter(conversation=conversation).count(), 1)
+        with self.assertRaises(ValidationError):
+            create_report(actor=self.customer, conversation_id=conversation.id, message_id=message.id, category="SPAM")
+        with self.assertRaises(ValidationError):
+            create_report(actor=self.customer, conversation_id=conversation.id, reported_user_id=self.customer.id, category="SPAM")
+        with self.assertRaises(ValidationError):
+            create_report(actor=self.customer, conversation_id=conversation.id, category="UNSUPPORTED")
+
+    def test_message_validation_enforces_unicode_boundary_and_attachment_withholding(self):
+        self.connection.status = CustomerConnectionStatus.ACCEPTED
+        self.connection.decision_at = timezone.now()
+        self.connection.save(update_fields=["status", "decision_at"])
+        with self.messaging():
+            conversation = resolve_conversation(actor=self.customer, manager_id=self.manager.id)
+            accepted, created = send_message(actor=self.customer, conversation_id=conversation.id, content="😀" * 2000, idempotency_key="unicode-2000")
+            self.assertTrue(created)
+            self.assertEqual(len(accepted.content), 2000)
+            with self.assertRaises(ValidationError):
+                send_message(actor=self.customer, conversation_id=conversation.id, content="😀" * 2001, idempotency_key="unicode-2001")
+            with self.assertRaises(ValidationError):
+                send_message(actor=self.customer, conversation_id=conversation.id, content="Attachment", idempotency_key="attachment", attachment="synthetic-file")
 

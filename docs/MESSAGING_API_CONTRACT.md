@@ -9,7 +9,7 @@ New conversation and message writes require `restricted_messaging`. The public d
 | Method and endpoint | Authorized role | Request | Relevant response / errors |
 | --- | --- | --- | --- |
 | `GET /network/conversations/` | Customer or manager participant | None | Canonical conversations with `scope`, `event`, safe preview, unread count, `other_user`, and capabilities. |
-| `POST /network/conversations/` | Customer or manager | Customer: `provider_id`, optional `event_id`; manager: `customer_id`/`provider_id` according to resolver contract, optional `event_id` | Resolves general pending/accepted conversation or accepted event-invitation conversation. 410 disabled, 403 unauthorized event/general relationship, 404 unknown target. |
+| `POST /network/conversations/` | Customer or manager | `provider_id`, `user_id`, or `username`, plus optional `event_id`; the server maps the supplied counterpart identifier according to the authenticated role | Resolves general pending/accepted conversation or accepted event-invitation conversation. 410 disabled, 403 unauthorized event/general relationship, 404 unknown target. |
 | `GET /network/conversations/<id>/` | Conversation participant | None | `{conversation, messages}`; counterpart contact data is redacted and attachments are withheld. Unauthorized access is 404/403. |
 
 General resolution requires a current customer-manager connection. Event resolution requires the customer-owned event, matching manager invitation, `ACCEPTED`, unexpired invitation, submitted event, and no unauthorized pair access. Event resolution does not require general connection acceptance and does not create general consent.
@@ -37,7 +37,7 @@ Authorized staff review uses the existing permission-controlled Django admin for
 
 | Method and endpoint | Authorized role | Request | Relevant response / errors |
 | --- | --- | --- | --- |
-| `POST /network/conversations/<id>/block/` | Authorized conversation participant | `{}` | Blocks the authenticated participant's communication pair restriction and returns action confirmation. |
+| `POST /network/conversations/<id>/block/` | Authorized conversation participant | `{}` | Resolves the canonical conversation to its communication pair, blocks the authenticated participant's pair restriction, and returns action confirmation. |
 | `POST /network/conversations/<id>/unblock/` | Participant who created the active restriction | `{}` | Removes only that participant's own pair restriction. 403 if absent or unauthorized. |
 
 The response capabilities expose `can_block`, `can_unblock`, and an opaque `pair_action_id`; internal restriction ownership is not exposed. Pair blocking overrides new communication in both general and event scopes while preserving authorized history and reporting. Unblocking does not restore consent or create authorization. Existing pair-level services remain the authority.

@@ -89,6 +89,14 @@ docker exec hiddenstage-redis-local redis-cli -n 15 PING
 
 `DJANGO_ENV_FILE` must be empty for local commands. Keep `.env` and local secret files untracked. Never place passwords, database URLs, Redis URLs with credentials, staff credentials, or customer data in committed source. `HIDDENSTAGE_LOCAL_MESSAGING_TEST` is for synthetic local messaging tests only; the public release flag remains disabled by default.
 
+The currently verified frontend regression command is:
+
+```powershell
+.\node_modules\.bin\vitest.cmd run --reporter=dot --pool=forks --maxWorkers=1 --fileParallelism=false
+```
+
+It runs the 13 discovered files sequentially in a bounded single-worker configuration. Do not replace it with an unbounded or parallel invocation when reproducing the verified local baseline.
+
 ## Startup
 
 From the application root:

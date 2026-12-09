@@ -66,7 +66,10 @@ export function CustomerNetworkPage() {
   const [activeConv, setActiveConv] = useState<ApiConversation | null>(null)
   const [messages, setMessages] = useState<ApiChatMessage[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [loadingMessages, setLoadingMessages] = useState(false)
+  const [messageError, setMessageError] = useState('')
+  const [conversationRetryNonce, setConversationRetryNonce] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [messageText, setMessageText] = useState('')
@@ -112,6 +115,7 @@ export function CustomerNetworkPage() {
   async function loadData() {
     try {
       setLoading(true)
+      setLoadError('')
       const conns = secureConnectionsEnabled
         ? await secureNetworkApi.listConnections()
         : await networkApi.listConnections()
@@ -122,7 +126,7 @@ export function CustomerNetworkPage() {
         setActiveConvId(convs[0].id)
       }
     } catch {
-      // ignore
+      setLoadError('Conversations could not be loaded. Retry to try again.')
     } finally {
       setLoading(false)
     }
@@ -186,6 +190,7 @@ export function CustomerNetworkPage() {
     async function fetchThread(isBackground = false) {
       try {
         if (!isBackground) setLoadingMessages(true)
+        if (!isBackground) setMessageError('')
         const res = await networkApi.getConversation(activeConvId!)
         if (!active) return
         setActiveConv(res.conversation)
@@ -202,7 +207,7 @@ export function CustomerNetworkPage() {
           }, 100)
         }
       } catch {
-        // ignore
+        if (!isBackground) setMessageError('This conversation could not be loaded. Retry to try again.')
       } finally {
         if (active && !isBackground) setLoadingMessages(false)
       }
@@ -227,7 +232,7 @@ export function CustomerNetworkPage() {
       unsubscribe()
       clearInterval(timer)
     }
-  }, [activeConvId])
+  }, [activeConvId, conversationRetryNonce])
 
   async function handleSendMessage(e: FormEvent) {
     e.preventDefault()
@@ -668,6 +673,11 @@ export function CustomerNetworkPage() {
               <div style={{ padding: '2rem', textAlign: 'center' }}>
                 <Spinner label="Loading network…" />
               </div>
+            ) : loadError ? (
+              <div role="alert" style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--color-danger)' }}>
+                <p>{loadError}</p>
+                <Button size="sm" variant="secondary" onClick={() => void loadData()}>Retry</Button>
+              </div>
             ) : !searchQuery.trim() ? (
               filteredConnections.length === 0 ? (
                 <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--color-muted)' }}>
@@ -987,7 +997,12 @@ export function CustomerNetworkPage() {
                   background: 'var(--color-canvas)',
                 }}
               >
-                {loadingMessages && messages.length === 0 ? (
+                {messageError ? (
+                  <div role="alert" style={{ padding: '3rem', textAlign: 'center', color: 'var(--color-danger)' }}>
+                    <p>{messageError}</p>
+                    <Button type="button" size="sm" variant="secondary" onClick={() => setConversationRetryNonce((value) => value + 1)}>Retry</Button>
+                  </div>
+                ) : loadingMessages && messages.length === 0 ? (
                   <div style={{ padding: '3rem', textAlign: 'center' }}>
                     <Spinner label="Loading conversation…" />
                   </div>
@@ -1114,12 +1129,18 @@ export function CustomerNetworkPage() {
             </>
           ) : (
             <div style={{ flex: 1, display: 'grid', placeItems: 'center', padding: '2rem', textAlign: 'center' }}>
-              <div>
+              <div role={messageError ? 'alert' : undefined}>
+                {messageError && <>
+                  <p>{messageError}</p>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setConversationRetryNonce((value) => value + 1)}>Retry</Button>
+                </>}
+                {!messageError && <>
                 <span style={{ display: 'block', marginBottom: '0.5rem' }}><Icon name="message" size={40} /></span>
                 <h3 style={{ margin: 0, fontSize: '1.15rem' }}>Select a specialist to start messaging</h3>
                 <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
                   Coordinate quotes, schedules, and event details directly.
                 </p>
+                </>}
               </div>
             </div>
           )}

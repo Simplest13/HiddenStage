@@ -1,17 +1,15 @@
-import {
-  Award,
-  Cake,
-  Calendar,
-  Camera,
-  MapPin,
-  Music,
-  Palette,
-  Sparkles,
-  Star,
-  Users,
-  Utensils,
-  Video,
-} from 'kubai-icons-react'
+import Award from 'kubai-icons-react/icons/award'
+import Cake from 'kubai-icons-react/icons/cake'
+import Calendar from 'kubai-icons-react/icons/calendar'
+import Camera from 'kubai-icons-react/icons/camera'
+import MapPin from 'kubai-icons-react/icons/map-pin'
+import Music from 'kubai-icons-react/icons/music'
+import Palette from 'kubai-icons-react/icons/palette'
+import Sparkles from 'kubai-icons-react/icons/sparkles'
+import Star from 'kubai-icons-react/icons/star'
+import Users from 'kubai-icons-react/icons/users'
+import Utensils from 'kubai-icons-react/icons/utensils'
+import Video from 'kubai-icons-react/icons/video'
 
 export interface CategoryIconProps {
   slug: string

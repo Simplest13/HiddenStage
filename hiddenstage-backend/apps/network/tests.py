@@ -1,6 +1,7 @@
 """Manager–Worker network and assignment rules."""
 
 from datetime import time, timedelta
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.utils import timezone
@@ -89,12 +90,22 @@ class RealtimeStreamTests(TestCase):
         user = make_customer("stream-user@example.com")
         client = APIClient()
         client.force_authenticate(user)
-        response = client.get(
-            "/api/v1/network/stream/", HTTP_ACCEPT="text/event-stream"
-        )
+        with patch("apps.network.views.feature_enabled", return_value=True):
+            response = client.get(
+                "/api/v1/network/stream/", HTTP_ACCEPT="text/event-stream"
+            )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response["Content-Type"].startswith("text/event-stream"))
         response.close()
+
+    def test_event_stream_is_disabled_with_public_messaging(self):
+        user = make_customer("stream-disabled-user@example.com")
+        client = APIClient()
+        client.force_authenticate(user)
+        response = client.get(
+            "/api/v1/network/stream/", HTTP_ACCEPT="text/event-stream"
+        )
+        self.assertEqual(response.status_code, 410)
 
     def test_event_stream_requires_authentication(self):
         response = APIClient().get(

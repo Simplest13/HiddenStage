@@ -4,6 +4,9 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { CustomerNetworkPage } from './CustomerNetworkPage'
 import { networkApi } from '../../shared/api/backend/ecosystem'
 
+const realtimeState = vi.hoisted(() => ({ callback: null as ((event: any) => void) | null }))
+let cryptoKeyCounter = 0
+
 vi.mock('../../shared/api/backend/ecosystem', () => ({
   networkApi: {
     listConnections: vi.fn(),
@@ -19,7 +22,10 @@ vi.mock('../../shared/api/backend/ecosystem', () => ({
 }))
 
 vi.mock('../../shared/api/realtime', () => ({
-  subscribeToRealtime: vi.fn(() => () => {}),
+  subscribeToRealtime: vi.fn((callback: (event: any) => void) => {
+    realtimeState.callback = callback
+    return vi.fn(() => { realtimeState.callback = null })
+  }),
 }))
 
 vi.mock('../../shared/api/backend/release', () => ({
@@ -111,6 +117,7 @@ describe('CustomerNetworkPage chat selection', () => {
       unread_count: 0,
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T10:00:00Z',
+      capabilities: { can_send: true, can_report: true, can_block: true, can_unblock: false, pair_action_id: 'pair-ishikaa', current_request_attempt_id: 'attempt-1', conversation_scope: 'GENERAL', communication_state: 'ACCEPTED' },
     },
     {
       id: 'conv-madhav',
@@ -133,11 +140,15 @@ describe('CustomerNetworkPage chat selection', () => {
       unread_count: 0,
       created_at: '2026-01-02T00:00:00Z',
       updated_at: '2026-01-02T10:00:00Z',
+      capabilities: { can_send: true, can_report: true, can_block: true, can_unblock: false, pair_action_id: 'pair-madhav', current_request_attempt_id: 'attempt-2', conversation_scope: 'EVENT', communication_state: 'ACCEPTED' },
     },
   ]
 
   beforeEach(() => {
     vi.clearAllMocks()
+    realtimeState.callback = null
+    cryptoKeyCounter = 0
+    vi.stubGlobal('crypto', { randomUUID: vi.fn(() => `stable-key-${++cryptoKeyCounter}`) })
     vi.mocked(networkApi.listConnections).mockResolvedValue(connectionsMock as any)
     vi.mocked(networkApi.listConversations).mockResolvedValue(conversationsMock as any)
     vi.mocked(networkApi.getConversation).mockImplementation((id: string) => {
@@ -212,5 +223,118 @@ describe('CustomerNetworkPage chat selection', () => {
       const viewPortfolioLink = screen.getByRole('link', { name: /view portfolio/i })
       expect(viewPortfolioLink).toHaveAttribute('href', '/providers/madhav_jii')
     })
+  })
+
+  it('distinguishes a conversation-list failure from an empty network and retries', async () => {
+    vi.mocked(networkApi.listConnections).mockRejectedValueOnce(new Error('network down'))
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conversations could not be loaded')
+    vi.mocked(networkApi.listConnections).mockResolvedValueOnce(connectionsMock as any)
+    vi.mocked(networkApi.listConversations).mockResolvedValueOnce(conversationsMock as any)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(screen.getByText('Ishikaa Singh')).toBeInTheDocument())
+  })
+
+  it('renders a conversation-detail failure with a retry action', async () => {
+    vi.mocked(networkApi.getConversation).mockRejectedValueOnce(new Error('detail down'))
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('conversation could not be loaded')
+  })
+
+  it('submits the conversation, current attempt and idempotency key, then renders the confirmed message', async () => {
+    vi.mocked(networkApi.sendMessage).mockResolvedValueOnce({
+      id: 'server-message-1', conversation: 'conv-madhav', sender: 'provider-user-123', sender_name: 'Me',
+      sender_username: 'manager', sender_avatar: null, is_me: true, content: 'Confirmed text',
+      created_at: '2026-01-01T12:01:00Z', is_read: false,
+    } as any)
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+    await screen.findByText('Ishikaa Singh')
+    fireEvent.click(screen.getByText('Ishikaa Singh'))
+    const input = await screen.findByPlaceholderText(/Type a message or proposal inquiry/)
+    fireEvent.change(input, { target: { value: 'Confirmed text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => expect(networkApi.sendMessage).toHaveBeenCalledWith('conv-ishikaa', 'Confirmed text', 'stable-key-1', 'attempt-1'))
+    expect(await screen.findByText('Confirmed text')).toBeInTheDocument()
+    expect(input).toHaveValue('')
+  })
+
+  it('keeps failed messages visibly unconfirmed and creates a new key after editing', async () => {
+    vi.mocked(networkApi.sendMessage)
+      .mockRejectedValueOnce(new Error('rejected'))
+      .mockResolvedValueOnce({ id: 'server-message-2', conversation: 'conv-ishikaa', content: 'Edited text', is_me: true, created_at: '2026-01-01T12:01:00Z' } as any)
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+    await screen.findByText('Ishikaa Singh')
+    fireEvent.click(screen.getByText('Ishikaa Singh'))
+    const input = await screen.findByPlaceholderText(/Type a message or proposal inquiry/)
+    fireEvent.change(input, { target: { value: 'Original text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(await screen.findByText('Not confirmed')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    fireEvent.change(input, { target: { value: 'Edited text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(networkApi.sendMessage).toHaveBeenCalledTimes(2))
+    const calls = vi.mocked(networkApi.sendMessage).mock.calls
+    expect(calls[0][2]).toBe('stable-key-1')
+    expect(calls[1][2]).not.toBe(calls[0][2])
+  })
+
+  it('rejects messages over 2,000 Unicode code points before sending', async () => {
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+    await screen.findByText('Ishikaa Singh')
+    fireEvent.click(screen.getByText('Ishikaa Singh'))
+    const input = await screen.findByPlaceholderText(/Type a message or proposal inquiry/)
+    fireEvent.change(input, { target: { value: '😀'.repeat(2001) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('2,000 Unicode characters')
+    expect(networkApi.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('reconciles duplicate realtime signals by server message identity', async () => {
+    const serverMessage = { id: 'server-duplicate', conversation: 'conv-ishikaa', sender: 'cust-ishikaa', sender_name: 'Ishikaa Singh', sender_username: 'isshhuu_bhai', is_me: false, content: 'One server message', created_at: '2026-01-01T12:00:00Z', is_read: true }
+    vi.mocked(networkApi.getConversation).mockResolvedValue({ conversation: conversationsMock[0] as any, messages: [serverMessage] } as any)
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+    await screen.findByText('Ishikaa Singh')
+    fireEvent.click(screen.getByText('Ishikaa Singh'))
+    expect(await screen.findByText('One server message')).toBeInTheDocument()
+    realtimeState.callback?.({ type: 'message.created', data: { conversation_id: 'conv-ishikaa' } })
+    realtimeState.callback?.({ type: 'message.created', data: { conversation_id: 'conv-ishikaa' } })
+    await waitFor(() => expect(screen.getAllByText('One server message')).toHaveLength(1))
+  })
+
+  it('submits a capability-authorized counterpart report without retrying automatically', async () => {
+    vi.mocked(networkApi.reportConversation).mockResolvedValueOnce({ id: 'report-1', status: 'OPEN', category: 'SPAM' } as any)
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+    await screen.findByText('Ishikaa Singh')
+    fireEvent.click(screen.getByText('Ishikaa Singh'))
+    await screen.findByRole('button', { name: 'Report' })
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }))
+    fireEvent.change(screen.getByLabelText('Report category'), { target: { value: 'SPAM' } })
+    fireEvent.change(screen.getByLabelText('Report description'), { target: { value: 'Synthetic report' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    await waitFor(() => expect(networkApi.reportConversation).toHaveBeenCalledWith('conv-ishikaa', 'SPAM', 'Synthetic report', undefined))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Report submitted for review')
+  })
+
+  it('uses capability-controlled block actions and refreshes the conversation', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    vi.mocked(networkApi.conversationAction).mockResolvedValueOnce({ conversation: 'conv-ishikaa', action: 'block' } as any)
+    const router = createMemoryRouter([{ path: '/', element: <CustomerNetworkPage /> }], { initialEntries: ['/'] })
+    render(<RouterProvider router={router} />)
+    await screen.findByText('Ishikaa Singh')
+    fireEvent.click(screen.getByText('Ishikaa Singh'))
+    await screen.findByRole('button', { name: 'Block' })
+    fireEvent.click(screen.getByRole('button', { name: 'Block' }))
+    await waitFor(() => expect(networkApi.conversationAction).toHaveBeenCalledWith('conv-ishikaa', 'block'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Contact blocked')
   })
 })

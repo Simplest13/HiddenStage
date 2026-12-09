@@ -906,6 +906,11 @@ class RealtimeStreamView(APIView):
     renderer_classes = [EventStreamRenderer]
 
     def get(self, request):
+        if not feature_enabled("restricted_messaging"):
+            return Response(
+                {"detail": "Realtime messaging is temporarily unavailable."},
+                status=status.HTTP_410_GONE,
+            )
         user_id = str(request.user.id)
         try:
             technical_limiter.acquire_stream(user_id)

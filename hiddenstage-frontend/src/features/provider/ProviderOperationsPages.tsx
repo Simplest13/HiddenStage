@@ -940,6 +940,7 @@ export function CommitmentsPage() {
           {commitment.status === 'RELEASED' && <p className="muted-note">Released {formatShortDate(commitment.released_at)}{commitment.release_reason ? ` — ${commitment.release_reason}` : ''}. The history stays available to both sides.</p>}
           <div className="commitment-card__actions">
             <ButtonLink size="sm" to={`${routes.provider.execution}?commitment=${commitment.id}`}>Open execution</ButtonLink>
+            {isManager && commitment.status === 'ACTIVE' && <ButtonLink size="sm" variant="secondary" to={`${routes.provider.customerNetwork}?userId=${encodeURIComponent(commitment.customer)}&eventId=${encodeURIComponent(commitment.event)}`}>Open event messages</ButtonLink>}
             {isManager && commitment.status === 'ACTIVE' && <ButtonLink size="sm" variant="secondary" to={`${routes.provider.assignments}?commitment=${commitment.id}`}>Manage team</ButtonLink>}
           </div>
         </Card>
