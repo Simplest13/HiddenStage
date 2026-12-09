@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.invitations.models import Invitation
+from apps.network.privacy import redact_contact_information
 from apps.profiles.models import ProviderProfile
 
 
@@ -53,7 +54,7 @@ class ProviderInvitationSerializer(InvitationSerializer):
             "id": event.id,
             "name": event.name,
             "event_type": event.event_type,
-            "description": event.description or "",
+            "description": redact_contact_information(event.description or ""),
             "event_date": event.event_date,
             "end_date": event.end_date,
             "start_time": event.start_time,
@@ -77,5 +78,61 @@ class ProviderInvitationSerializer(InvitationSerializer):
                     "status": requirement.status,
                 }
                 for requirement in event.requirements.all()
+            ],
+        }
+
+
+class ManagerInvitationSerializer(InvitationSerializer):
+    """Invitation-scoped manager view with a minimal historical representation."""
+
+    event_detail = serializers.SerializerMethodField()
+    historical = serializers.SerializerMethodField()
+
+    class Meta(InvitationSerializer.Meta):
+        fields = InvitationSerializer.Meta.fields + ["event_detail", "historical"]
+        read_only_fields = fields
+
+    def get_historical(self, obj) -> bool:
+        return bool(self.context.get("historical"))
+
+    def get_event_detail(self, obj) -> dict:
+        if self.context.get("historical"):
+            return {
+                "id": obj.event_id,
+                "name": obj.event.name,
+                "status": obj.event.status,
+            }
+
+        event = obj.event
+        requirements = event.requirements.all()
+        if obj.requirement_id:
+            requirements = [requirement for requirement in requirements if requirement.id == obj.requirement_id]
+        return {
+            "id": event.id,
+            "name": event.name,
+            "event_type": event.event_type,
+            "description": redact_contact_information(event.description or ""),
+            "event_date": event.event_date,
+            "end_date": event.end_date,
+            "start_time": event.start_time,
+            "end_time": event.end_time,
+            "guest_count": event.guest_count,
+            "city": event.city,
+            "locality": event.locality,
+            "state": event.state,
+            "status": event.status,
+            "requirements": [
+                {
+                    "id": requirement.id,
+                    "title": requirement.title,
+                    "category": requirement.category.code if requirement.category else "",
+                    "category_name": requirement.category.name if requirement.category else "",
+                    "custom_service_name": getattr(requirement, "custom_service_name", "") or "",
+                    "description": redact_contact_information(requirement.description or ""),
+                    "instructions": redact_contact_information(requirement.instructions or ""),
+                    "budget_paise": requirement.budget_paise,
+                    "status": requirement.status,
+                }
+                for requirement in requirements
             ],
         }

@@ -7,6 +7,8 @@ alone is never sufficient authorization.
 
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
+from apps.profiles.models import ProviderKind, ProviderProfile
+
 
 class IsCustomer(BasePermission):
     message = "This action is only available to customer accounts."
@@ -22,6 +24,21 @@ class IsProvider(BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return bool(user and user.is_authenticated and user.is_provider)
+
+
+class IsManager(BasePermission):
+    message = "This action is only available to Manager accounts."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and user.is_provider
+            and ProviderProfile.objects.filter(
+                user=user, kind=ProviderKind.MANAGER
+            ).exists()
+        )
 
 
 class IsStaffUser(BasePermission):

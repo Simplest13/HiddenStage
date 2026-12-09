@@ -187,6 +187,7 @@ class QuotationLifecycleTests(TestCase):
             status="OPEN",
             position=1,
         )
+        invite_and_accept(self.event, self.provider, requirement=second_requirement)
         quotation_id, revision_id = self._create_revision()
         draft = self._draft(
             quotation_id,

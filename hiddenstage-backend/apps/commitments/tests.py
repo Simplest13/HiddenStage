@@ -30,6 +30,7 @@ from apps.core.testutils import (
 )
 from apps.events.models import EventCategory, EventStatus, RequirementStatus, ServiceRequirement
 from apps.events.services import create_event_with_requirements
+from apps.invitations.models import Invitation, InvitationStatus
 from apps.profiles.models import ServiceCategory
 from apps.quotations.services import create_quotation
 
@@ -265,7 +266,15 @@ class PackageAcceptanceTests(TestCase):
                 {"category": category, "title": "Same-day edit"},
             ],
         )
-        invite_and_accept(self.event, self.provider)
+        Invitation.objects.create(
+            event=self.event,
+            provider=self.provider,
+            requirement=None,
+            status=InvitationStatus.ACCEPTED,
+            expires_at=timezone.now() + timedelta(days=7),
+            responded_at=timezone.now(),
+            created_by=self.customer,
+        )
         r1, r2, r3 = list(self.event.requirements.order_by("position"))
         self.r1, self.r2, self.r3 = r1, r2, r3
         self.quotation = submitted_quotation(

@@ -15,10 +15,16 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.accounts.policy import verification_satisfied
 from apps.core.exceptions import BusinessRuleViolation, Conflict
-from apps.core.release import event_publicly_eligible, service_category_publicly_enabled
+from apps.core.release import (
+    event_publicly_eligible,
+    service_category_publicly_enabled,
+)
 from apps.events.models import EventStatus, RequirementStatus
 from apps.invitations.models import Invitation, InvitationStatus
-from apps.matching.services import provider_is_eligible_for_event
+from apps.matching.services import (
+    provider_covers_location,
+    provider_is_eligible_for_event,
+)
 from apps.profiles.models import ProviderProfile
 from apps.quotations.models import (
     ItemKind,
@@ -30,6 +36,79 @@ from apps.quotations.models import (
 )
 
 UNSET = object()
+
+
+def _provider_has_global_event_eligibility(*, provider_user, event) -> bool:
+    """Check provider capability and coverage without public discoverability."""
+    provider = (
+        ProviderProfile.objects.filter(user=provider_user)
+        .prefetch_related("services__category", "coverage")
+        .first()
+    )
+    if provider is None:
+        return False
+    categories = set(provider.declared_categories()) - {"other"}
+    if not categories:
+        return False
+    if not event.requirements.filter(
+        status=RequirementStatus.OPEN, category__code__in=categories
+    ).exclude(category__code="other").exists():
+        return False
+    return provider_covers_location(
+        provider, pin_code=event.pin_code, city=event.city, state=event.state
+    )
+
+
+def _authorized_requirement_ids(*, provider_user, event):
+    """Return scoped IDs, or ``None`` for direct/full-event authorization.
+
+    An accepted full-event invitation authorizes all otherwise eligible event
+    requirements. Without an accepted invitation, the existing public matching
+    path remains authoritative. Accepted service invitations narrow the scope
+    to the union of their exact stable requirement IDs.
+    """
+    if event.status != EventStatus.SUBMITTED or not event_publicly_eligible(event):
+        raise Conflict("The event is no longer accepting quotations.")
+
+    accepted_requirement_ids = list(
+        Invitation.objects.filter(
+            event=event, provider=provider_user, status=InvitationStatus.ACCEPTED
+        ).values_list("requirement_id", flat=True)
+    )
+    if not accepted_requirement_ids:
+        if not provider_is_eligible_for_event(provider_user, event):
+            raise PermissionDenied(
+                "This request does not match your declared services and coverage."
+            )
+        return None
+
+    if not _provider_has_global_event_eligibility(
+        provider_user=provider_user, event=event
+    ):
+        raise PermissionDenied(
+            "This request does not match your declared services and coverage."
+        )
+    if any(requirement_id is None for requirement_id in accepted_requirement_ids):
+        return None
+    return set(accepted_requirement_ids)
+
+
+def _validate_revision_scope(*, revision, provider_user, items):
+    authorized_ids = _authorized_requirement_ids(
+        provider_user=provider_user, event=revision.quotation.event
+    )
+    if authorized_ids is not None:
+        unauthorized = {
+            item.requirement_id if hasattr(item, "requirement_id") else item["requirement_id"]
+            for item in items
+            if (item.requirement_id if hasattr(item, "requirement_id") else item["requirement_id"])
+            not in authorized_ids
+        }
+        if unauthorized:
+            raise ValidationError(
+                {"items": "A requirement is outside your accepted invitation scope."}
+            )
+    return authorized_ids
 
 
 def _lock_quotation_for_provider(quotation_id, actor) -> Quotation:
@@ -50,13 +129,7 @@ def create_quotation(*, provider_user, event) -> Quotation:
         raise BusinessRuleViolation("Only a submitted eligible event can be quoted.")
     if not verification_satisfied(provider_user):
         raise BusinessRuleViolation("Verify your email address before preparing quotations.")
-    has_accepted = Invitation.objects.filter(
-        event=event, provider=provider_user, status=InvitationStatus.ACCEPTED
-    ).exists()
-    if not has_accepted and not provider_is_eligible_for_event(provider_user, event):
-        raise PermissionDenied(
-            "This request does not match your declared services and coverage."
-        )
+    _authorized_requirement_ids(provider_user=provider_user, event=event)
 
     existing = (
         Quotation.objects.select_for_update()
@@ -77,8 +150,7 @@ def create_draft_revision(*, quotation_id, actor) -> QuotationRevision:
     quotation = _lock_quotation_for_provider(quotation_id, actor)
     if quotation.status != QuotationStatus.OPEN:
         raise Conflict("This quotation has been withdrawn.")
-    if quotation.event.status != EventStatus.SUBMITTED:
-        raise Conflict("The event is no longer accepting quotations.")
+    _authorized_requirement_ids(provider_user=actor, event=quotation.event)
     if quotation.revisions.filter(status=RevisionStatus.DRAFT).exists():
         raise Conflict("A draft revision is already in progress.")
     highest = quotation.revisions.aggregate(highest=Max("revision_number"))["highest"] or 0
@@ -99,6 +171,10 @@ def update_draft_revision(*, revision_id, actor, notes=None, valid_until=UNSET, 
         raise PermissionDenied("This quotation revision is not available to your account.")
     if revision.status != RevisionStatus.DRAFT:
         raise Conflict("Submitted quotation revisions cannot be edited.")
+
+    authorized_ids = _authorized_requirement_ids(
+        provider_user=actor, event=revision.quotation.event
+    )
 
     if notes is not None:
         revision.notes = notes
@@ -132,6 +208,10 @@ def update_draft_revision(*, revision_id, actor, notes=None, valid_until=UNSET, 
                     {"items": "Each requirement may appear only once per revision."}
                 )
             seen.add(requirement.id)
+            if authorized_ids is not None and requirement.id not in authorized_ids:
+                raise ValidationError(
+                    {"items": "A requirement is outside your accepted invitation scope."}
+                )
             if requirement.status != RequirementStatus.OPEN:
                 raise Conflict(f"Requirement '{requirement.title}' is no longer open.")
             if not service_category_publicly_enabled(requirement.category.code):
@@ -178,6 +258,7 @@ def submit_revision(*, revision_id, actor) -> QuotationRevision:
     items = list(revision.items.select_related("requirement"))
     if not items:
         raise ValidationError({"items": "Add at least one priced item before submitting."})
+    _validate_revision_scope(revision=revision, provider_user=actor, items=items)
 
     today = timezone.localdate()
     if revision.valid_until is None:

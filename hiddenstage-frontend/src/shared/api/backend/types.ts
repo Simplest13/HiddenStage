@@ -803,6 +803,7 @@ export type ApiInvitation = {
   responded_at: string | null
   created_at: string
   event_detail?: ApiInvitationEventDetail
+  historical?: boolean
 }
 
 export type QuoteItemKind = 'LINE' | 'PACKAGE'

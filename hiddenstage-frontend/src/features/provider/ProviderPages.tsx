@@ -35,6 +35,7 @@ import {
   OpportunitiesPage,
   QuotationsPage,
   QuoteEditorPage,
+  ManagerProcurementWorkspacePage,
   ServiceDialog,
   ServicesPage,
 } from './ProviderOperationsPages'
@@ -45,7 +46,7 @@ import '../network/network.css'
 import './provider.css'
 import './workspace.css'
 
-type Page = 'providerHome' | 'providerProfile' | 'providerServices' | 'providerCoverage' | 'providerOpportunities' | 'providerCityRequests' | 'providerRequests' | 'providerQuotes' | 'providerQuoteEditor' | 'providerCommitments' | 'providerAnalytics' | 'providerExecution'
+type Page = 'providerHome' | 'providerProfile' | 'providerServices' | 'providerCoverage' | 'providerOpportunities' | 'providerCityRequests' | 'providerRequests' | 'providerProcurementEvent' | 'providerQuotes' | 'providerQuoteEditor' | 'providerCommitments' | 'providerAnalytics' | 'providerExecution'
 
 const providerKindLabels = {
   MANAGER: 'Manager',
@@ -105,6 +106,7 @@ export default function ProviderPages() {
   if (page === 'providerOpportunities') return <OpportunitiesPage />
   if (page === 'providerCityRequests') return <ManagerCityRequestsPage />
   if (page === 'providerRequests') return <InboxPage />
+  if (page === 'providerProcurementEvent') return <ManagerProcurementWorkspacePage />
   if (page === 'providerQuotes') return <QuotationsPage />
   if (page === 'providerQuoteEditor') return <QuoteEditorPage />
   if (page === 'providerCommitments') return <CommitmentsPage />

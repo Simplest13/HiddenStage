@@ -226,7 +226,7 @@ class AttachmentAuthorisationTests(TestCase):
         client = APIClient()
         client.force_authenticate(self.invited_provider)
         response = client.get(self.download_url())
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 403)
 
     def test_unrelated_provider_is_denied(self):
         client = APIClient()

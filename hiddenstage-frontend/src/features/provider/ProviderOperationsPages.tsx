@@ -6,7 +6,7 @@ import { Icon } from '../../shared/ui/Icon'
 import { marketplaceApi } from '../../shared/api/backend/marketplace'
 import { networkApi } from '../../shared/api/backend/network'
 import { profilesApi } from '../../shared/api/backend/profiles'
-import { useApiData } from '../../shared/api/backend/useApiData'
+import { clearApiDataCache, useApiData } from '../../shared/api/backend/useApiData'
 import {
   formatDate,
   formatPaise,
@@ -28,6 +28,59 @@ import { CommitmentStatusBadge, InvitationStatusBadge, QuoteBreakdown, RevisionS
 import { latestRevision } from '../../shared/api/backend/quoteSelection'
 import { PageHeading, useCategories } from './providerUi'
 import { assignmentProgress, commitmentStage, commitmentStageLabels, todayIso } from './providerWorkspace'
+
+export function ManagerProcurementWorkspacePage() {
+  const { eventId = '' } = useParams<{ eventId: string }>()
+  const state = useApiData(() => marketplaceApi.getManagerEventWorkspace(eventId), [eventId])
+  const invitations = state.data ?? []
+  const invitation = invitations.find((item) => !item.historical) ?? invitations[0]
+  const event = invitation?.event_detail
+
+  if (state.loading) return <section className="customer-page"><Spinner label="Loading procurement workspace" /></section>
+  if (state.error) return <section className="customer-page"><PageHeading eyebrow="PROCUREMENT WORKSPACE" title="Workspace unavailable" intro="This event workspace could not be loaded." /><ErrorState description={state.error} onRetry={state.reload} /></section>
+  if (!invitation || !event) return <section className="customer-page"><PageHeading eyebrow="PROCUREMENT WORKSPACE" title="Workspace unavailable" intro="You do not have an invitation-scoped workspace for this event." /><EmptyState title="No authorized workspace" description="Only an invitation addressed to your Manager account can open this procurement workspace." action={<ButtonLink to={routes.provider.requests}>Review invitations</ButtonLink>} /></section>
+  return <section className="customer-page">
+    <PageHeading
+      eyebrow="MANAGER PROCUREMENT WORKSPACE"
+      title={event.name}
+      intro="Review the authorized event brief and invitation scope. Acceptance is participation in procurement, not an award or commitment."
+      action={<ButtonLink to={routes.provider.requests} variant="secondary">Back to invitations</ButtonLink>}
+    />
+    <div className="provider-overview-grid">
+      <Card className="provider-panel">
+        <div className="provider-panel__head"><div><h2>Event overview</h2><p>{event.event_type} · {event.city}, {event.state}</p></div><Badge tone={invitation.status === 'ACCEPTED' ? 'success' : 'warning'}>{invitation.status}</Badge></div>
+        <p>{event.description || 'No additional event description was provided.'}</p>
+        <p className="provider-footnote">{formatDate(event.event_date)} · {formatTimeRange(event.start_time, event.end_time)} · {event.guest_count} guests · {event.locality}</p>
+        <p className="provider-footnote">Customer contact details and exact venue address are intentionally withheld.</p>
+      </Card>
+      <Card className="provider-panel"><div className="provider-panel__head"><div><h2>Participation history</h2><p>{invitations.length} invitation scope{invitations.length === 1 ? '' : 's'} returned by the server.</p></div></div><p>Each invitation is shown independently; historical records never expand the active scope.</p></Card>
+    </div>
+    {invitations.map((scope) => {
+      const scopeEvent = scope.event_detail
+      if (!scopeEvent) return null
+      const requirements = scope.requirement
+        ? (scopeEvent.requirements ?? []).filter((requirement) => requirement.id === scope.requirement)
+        : (scopeEvent.requirements ?? [])
+      return <Card className="provider-panel" key={scope.id}>
+        <div className="provider-panel__head"><div><h2>Invitation scope</h2><p>Invitation ID: {scope.id}</p></div><Badge tone={scope.historical ? 'neutral' : scope.status === 'ACCEPTED' ? 'success' : 'warning'}>{scope.status}</Badge></div>
+        {scope.historical ? <p>Historical participation is read-only. Requirements and commercial actions are unavailable.</p> : <>
+          <p>{scope.message || 'No additional invitation message.'}</p>
+          {scope.status === 'ACCEPTED' && <ButtonLink to={providerQuotePath(scopeEvent.id)}>Prepare quotation</ButtonLink>}
+          <div className="opportunity-list">{requirements.map((requirement) => <article className="opportunity-card" key={`${scope.id}-${requirement.id}`}>
+            <div className="opportunity-card__head"><div><span className="eyebrow">{requirement.category_name || requirement.category}</span><h3>{requirement.title}</h3><p>{requirement.description || 'No description provided.'}</p></div><Badge tone={requirement.status === 'OPEN' ? 'neutral' : 'warning'}>{requirement.status}</Badge></div>
+            <p className="provider-footnote">Requirement ID: {requirement.id}</p>
+            {requirement.budget_paise !== null && <p className="provider-footnote">Approved budget: {formatPaise(requirement.budget_paise)}</p>}
+            {requirement.instructions && <p className="provider-footnote">Instructions: {requirement.instructions}</p>}
+          </article>)}</div>
+        </>}
+      </Card>
+    })}
+    <Card className="provider-panel">
+      <div className="provider-panel__head"><div><h2>Private provider network</h2><p>Use your existing manager-controlled network for internal preparation.</p></div><ButtonLink to={routes.provider.network} variant="secondary">Open provider network</ButtonLink></div>
+      <p className="provider-empty-inline">No provider is assigned by opening this workspace. Quotations, commitments, payments and event execution remain separate workflows.</p>
+    </Card>
+  </section>
+}
 
 const statusFilterLabels = {
   ALL: 'All opportunities',
@@ -395,6 +448,7 @@ export function InboxPage() {
     try {
       await marketplaceApi.respondToInvitation(invitation.id, accept)
       showToast(accept ? 'Invitation accepted. You can now prepare a quotation.' : 'Invitation declined.', 'success')
+      clearApiDataCache()
       data.reload()
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not respond to this invitation.') } finally { setPendingId('') }
   }

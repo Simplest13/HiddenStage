@@ -30,4 +30,9 @@ urlpatterns = [
         views.ProviderInvitationDeclineView.as_view(),
         name="provider-invitation-decline",
     ),
+    path(
+        "manager/events/<uuid:event_pk>/workspace/",
+        views.ManagerEventWorkspaceView.as_view(),
+        name="manager-event-workspace",
+    ),
 ]

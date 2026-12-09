@@ -40,6 +40,16 @@
 
 ## Accepted debt (explicit)
 
+### Batch 07 conditional-freeze debt
+
+Batch 11: **B07-04** authorized dashboard counts, **B07-05** dashboard loading/empty/failure states, **B07-13** opportunity loading/empty/retry/error states, **B07-20** duplicate-click protection, **B07-21** failed invitation feedback, **B07-22** mutation refresh, and **B07-34** remaining non-security UI transition coverage.
+
+Batch 12: **B07-11** draft/withdrawn visibility matrix, **B07-37** preparation privacy and persistence-boundary verification, and remaining cross-module procurement integration.
+
+Deferred domain enhancement: **B07-31** explicit participation revocation, which is not represented by the current domain model.
+
+The B07-29 quotation authorization correction is implemented and locally verified. The future Batch 08 quotation handover portion of **B07-40** remains an entry acceptance requirement; it is not implemented in Batch 07.
+
 - **BUG-08 custom service** is not implemented: awaiting the product decision between a customer-side custom-category control and a seeded `other` category.
 - **BUG-13** relies on existing atomic/`select_for_update` code and unique constraints; the missing piece is proof under PostgreSQL concurrency, not a known defect.
 - **BUG-27** contact privacy is implemented with the privacy-conservative policy; the owner still needs to confirm the commercial rule in writing.

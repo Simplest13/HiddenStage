@@ -9,6 +9,7 @@ type CacheEntry<T> = {
 
 const memoryCache = new Map<string, CacheEntry<unknown>>()
 const DEFAULT_TTL_MS = 60_000
+let cacheGeneration = 0
 
 function getSessionCache<T>(key: string, ttl: number): CacheEntry<T> | null {
   try {
@@ -36,6 +37,7 @@ function setSessionCache<T>(key: string, data: T) {
 }
 
 export function clearApiDataCache(keyPrefix?: string) {
+  cacheGeneration += 1
   if (!keyPrefix) {
     memoryCache.clear()
     try {
@@ -111,6 +113,7 @@ export function useApiData<T>(
     if (!enabled) return
 
     let active = true
+    const requestGeneration = cacheGeneration
     const currentCached = memoryCache.get(cacheKey) as CacheEntry<T> | undefined
     const currentSession = !currentCached ? getSessionCache<T>(cacheKey, ttl) : null
     const hasAnyCache = currentCached !== undefined || currentSession !== null
@@ -121,7 +124,7 @@ export function useApiData<T>(
 
     loaderRef.current()
       .then((data) => {
-        if (!active) return
+        if (!active || requestGeneration !== cacheGeneration) return
         memoryCache.set(cacheKey, { data, timestamp: Date.now() })
         setSessionCache(cacheKey, data)
         setState({ data, loading: false, error: '' })

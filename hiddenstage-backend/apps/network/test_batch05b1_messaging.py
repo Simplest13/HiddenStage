@@ -35,7 +35,14 @@ class SecureMessagingPolicyTests(TestCase):
         )
 
     def messaging(self):
-        return patch.dict("os.environ", {"HIDDENSTAGE_LOCAL_RUNTIME": "1", "HIDDENSTAGE_LOCAL_MESSAGING_TEST": "1"})
+        return patch.dict(
+            "os.environ",
+            {
+                "HIDDENSTAGE_LOCAL_RUNTIME": "1",
+                "HIDDENSTAGE_LOCAL_MESSAGING_TEST": "1",
+                "HIDDENSTAGE_LOCAL_SECURE_CONNECTIONS": "1",
+            },
+        )
 
     def test_intro_is_materialized_once_and_excluded_from_three_followups(self):
         with self.messaging():
@@ -114,17 +121,17 @@ class SecureMessagingPolicyTests(TestCase):
         self.connection.save(update_fields=["status", "decision_at"])
         with self.messaging():
             conversation = resolve_conversation(actor=self.customer, manager_id=self.manager.id)
-        client = APIClient()
-        client.force_authenticate(self.customer)
-        detail = client.get(f"/api/v1/network/conversations/{conversation.id}/")
-        self.assertTrue(detail.data["conversation"]["capabilities"]["can_block"])
-        blocked = client.post(f"/api/v1/network/conversations/{conversation.id}/block/", {}, format="json")
-        self.assertEqual(blocked.status_code, 200)
-        self.assertFalse(capabilities(conversation=conversation, actor=self.customer)["can_block"])
-        self.assertTrue(capabilities(conversation=conversation, actor=self.customer)["can_unblock"])
-        self.assertEqual(CustomerConnectionRestriction.objects.filter(pair=self.pair, blocker=self.customer, status=CustomerConnectionRestrictionStatus.ACTIVE).count(), 1)
-        unblocked = client.post(f"/api/v1/network/conversations/{conversation.id}/unblock/", {}, format="json")
-        self.assertEqual(unblocked.status_code, 200)
+            client = APIClient()
+            client.force_authenticate(self.customer)
+            detail = client.get(f"/api/v1/network/conversations/{conversation.id}/")
+            self.assertTrue(detail.data["conversation"]["capabilities"]["can_block"])
+            blocked = client.post(f"/api/v1/network/conversations/{conversation.id}/block/", {}, format="json")
+            self.assertEqual(blocked.status_code, 200)
+            self.assertFalse(capabilities(conversation=conversation, actor=self.customer)["can_block"])
+            self.assertTrue(capabilities(conversation=conversation, actor=self.customer)["can_unblock"])
+            self.assertEqual(CustomerConnectionRestriction.objects.filter(pair=self.pair, blocker=self.customer, status=CustomerConnectionRestrictionStatus.ACTIVE).count(), 1)
+            unblocked = client.post(f"/api/v1/network/conversations/{conversation.id}/unblock/", {}, format="json")
+            self.assertEqual(unblocked.status_code, 200)
 
     def test_accepted_event_invitation_authorizes_event_only_messaging_without_general_consent(self):
         event = make_event(self.customer)

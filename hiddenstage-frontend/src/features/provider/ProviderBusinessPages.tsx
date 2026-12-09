@@ -97,6 +97,19 @@ export function ProviderDashboardPage({ workspaceProfile }: { workspaceProfile?:
     {state.loading && <><Spinner label="Loading business performance" /><div className="provider-skeleton-grid" aria-hidden="true">{Array.from({ length: 6 }).map((_, index) => <div className="skeleton provider-skeleton" key={index} />)}</div></>}
 
     {workspace && <>
+      {profile?.kind === 'MANAGER' && <Card className="provider-panel" style={{ marginBottom: '1.5rem' }}>
+        <div className="provider-panel__head">
+          <div><span className="eyebrow eyebrow--accent">CORPORATE PROCUREMENT</span><h2>Prepare your next event proposal</h2><p>Review eligible requests, invitation scopes and your private provider network. Opening a workspace does not create a quotation or commitment.</p></div>
+          <Badge tone="neutral">Manager workspace</Badge>
+        </div>
+        <div className="provider-hero__actions">
+          <ButtonLink to={routes.provider.cityRequests}>Explore opportunities</ButtonLink>
+          <ButtonLink to={routes.provider.requests} variant="secondary">Review invitations</ButtonLink>
+          <ButtonLink to={routes.provider.network} variant="secondary">Private provider network</ButtonLink>
+          <ButtonLink to={routes.provider.profile} variant="quiet">Business profile</ButtonLink>
+        </div>
+      </Card>}
+
       <section className="provider-section" aria-labelledby="performance-heading">
         <div className="provider-section__head">
           <div><h2 id="performance-heading">Business performance</h2><p>Calculated from your live workspace records. Values update as work moves through the pipeline.</p></div>

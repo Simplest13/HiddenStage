@@ -16,6 +16,8 @@ const providerDashboardPresentations: Record<ProviderKind, ProviderDashboardPres
     intro: 'Review active commitments, your Worker network, and assignment progress using the existing execution workflow.',
     primaryAction: { label: 'Open assignments', to: routes.provider.assignments },
     quickLinks: [
+      { label: 'Review opportunities', to: routes.provider.cityRequests },
+      { label: 'Review invitations', to: routes.provider.requests },
       { label: 'Discover Workers', to: routes.provider.networkDiscover },
       { label: 'Review assignments', to: routes.provider.assignments },
       { label: 'View commitments', to: routes.provider.commitments },

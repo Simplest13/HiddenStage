@@ -152,6 +152,9 @@ export const marketplaceApi = {
   listProviderInvitations(status?: string) {
     return apiRequest<ApiInvitation[]>(`/provider/invitations/${queryString({ status })}`)
   },
+  getManagerEventWorkspace(eventId: string) {
+    return apiRequest<ApiInvitation[]>(`/manager/events/${encodeURIComponent(eventId)}/workspace/`)
+  },
   respondToInvitation(invitationId: string, accept: boolean) {
     return apiRequest<ApiInvitation>(
       `/provider/invitations/${encodeURIComponent(invitationId)}/${accept ? 'accept' : 'decline'}/`,

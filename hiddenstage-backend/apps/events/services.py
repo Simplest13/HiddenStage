@@ -30,10 +30,6 @@ def can_access_event_attachments(*, actor, event: Event) -> bool:
     if event.customer_id == actor.id:
         return True
     if getattr(actor, "is_provider", False):
-        from apps.invitations.models import Invitation
-
-        if Invitation.objects.filter(event=event, provider=actor).exists():
-            return True
         from apps.quotations.models import Quotation
 
         if Quotation.objects.filter(event=event, provider=actor).exists():

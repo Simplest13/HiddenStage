@@ -4,12 +4,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
-from apps.core.permissions import IsCustomer, IsProvider
+from apps.core.permissions import IsCustomer, IsManager, IsProvider
 from apps.events.services import get_owned_event
 from apps.invitations.models import Invitation
 from apps.invitations.serializers import (
     InvitationCreateSerializer,
     InvitationSerializer,
+    ManagerInvitationSerializer,
     ProviderInvitationSerializer,
 )
 from apps.invitations.services import (
@@ -18,6 +19,10 @@ from apps.invitations.services import (
     respond_to_invitation,
     withdraw_invitation,
 )
+from apps.events.models import EventStatus
+from apps.matching.services import provider_is_eligible_for_event
+from apps.invitations.models import InvitationStatus
+from apps.profiles.models import ProviderKind, ProviderProfile
 
 
 class EventInvitationListCreateView(generics.ListCreateAPIView):
@@ -86,6 +91,74 @@ class ProviderInvitationListView(generics.ListAPIView):
         if status_param:
             queryset = queryset.filter(status=status_param.upper())
         return queryset
+
+    def list(self, request, *args, **kwargs):
+        queryset = list(self.filter_queryset(self.get_queryset()))
+        is_manager = ProviderProfile.objects.filter(
+            user=request.user, kind=ProviderKind.MANAGER
+        ).exists()
+        if not is_manager:
+            return Response(self.get_serializer(queryset, many=True).data)
+
+        active = []
+        historical = []
+        for invitation in queryset:
+            is_active = (
+                invitation.status in {InvitationStatus.PENDING, InvitationStatus.ACCEPTED}
+                and invitation.event.status == EventStatus.SUBMITTED
+                and provider_is_eligible_for_event(request.user, invitation.event)
+            )
+            (active if is_active else historical).append(invitation)
+        data = [
+            ManagerInvitationSerializer(
+                invitation, context={"request": request, "historical": False}
+            ).data
+            for invitation in active
+        ] + [
+            ManagerInvitationSerializer(
+                invitation, context={"request": request, "historical": True}
+            ).data
+            for invitation in historical
+        ]
+        return Response(data)
+
+
+class ManagerEventWorkspaceView(generics.ListAPIView):
+    """Return only the manager's invitation-scoped, privacy-safe event view."""
+
+    permission_classes = [IsManager]
+    serializer_class = ManagerInvitationSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        event_id = self.kwargs["event_pk"]
+        queryset = Invitation.objects.filter(
+            provider=self.request.user, event_id=event_id
+        ).select_related("event", "requirement", "provider").prefetch_related(
+            "event__requirements__category"
+        )
+        expire_stale_invitations(queryset)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        queryset = list(self.filter_queryset(self.get_queryset()))
+        active = []
+        historical = []
+        for invitation in queryset:
+            is_active = (
+                invitation.status in {InvitationStatus.PENDING, InvitationStatus.ACCEPTED}
+                and invitation.event.status == EventStatus.SUBMITTED
+                and provider_is_eligible_for_event(request.user, invitation.event)
+            )
+            (active if is_active else historical).append(invitation)
+        data = [
+            self.get_serializer(invitation, context={"historical": False}).data
+            for invitation in active
+        ] + [
+            self.get_serializer(invitation, context={"historical": True}).data
+            for invitation in historical
+        ]
+        return Response(data)
 
 
 class ProviderInvitationRespondView(APIView):
