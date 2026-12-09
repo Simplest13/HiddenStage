@@ -1,7 +1,13 @@
 from rest_framework import serializers
 
 from apps.profiles.models import ProviderProfile
-from apps.quotations.models import ItemKind, Quotation, QuotationItem, QuotationRevision
+from apps.quotations.models import (
+    ItemKind,
+    Quotation,
+    QuotationItem,
+    QuotationRevision,
+    RevisionStatus,
+)
 
 
 class QuotationItemSerializer(serializers.ModelSerializer):
@@ -113,6 +119,18 @@ class QuotationSerializer(serializers.ModelSerializer):
                 for requirement in event.requirements.all()
             ],
         }
+
+
+class CustomerQuotationSerializer(QuotationSerializer):
+    """Expose only submitted proposal revisions to the event owner."""
+
+    revisions = serializers.SerializerMethodField()
+
+    def get_revisions(self, obj):
+        submitted = obj.revisions.filter(status=RevisionStatus.SUBMITTED).order_by(
+            "-revision_number"
+        )
+        return QuotationRevisionSerializer(submitted, many=True).data
 
 
 class QuotationItemInputSerializer(serializers.Serializer):

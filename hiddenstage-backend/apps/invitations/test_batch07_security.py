@@ -200,7 +200,15 @@ class Batch07AuthorizationSecurityTests(TestCase):
             "batch07-security-scoped@example.com",
             categories=("dj-and-sound", "photography"),
         )
-        ProviderProfile.objects.filter(user=provider).update(is_public=False)
+        ProviderProfile.objects.filter(user=provider).update(
+            kind=ProviderKind.MANAGER,
+            verification_status=VerificationStatus.VERIFIED,
+        )
+        self.assertTrue(
+            provider_is_eligible_for_event(provider, event),
+            "the precedence scenario must begin with independent direct discovery",
+        )
+        quotation = create_quotation(provider_user=provider, event=event)
         Invitation.objects.create(
             event=event,
             provider=provider,
@@ -210,8 +218,6 @@ class Batch07AuthorizationSecurityTests(TestCase):
             expires_at=timezone.now() + timedelta(days=2),
             created_by=self.customer,
         )
-        self.assertFalse(provider_is_eligible_for_event(provider, event))
-        quotation = create_quotation(provider_user=provider, event=event)
         revision = create_draft_revision(quotation_id=quotation.id, actor=provider)
 
         update_draft_revision(

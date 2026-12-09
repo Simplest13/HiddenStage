@@ -14,6 +14,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.accounts.policy import verification_satisfied
+from apps.accounts.models import Notification
 from apps.core.exceptions import BusinessRuleViolation, Conflict
 from apps.core.release import (
     event_publicly_eligible,
@@ -300,6 +301,14 @@ def submit_revision(*, revision_id, actor) -> QuotationRevision:
 
     quotation.current_revision = revision
     quotation.save(update_fields=["current_revision", "updated_at"])
+    Notification.objects.create(
+        user=quotation.event.customer,
+        event=quotation.event,
+        title="New quotation received",
+        message=f"{actor.full_name or 'A provider'} submitted a quotation for {quotation.event.name}.",
+        notification_type="QUOTATION",
+        action_url=f"/app/customer/events/{quotation.event_id}?tab=quotes",
+    )
     return revision
 
 

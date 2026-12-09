@@ -7,9 +7,10 @@ from rest_framework.views import APIView
 from apps.core.permissions import IsCustomer, IsProvider
 from apps.events.models import Event
 from apps.events.services import get_owned_event
-from apps.quotations.models import Quotation, QuotationRevision
+from apps.quotations.models import Quotation, QuotationRevision, RevisionStatus
 from apps.quotations.serializers import (
     QuotationCreateSerializer,
+    CustomerQuotationSerializer,
     QuotationRevisionSerializer,
     QuotationSerializer,
     RevisionWriteSerializer,
@@ -161,14 +162,17 @@ class EventQuotationListView(generics.ListAPIView):
     """Customer comparison view: every quotation received for one owned event."""
 
     permission_classes = [IsCustomer]
-    serializer_class = QuotationSerializer
+    serializer_class = CustomerQuotationSerializer
     pagination_class = None
 
     def get_queryset(self):
         event = get_owned_event(actor=self.request.user, event_id=self.kwargs["event_pk"])
         mark_expired_revisions(QuotationRevision.objects.filter(quotation__event=event))
         return (
-            Quotation.objects.filter(event=event)
+            Quotation.objects.filter(
+                event=event, revisions__status=RevisionStatus.SUBMITTED
+            )
+            .distinct()
             .select_related("event", "provider", "provider__provider_profile")
             .prefetch_related("revisions__items__requirement")
             .order_by("created_at")
@@ -179,7 +183,7 @@ class CustomerQuotationListView(generics.ListAPIView):
     """Customer overview: all quotations received across all events owned by customer."""
 
     permission_classes = [IsCustomer]
-    serializer_class = QuotationSerializer
+    serializer_class = CustomerQuotationSerializer
     pagination_class = None
 
     def get_queryset(self):
@@ -187,7 +191,11 @@ class CustomerQuotationListView(generics.ListAPIView):
             QuotationRevision.objects.filter(quotation__event__customer=self.request.user)
         )
         return (
-            Quotation.objects.filter(event__customer=self.request.user)
+            Quotation.objects.filter(
+                event__customer=self.request.user,
+                revisions__status=RevisionStatus.SUBMITTED,
+            )
+            .distinct()
             .select_related("event", "provider", "provider__provider_profile")
             .prefetch_related("revisions__items__requirement")
             .order_by("-updated_at")

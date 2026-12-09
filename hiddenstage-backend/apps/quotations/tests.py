@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.accounts.models import Notification
 from apps.core.testutils import (
     invite_and_accept,
     make_customer,
@@ -17,7 +18,7 @@ from apps.core.testutils import (
 from apps.events.models import ServiceRequirement
 from apps.profiles.models import ProviderProfile, VerificationStatus
 from apps.quotations.models import QuotationRevision, RevisionStatus
-from apps.quotations.services import create_quotation
+from apps.quotations.services import create_draft_revision, create_quotation
 
 QUOTATIONS = "/api/v1/provider/quotations/"
 
@@ -310,6 +311,35 @@ class QuotationLifecycleTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["event_name"], self.event.name)
+
+    def test_customer_cannot_see_an_unsubmitted_provider_draft(self):
+        quotation = create_quotation(provider_user=self.provider, event=self.event)
+        create_draft_revision(quotation_id=quotation.id, actor=self.provider)
+
+        client = APIClient()
+        client.force_authenticate(self.customer)
+        event_response = client.get(f"/api/v1/events/{self.event.id}/quotations/")
+        overview_response = client.get("/api/v1/customer/quotations/")
+
+        self.assertEqual(event_response.status_code, 200)
+        self.assertEqual(event_response.data, [])
+        self.assertEqual(overview_response.status_code, 200)
+        self.assertEqual(overview_response.data, [])
+
+    def test_submitted_quotation_creates_one_customer_notification(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        notifications = Notification.objects.filter(
+            user=self.customer, event=self.event, notification_type="QUOTATION"
+        )
+
+        self.assertEqual(notifications.count(), 1)
+        notification = notifications.get()
+        self.assertEqual(
+            notification.action_url,
+            f"/app/customer/events/{self.event.id}?tab=quotes",
+        )
+        self.assertIn(str(quotation.event_id), notification.action_url)
+        self.assertNotIn("amount_paise", notification.message)
 
 @override_settings(EMAIL_VERIFICATION_REQUIRED=False)
 class QuotationVerificationSwitchTests(TestCase):

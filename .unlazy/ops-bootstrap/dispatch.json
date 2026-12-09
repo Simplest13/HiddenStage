@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "waves": {
+    "wave-1": {
+      "leaves": [
+        "leaf-track-a",
+        "leaf-track-b"
+      ],
+      "state": "complete",
+      "openedAt": "2026-12-08T02:26:23.604Z",
+      "started": {
+        "leaf-track-a": {
+          "handle": "agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2c9c?chat=f5d4746f-095c-46fe-8746-55ec82748fd6",
+          "at": "2026-12-08T02:26:57.459Z"
+        },
+        "leaf-track-b": {
+          "handle": "agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2c9c?chat=7d2b60ff-9de0-48d5-b897-d821c143e552",
+          "at": "2026-12-08T02:26:57.552Z"
+        }
+      },
+      "returned": {
+        "leaf-track-b": {
+          "at": "2026-12-08T02:33:05.656Z"
+        },
+        "leaf-track-a": {
+          "at": "2026-12-08T02:36:19.606Z"
+        }
+      },
+      "sealedAt": "2026-12-08T02:26:57.646Z",
+      "completedAt": "2026-12-08T02:36:19.606Z"
+    },
+    "wave-2": {
+      "leaves": [
+        "leaf-backend-recovery",
+        "leaf-frontend-recovery"
+      ],
+      "state": "complete",
+      "openedAt": "2026-12-08T02:42:46.953Z",
+      "started": {
+        "leaf-backend-recovery": {
+          "handle": "agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2c9c?chat=0528ba2c-b717-420b-af4a-350ab6844809",
+          "at": "2026-12-08T02:43:11.965Z"
+        },
+        "leaf-frontend-recovery": {
+          "handle": "agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2cce?chat=b41a2834-a28c-4830-a636-6181a0c2ccce",
+          "at": "2026-12-08T02:43:12.082Z"
+        }
+      },
+      "returned": {
+        "leaf-backend-recovery": {
+          "at": "2026-12-08T02:49:32.435Z"
+        },
+        "leaf-frontend-recovery": {
+          "at": "2026-12-08T02:49:32.532Z"
+        }
+      },
+      "sealedAt": "2026-12-08T02:43:12.190Z",
+      "completedAt": "2026-12-08T02:49:32.532Z"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+2026-12-08T02:26:23.615Z dispatch wave-1 opened: leaf-track-a, leaf-track-b
+2026-12-08T02:26:57.466Z dispatch wave-1 started leaf-track-a as agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2c9c?chat=f5d4746f-095c-46fe-8746-55ec82748fd6
+2026-12-08T02:26:57.560Z dispatch wave-1 started leaf-track-b as agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2c9c?chat=7d2b60ff-9de0-48d5-b897-d821c143e552
+2026-12-08T02:26:57.655Z dispatch wave-1 sealed
+2026-12-08T02:33:05.666Z dispatch wave-1 returned leaf-track-b
+2026-12-08T02:36:19.612Z dispatch wave-1 returned leaf-track-a
+leaf-track-a returned: static PASS, CI/local integration BLOCKED
+leaf-track-b returned: scoped review PASS, backend/Vitest verification BLOCKED
+2026-12-08T02:42:46.960Z dispatch wave-2 opened: leaf-backend-recovery, leaf-frontend-recovery
+2026-12-08T02:43:11.978Z dispatch wave-2 started leaf-backend-recovery as agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2c9c?chat=0528ba2c-b717-420b-af4a-350ab6844809
+2026-12-08T02:43:12.089Z dispatch wave-2 started leaf-frontend-recovery as agent-host-session://ahp-session/d37f4491-3f7e-48f2-b34d-4542725c2cce?chat=b41a2834-a28c-4830-a636-6181a0c2ccce
+2026-12-08T02:43:12.200Z dispatch wave-2 sealed
+2026-12-08T02:49:32.453Z dispatch wave-2 returned leaf-backend-recovery
+2026-12-08T02:49:32.539Z dispatch wave-2 returned leaf-frontend-recovery
