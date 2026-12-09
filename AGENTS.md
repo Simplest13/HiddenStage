@@ -15,6 +15,7 @@
 
 ## Delegation and worktrees
 
+- Sequential batch development is the default. Do not dispatch agents, create worktrees, or schedule dependent tasks unless the current batch prompt explicitly authorizes it.
 - Use Gravitas for scoped reconnaissance, contracts, delegation, and evidence-backed verification.
 - Use Unlazy gates for dependencies, ownership, bounded retries, blocked states, and completion evidence.
 - Every delegated task declares its task ID, baseline, worktree, owned files, prohibited files, dependencies, gates, and stop conditions.
