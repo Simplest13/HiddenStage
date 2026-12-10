@@ -1,0 +1,20 @@
+Batch 03.1 backend regression evidence
+
+Command:
+  python manage.py test --noinput
+Working directory:
+  hiddenstage-backend
+Database:
+  Django test database, SQLite in-memory (file:memorydb_default)
+Date:
+  2026-12-06
+
+Final result:
+  Ran 273 tests in 506.028s
+  OK (skipped=3)
+  exit_code=0
+  System check identified no issues (0 silenced).
+
+The test runner emitted expected WARNING-level request logs for negative-path
+tests (403, 400, 409, 410, and 404 responses). No failures or errors occurred.
+PostgreSQL-specific execution was not available in this local run.

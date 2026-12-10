@@ -1,0 +1,21 @@
+.vibe-engine-preview { margin: 1rem auto 0; max-width: 1200px; border: 1px solid var(--hs-vibe-accent); background: var(--hs-vibe-decorative-gradient); color: var(--hs-vibe-foreground); }
+.vibe-engine-preview__inner { display: grid; gap: 1.25rem; padding: clamp(1rem, 3vw, 2rem); background: color-mix(in srgb, var(--hs-vibe-surface) 94%, transparent); }
+.vibe-engine-preview__toolbar, .vibe-engine-preview__selectors { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.vibe-engine-preview__toolbar h2 { margin: 0.2rem 0; color: var(--hs-vibe-foreground); }
+.vibe-engine-preview__toolbar p { max-width: 58ch; margin: 0; color: color-mix(in srgb, var(--hs-vibe-foreground) 72%, transparent); }
+.vibe-engine-preview__eyebrow { color: var(--hs-vibe-accent-strong) !important; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.vibe-engine-preview__selectors { flex-direction: column; padding: 1rem; border: 1px solid color-mix(in srgb, var(--hs-vibe-accent) 35%, transparent); background: var(--hs-vibe-surface-subtle); }
+.vibe-engine-preview__selectors > div { display: grid; gap: 0.55rem; }
+.vibe-engine-preview__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.vibe-engine-preview__chips button { min-height: 2.25rem; padding: 0.45rem 0.7rem; border: 1px solid color-mix(in srgb, var(--hs-vibe-accent) 45%, transparent); border-radius: 999px; color: var(--hs-vibe-foreground); background: transparent; cursor: pointer; }
+.vibe-engine-preview__chips button:hover, .vibe-engine-preview__chips button.is-active { border-color: var(--hs-vibe-accent); color: var(--hs-vibe-text-on-accent); background: var(--hs-vibe-accent); }
+.vibe-engine-preview__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.vibe-engine-preview__grid .card { border-color: color-mix(in srgb, var(--hs-vibe-accent) 30%, transparent); background: var(--hs-vibe-surface); color: var(--hs-vibe-foreground); }
+.vibe-engine-preview__grid .card h3 { color: var(--hs-vibe-foreground); }
+.vibe-engine-preview__grid .card p { color: color-mix(in srgb, var(--hs-vibe-foreground) 72%, transparent); }
+.vibe-engine-preview__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.vibe-engine-preview__states { display: grid; gap: 0.75rem; }
+.vibe-engine-preview__states .spinner-wrap { min-height: 4rem; }
+.vibe-engine-preview__states .state-card { min-height: 7rem; padding: 1rem; }
+@media (max-width: 760px) { .vibe-engine-preview__toolbar, .vibe-engine-preview__grid { grid-template-columns: 1fr; flex-direction: column; } .vibe-engine-preview__grid { display: grid; } }
+@media (prefers-reduced-motion: reduce) { .vibe-engine-preview * { scroll-behavior: auto; } }

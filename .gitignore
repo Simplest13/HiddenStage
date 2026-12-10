@@ -1,2 +1,9 @@
 .rocketride/
 .env
+<<<<<<< HEAD
+=======
+.freebuff
+.claude
+.agents/
+skills-lock.json
+>>>>>>> 0d03b057a5e738551cb841a068d531756e13f517

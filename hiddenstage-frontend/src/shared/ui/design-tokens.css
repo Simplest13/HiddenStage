@@ -1,0 +1,139 @@
+/*
+ * HiddenStage design tokens
+ *
+ * Primitive values describe the brand. Semantic values describe the job a
+ * color or measurement performs, so components do not need to know whether
+ * the current appearance is light or dark. Legacy --color-* aliases remain
+ * in index.css while screens migrate incrementally.
+ */
+:root {
+  color-scheme: light;
+
+  /* Primitive brand palette */
+  --hs-brand-blush: #f5a6c8;
+  --hs-brand-rose: #e879a9;
+  --hs-brand-coral: #ff6f91;
+  --hs-brand-soft-blush: #f5d6df;
+  --hs-brand-lavender: #d9b5f5;
+  --hs-brand-champagne: #f4c978;
+  --hs-brand-warm-white: #fff8fa;
+  --hs-brand-plum: #241923;
+  --hs-brand-charcoal-plum: #342a35;
+  --hs-brand-soft-grey: #e9e0e8;
+
+  /* Semantic surface and content roles */
+  --hs-color-page: var(--hs-brand-warm-white);
+  --hs-color-surface: #ffffff;
+  --hs-color-surface-elevated: #ffffff;
+  --hs-color-surface-subtle: #fdf4f8;
+  --hs-color-text: var(--hs-brand-plum);
+  --hs-color-text-secondary: #5f5260;
+  --hs-color-text-muted: #746773;
+  --hs-color-text-on-primary: var(--hs-brand-plum);
+  --hs-color-border: #e6d2dd;
+  --hs-color-border-subtle: #f1e2ea;
+  --hs-color-primary: var(--hs-brand-rose);
+  --hs-color-primary-hover: #d65f92;
+  --hs-color-primary-pressed: #c4527f;
+  --hs-color-secondary: var(--hs-brand-lavender);
+  --hs-color-focus: #8b4268;
+  --hs-color-disabled: #cfc4cc;
+  --hs-color-disabled-text: #756a73;
+  --hs-color-selected: #fbe4ed;
+  --hs-color-success: #2f7d5b;
+  --hs-color-success-surface: #eaf6f0;
+  --hs-color-warning: #8a5a0a;
+  --hs-color-warning-surface: #fbf1de;
+  --hs-color-error: #b52f52;
+  --hs-color-error-surface: #fdecef;
+  --hs-color-info: #245b8f;
+  --hs-color-info-surface: #eaf3fb;
+
+  /* Type */
+  --hs-font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --hs-font-display: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --hs-font-mono: 'Cascadia Mono', 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
+  --hs-text-xs: 0.75rem;
+  --hs-text-sm: 0.875rem;
+  --hs-text-md: 1rem;
+  --hs-text-lg: 1.125rem;
+  --hs-text-xl: 1.375rem;
+  --hs-text-2xl: 1.75rem;
+  --hs-text-3xl: clamp(2rem, 4vw, 3.25rem);
+  --hs-leading-tight: 1.2;
+  --hs-leading-body: 1.55;
+
+  /* 4px rhythm, shared geometry and layout */
+  --hs-space-1: 0.25rem;
+  --hs-space-2: 0.5rem;
+  --hs-space-3: 0.75rem;
+  --hs-space-4: 1rem;
+  --hs-space-5: 1.25rem;
+  --hs-space-6: 1.5rem;
+  --hs-space-8: 2rem;
+  --hs-space-10: 2.5rem;
+  --hs-space-12: 3rem;
+  --hs-space-16: 4rem;
+  --hs-radius-sm: 8px;
+  --hs-radius-md: 12px;
+  --hs-radius-lg: 16px;
+  --hs-radius-pill: 999px;
+  --hs-shadow-sm: 0 1px 2px rgb(36 25 35 / 6%);
+  --hs-shadow-md: 0 12px 30px -22px rgb(36 25 35 / 28%);
+  --hs-shadow-lg: 0 24px 54px -32px rgb(36 25 35 / 34%);
+  --hs-content-max: 1200px;
+  --hs-page-gutter: clamp(1rem, 3vw, 3rem);
+  --hs-control-height: 2.75rem;
+  --hs-touch-target: 2.75rem;
+  --hs-z-sticky: 20;
+  --hs-z-dropdown: 40;
+  --hs-z-overlay: 90;
+  --hs-z-toast: 100;
+
+  /* Motion */
+  --hs-duration-fast: 160ms;
+  --hs-duration-standard: 220ms;
+  --hs-duration-slow: 320ms;
+  --hs-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --hs-color-page: #1a1219;
+  --hs-color-surface: #241923;
+  --hs-color-surface-elevated: #2b202b;
+  --hs-color-surface-subtle: #342a35;
+  --hs-color-text: #fbf3f7;
+  --hs-color-text-secondary: #d8c7d2;
+  --hs-color-text-muted: #c6b4c1;
+  --hs-color-text-on-primary: #241923;
+  --hs-color-border: #524453;
+  --hs-color-border-subtle: #3e3140;
+  --hs-color-primary: #f5a6c8;
+  --hs-color-primary-hover: #ffbbd5;
+  --hs-color-primary-pressed: #e897b8;
+  --hs-color-secondary: #493a4b;
+  --hs-color-focus: #f5a6c8;
+  --hs-color-disabled: #524453;
+  --hs-color-disabled-text: #a2919e;
+  --hs-color-selected: rgb(245 166 200 / 16%);
+  --hs-color-success: #6bd3a4;
+  --hs-color-success-surface: rgb(107 211 164 / 16%);
+  --hs-color-warning: #f4c978;
+  --hs-color-warning-surface: rgb(244 201 120 / 16%);
+  --hs-color-error: #f58ca4;
+  --hs-color-error-surface: rgb(245 140 164 / 16%);
+  --hs-color-info: #8fc8f5;
+  --hs-color-info-surface: rgb(143 200 245 / 16%);
+  --hs-shadow-sm: 0 2px 8px rgb(0 0 0 / 25%);
+  --hs-shadow-md: 0 8px 32px rgb(0 0 0 / 45%);
+  --hs-shadow-lg: 0 16px 48px rgb(0 0 0 / 55%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hs-duration-fast: 0ms;
+    --hs-duration-standard: 0ms;
+    --hs-duration-slow: 0ms;
+  }
+}
