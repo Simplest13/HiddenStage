@@ -13,6 +13,7 @@ import './landing.css'
 import { corporateExperiences } from '../../shared/theme/registry'
 import type { CorporateExperienceKey } from '../../shared/theme/types'
 import { ExperienceCard } from './CorporateExperienceCard'
+import './corporate-experience.css'
 
 const serviceImages: Record<string, string> = {
   spaces: '/categories/spaces.jpg',

@@ -4,7 +4,7 @@ import { useAuth } from '../../app/auth/useAuth'
 import { routes } from '../../app/routes/routePaths'
 import { networkApi } from '../api/backend/ecosystem'
 import { subscribeToRealtime } from '../api/realtime'
-import { Avatar } from './primitives'
+import { AvatarImage } from './primitives'
 import { Icon } from './Icon'
 import { ThemeToggle } from './ThemeToggle'
 import { NotificationDropdown } from './NotificationDropdown'
@@ -85,15 +85,7 @@ export function AccountControls({ variant = 'workspace', audience = 'customer' }
   }
 
   const user = auth.user
-  const avatarElement = user.avatarUrl ? (
-    <img
-      src={user.avatarUrl}
-      alt={user.fullName}
-      style={{ width: '1.85rem', height: '1.85rem', borderRadius: '50%', objectFit: 'cover' }}
-    />
-  ) : (
-    <Avatar name={user.fullName || 'User'} size="sm" />
-  )
+  const avatarElement = <AvatarImage name={user.fullName || 'User'} src={user.avatarUrl} size="sm" />
 
   return (
     <div className="account-controls" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.65rem' }}>

@@ -1284,6 +1284,20 @@
   outline-offset: 2px;
 }
 
+.site-nav > .account-pfp-link {
+  padding: 0;
+}
+
+.site-nav > .account-pfp-link::after {
+  display: none;
+}
+
+.account-pfp-link .avatar {
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-espresso-dark);
+}
+
 .account-pfp-link:hover {
   transform: scale(1.08);
   outline: 2px solid var(--color-champagne);

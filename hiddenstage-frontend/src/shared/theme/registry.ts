@@ -8,10 +8,10 @@ function tokens(light: ThemeTokens, dark: ThemeTokens): Record<AppearanceMode, T
 }
 
 const corporateLight: ThemeTokens = {
-  accent: '#4776B4', accentStrong: '#315C92', secondaryAccent: '#C3A46D', surface: '#FFFFFF', surfaceSubtle: '#F1F5F9', foreground: '#14243A', heroBackground: '#F1F5F9', heroForeground: '#14243A', decorativeSurface: '#E5EDF7', decorativeGradient: 'linear-gradient(135deg, #F1F5F9, #FFFFFF)', focus: '#315C92', textOnAccent: '#FFFFFF',
+  accent: '#E879A9', accentStrong: '#B2456F', secondaryAccent: '#B98A45', surface: '#FFF8FA', surfaceSubtle: '#FBE4ED', foreground: '#241923', heroBackground: '#FBE4ED', heroForeground: '#241923', decorativeSurface: '#FFFFFF', decorativeGradient: 'linear-gradient(135deg, #FBE4ED, #FFF8FA)', focus: '#B2456F', textOnAccent: '#FFFFFF',
 }
 const corporateDark: ThemeTokens = {
-  accent: '#8DB7EA', accentStrong: '#B9D7F7', secondaryAccent: '#E1C27B', surface: '#1C2B42', surfaceSubtle: '#243753', foreground: '#F5F8FC', heroBackground: '#14243A', heroForeground: '#F5F8FC', decorativeSurface: '#263D5B', decorativeGradient: 'linear-gradient(135deg, #14243A, #243753)', focus: '#B9D7F7', textOnAccent: '#14243A',
+  accent: '#F5A6C8', accentStrong: '#FFBBD5', secondaryAccent: '#F4C978', surface: '#241923', surfaceSubtle: '#342A35', foreground: '#FFF8FA', heroBackground: '#241923', heroForeground: '#FFF8FA', decorativeSurface: '#342A35', decorativeGradient: 'linear-gradient(135deg, #241923, #342A35)', focus: '#FFBBD5', textOnAccent: '#241923',
 }
 
 const parent = (key: MarketCode, label: string, description: string, theme: Record<AppearanceMode, ThemeTokens>, treatment: VibeConfiguration['decorative']['treatment'], intensity: VibeConfiguration['decorative']['intensity'] = 'balanced'): VibeConfiguration => ({
