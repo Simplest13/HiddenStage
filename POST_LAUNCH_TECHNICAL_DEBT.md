@@ -47,7 +47,7 @@
 
 Batch 11: **B07-04** authorized dashboard counts, **B07-05** dashboard loading/empty/failure states, **B07-13** opportunity loading/empty/retry/error states, **B07-20** duplicate-click protection, **B07-21** failed invitation feedback, **B07-22** mutation refresh, and **B07-34** remaining non-security UI transition coverage.
 
-Batch 12: **B07-11** draft/withdrawn visibility matrix, **B07-37** preparation privacy and persistence-boundary verification, and remaining cross-module procurement integration.
+Batch 12: **B07-11** draft/withdrawn visibility matrix and **B07-37** preparation privacy and persistence-boundary verification remain deferred. Cross-module procurement integration is now locally verified; PostgreSQL, Redis/distributed-session and browser evidence remain infrastructure debt.
 
 Deferred domain enhancement: **B07-31** explicit participation revocation, which is not represented by the current domain model.
 
@@ -73,3 +73,10 @@ No production data, migration, credential or deployment was modified while produ
 - Administration customer-list N+1 behavior was corrected and measured at 2 queries for 40 synthetic customers; PostgreSQL production performance remains unverified.
 - P0 administrator credential rotation, session revocation and tracked sensitive-artifact remediation remain owner-controlled blockers.
 - PostgreSQL, Redis/SSE, live browser, Android and iOS verification remain blocked by unavailable isolated tooling/services.
+
+## Batch 12 integration handover
+
+- Persisted controlled-matching and independent-discovery procurement journeys pass on isolated SQLite, including quotation revisions, package/itemized lines and commitments.
+- Password-change session behavior is now covered: the initiating session remains valid, other sessions fail the Django auth-hash check, and unsuccessful changes do not mutate credentials.
+- Populated commercial query baselines are evidence for follow-up PostgreSQL/load testing, not production performance approval.
+- Deployment check warning inventory is 8 `drf_spectacular.W001`, 44 `drf_spectacular.W002` and five synthetic local security warnings; schema cleanup and production HTTPS settings remain open.
