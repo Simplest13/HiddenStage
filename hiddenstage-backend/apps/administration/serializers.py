@@ -154,11 +154,8 @@ class AdminCustomerSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_representative(self, obj) -> dict | None:
-        rep = (
-            obj.business.representatives.filter(user_id=obj.user_id, is_active=True).first()
-            if obj.business
-            else None
-        )
+        representatives = getattr(obj.business, "active_representatives", ()) if obj.business else ()
+        rep = next((candidate for candidate in representatives if candidate.user_id == obj.user_id), None)
         if rep is None:
             return None
         return {

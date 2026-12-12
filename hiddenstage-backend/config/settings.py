@@ -451,7 +451,7 @@ CACHES = {
 # ---- Session and CSRF (D-005) -------------------------------------------------
 # Server-side Django sessions in HttpOnly cookies with in-memory cached_db for sub-millisecond lookups.
 # The CSRF token cookie is readable by the frontend client, which echoes it in X-CSRFToken.
-SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+SESSION_ENGINE = "apps.core.session_backend"
 KEEP_DB_WARM = env_bool("KEEP_DB_WARM", True)
 SESSION_COOKIE_NAME = "hs_sessionid"
 SESSION_COOKIE_AGE = env_int("SESSION_COOKIE_AGE", 60 * 60 * 24 * 14)

@@ -2,7 +2,7 @@
 
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -55,7 +55,13 @@ from apps.core.permissions import (
 )
 from apps.events.models import Event
 from apps.network.models import CommunicationReport, CommunicationReportAudit
-from apps.profiles.models import Business, CustomerProfile, ProviderProfile, ServiceCategory
+from apps.profiles.models import (
+    Business,
+    BusinessRepresentative,
+    CustomerProfile,
+    ProviderProfile,
+    ServiceCategory,
+)
 from apps.quotations.models import Quotation, RevisionStatus
 
 
@@ -436,8 +442,13 @@ class AdminCustomerListView(APIView):
     permission_classes = [IsStaffUser]
 
     def get(self, request):
+        representative_qs = BusinessRepresentative.objects.filter(is_active=True).select_related("user")
         qs = CustomerProfile.objects.select_related("user", "business").prefetch_related(
-            "business__representatives"
+            Prefetch(
+                "business__representatives",
+                queryset=representative_qs,
+                to_attr="active_representatives",
+            )
         ).order_by("-created_at")
         q = (request.query_params.get("q") or "").strip()
         if q:
@@ -462,7 +473,13 @@ class AdminCustomerDetailView(APIView):
     def get(self, request, pk):
         profile = (
             CustomerProfile.objects.select_related("user", "business")
-            .prefetch_related("business__representatives")
+            .prefetch_related(
+                Prefetch(
+                    "business__representatives",
+                    queryset=BusinessRepresentative.objects.filter(is_active=True).select_related("user"),
+                    to_attr="active_representatives",
+                )
+            )
             .filter(pk=pk)
             .first()
         )

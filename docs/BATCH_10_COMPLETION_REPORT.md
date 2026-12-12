@@ -48,8 +48,8 @@ Standard application admin endpoints use `IsStaffUser`: authenticated superusers
 |---|---|---|---|---|---|---|---|
 | B10-01 | PASS | `test_non_staff_and_anonymous_cannot_access_admin_routes` | apps/administration/tests.py | Anonymous/customer/provider receive 401/403 | Passed | SQLite, local runtime | Live HTTP blocked |
 | B10-02 | PASS | Same test | apps/administration/tests.py | Customer denied | Passed | SQLite | None |
-| B10-03 | PASS | Same test | apps/administration/tests.py | Manager/provider denied | Passed | SQLite | None |
-| B10-04 | PASS | Provider role in role-denial test | apps/administration/tests.py | Associated provider denied through provider role | Passed | SQLite | No separate associated-provider fixture |
+| B10-03 | PASS | `test_non_staff_and_anonymous_cannot_access_admin_routes` | apps/administration/tests.py | Manager/provider denied | Passed | SQLite | None |
+| B10-04 | PASS | `test_associated_provider_cannot_be_featured_publicly` | apps/administration/tests.py | Associated provider cannot be featured publicly | Passed | SQLite | Public directory live check blocked |
 | B10-05 | PASS | `test_staff_user_can_access_overview_and_auth_me_exposes_staff_flags` | apps/administration/tests.py | Staff overview succeeds | Passed | SQLite | None |
 | B10-06 | PARTIAL | Staff IsStaffUser inspection | apps/core/permissions.py | Existing staff boundary only | Source + test evidence | Local | Granular reviewer role requires schema/permission decision |
 | B10-07 | PASS | Direct admin API test requests | apps/administration/tests.py | Frontend not relied on | Passed | SQLite | Live HTTP blocked |
@@ -86,8 +86,8 @@ Standard application admin endpoints use `IsStaffUser`: authenticated superusers
 | B10-38 | PASS | AdminEventSerializer/Event models | administration/serializers.py | Stable event and requirement identity | Passed | SQLite | None |
 | B10-39 | PASS | Triage and overview | administration/views/services | Invitation/funnel counts represented | Passed | SQLite | No live data |
 | B10-40 | PASS | Existing category/custom category tests | apps/administration/tests.py, profiles/tests | Approved category policy | Full suite | SQLite | No live browser |
-| B10-41 | PASS | Admin has no quotation scope mutation endpoint | views/urls.py | Direct scope bypass absent | Source | Local | None |
-| B10-42 | PASS | Admin quotation endpoint read-only | administration/views.py | No revision edit endpoint | Source | Local | None |
+| B10-41 | PARTIAL | Administration URL/view inspection | views/urls.py | No quotation scope mutation endpoint identified in source | Source only | Local | No dedicated executable negative request test |
+| B10-42 | PARTIAL | Administration URL/view inspection | administration/views.py | No quotation revision edit endpoint identified in source | Source only | Local | No dedicated executable negative request test |
 | B10-43 | PASS | Admin has no award endpoint | administration/urls.py | No customer award impersonation | Source | Local | None |
 | B10-44 | PASS | Commitment model/administration tests | apps/commitments, administration | Snapshot and release preserve history | Passed | SQLite | PostgreSQL blocked |
 | B10-45 | PASS | Existing workflow test | apps/administration/tests.py | Admin moderation makes no award | Passed | SQLite | Legacy side effects observed separately |
@@ -97,7 +97,7 @@ Standard application admin endpoints use `IsStaffUser`: authenticated superusers
 | B10-49 | PASS | Unified audit test and implementation | apps/administration/tests.py/services.py | Audit sources searchable | Passed | SQLite | General audit persistence not PostgreSQL-proven |
 | B10-50 | PASS | core release tests/full suite | apps/core/test_release.py | Deferred features false | Passed | SQLite | Live override test only |
 | B10-51 | PASS | Release config and route guards | core/release.py, frontend | Payments disabled | Passed/source | Local | No live payment route |
-| B10-52 | PASS | test? staff can call /admin/release-status | apps/administration/tests.py | Effective config returned | Passed | SQLite | Live override environment blocked |
+| B10-52 | PASS | `test_submitted_quotation_oversight_and_release_status` | apps/administration/tests.py | Effective release configuration returned | Passed | SQLite | Live override environment blocked |
 | B10-53 | PASS | public_release_config | apps/core/release.py | No secrets returned | Passed/source | Local | None |
 | B10-54 | PASS | routes.test staff/customer/admin | frontend | Staff route and customer denial | Passed | jsdom | Live browser blocked |
 | B10-55 | PASS | `AdminPages.test.tsx` customer/report failure cases | src/features/admin/AdminPages.test.tsx | Search/filter and failed request behavior are exercised | Passed | jsdom | Server pagination/live browser not verified |
@@ -109,12 +109,12 @@ Standard application admin endpoints use `IsStaffUser`: authenticated superusers
 | B10-61 | PASS | Full Django/frontend suites | repository | Existing workflows remain green | Passed | SQLite/jsdom | Live integration blocked |
 | B10-62 | PASS | Messaging-disabled full suite | apps/network/core release | Procurement remains functional | Passed | SQLite | SSE/live blocked |
 | B10-63 | PASS | makemigrations/diff | repository | No migration/dependency changes | Passed | Local | None |
-| B10-64 | PASS | Full regression | repository | Django 348/345/3; frontend 19/93 | Passed | SQLite/jsdom | Infrastructure blocked |
+| B10-64 | PASS | Full regression | repository | Django 355 discovered/352 passed/3 skipped; frontend 21 files/103 tests | Passed | SQLite/jsdom | Infrastructure blocked |
 | B10-65 | PASS | GATES-10/report/docs | docs | B11 handover recorded | Documentation | Local | Founder review |
 
 ## 7. Regression evidence
 
-Acceptance matrix totals: **65 total = 61 PASS + 4 PARTIAL + 0 FAILED + 0 BLOCKED + 0 NOT EXECUTED + 0 DEFERRED**. The matrix contains no non-enumerated status values.
+Acceptance matrix totals: **65 total = 59 PASS + 6 PARTIAL + 0 FAILED + 0 BLOCKED + 0 NOT EXECUTED + 0 DEFERRED**. The matrix contains no non-enumerated status values.
 
 - Full Django: 355 discovered, 352 passed, 3 skipped, exit 0 (`python manage.py test --verbosity 1`).
 - Administration suite: 21 tests, 21 passed, exit 0 (local SQLite, synthetic runtime).

@@ -1,6 +1,6 @@
 # HiddenStage — Bug Fix Tracker
 
-**Last updated:** 27 November 2026
+**Last updated:** 12 December 2026
 **Source of truth:** `qa-audit/PRIORITIZED_BUG_REPORT.md` (HS-001…HS-017) mapped to the remediation brief (BUG-01…BUG-28).
 **Legend:** PASS = verified by an executed check · PARTIAL = code-side done, proof incomplete · BLOCKED = external/owner/infrastructure dependency · NEEDS DECISION = product/legal call · OPEN = not started.
 

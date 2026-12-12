@@ -1,7 +1,12 @@
+import logging
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 
 from apps.accounts.models import normalize_email_address
+
+
+logger = logging.getLogger(__name__)
 
 
 class EmailBackend(ModelBackend):
@@ -28,7 +33,11 @@ class EmailBackend(ModelBackend):
             return None
         from django.core.cache import cache
         cache_key = f"auth_user:{user_id}"
-        cached = cache.get(cache_key)
+        try:
+            cached = cache.get(cache_key)
+        except Exception:
+            logger.exception("Authentication user-cache read failed; using database fallback.")
+            cached = None
         if cached is not None:
             return cached
         UserModel = get_user_model()
@@ -37,7 +46,10 @@ class EmailBackend(ModelBackend):
                 UserModel.objects.select_related("customer_profile", "provider_profile")
                 .get(pk=user_id)
             )
-            cache.set(cache_key, user, timeout=60)
+            try:
+                cache.set(cache_key, user, timeout=60)
+            except Exception:
+                logger.exception("Authentication user-cache write failed.")
             return user
         except UserModel.DoesNotExist:
             return None

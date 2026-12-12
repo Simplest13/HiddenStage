@@ -10,6 +10,8 @@
 
 This pass fixed every issue that could be fixed from the repository with proof, and deliberately did **not** claim any issue that depends on production infrastructure, owner credentials or product/legal decisions.
 
+Batch 11 additionally corrected cached expired-session acceptance and an administration customer-list N+1 query. These local corrections do not change the production verdict: credential rotation/session revocation, sensitive-artifact remediation, production configuration, PostgreSQL/Redis, live browser and mobile verification remain outstanding.
+
 What is now true and evidenced:
 
 - The backend suite is green: **193 tests, OK (3 skipped)** on an isolated in-memory SQLite database.

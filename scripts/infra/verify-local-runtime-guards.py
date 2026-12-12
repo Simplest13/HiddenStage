@@ -9,7 +9,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PYTHON = ROOT / "hiddenstage-backend" / "venv" / "Scripts" / "python.exe"
+# Prefer an explicitly supplied interpreter, otherwise verify with the
+# interpreter that invoked this guard. A stale optional venv must not turn a
+# valid isolated-runtime check into an import failure.
+PYTHON = Path(os.environ.get("HIDDENSTAGE_PYTHON", sys.executable))
 SETUP = "import os; os.environ['DJANGO_SETTINGS_MODULE']='config.settings'; import django; django.setup()"
 
 

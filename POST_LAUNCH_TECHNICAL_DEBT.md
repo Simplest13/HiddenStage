@@ -66,3 +66,10 @@ No production data, migration, credential or deployment was modified while produ
 - Dedicated administration frontend component coverage is complete; responsive/browser validation remains open.
 - Server-side pagination for the registered-customer array contract remains deferred pending a compatible API decision.
 - Granular staff/reviewer permissions remain a founder-approved policy decision; communication-report viewer/reviewer permissions are already separate and executable.
+
+## Batch 11 hardening handover
+
+- Expired cached sessions are now checked against authoritative database expiry before cached data is accepted; the regression is local SQLite evidence only.
+- Administration customer-list N+1 behavior was corrected and measured at 2 queries for 40 synthetic customers; PostgreSQL production performance remains unverified.
+- P0 administrator credential rotation, session revocation and tracked sensitive-artifact remediation remain owner-controlled blockers.
+- PostgreSQL, Redis/SSE, live browser, Android and iOS verification remain blocked by unavailable isolated tooling/services.
