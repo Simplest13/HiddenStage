@@ -301,14 +301,25 @@ def submit_revision(*, revision_id, actor) -> QuotationRevision:
 
     quotation.current_revision = revision
     quotation.save(update_fields=["current_revision", "updated_at"])
-    Notification.objects.create(
+    action_url = (
+        f"/app/customer/quotes?event={quotation.event_id}"
+        f"&quotation={quotation.id}&revision={revision.id}"
+    )
+    existing = Notification.objects.filter(
         user=quotation.event.customer,
         event=quotation.event,
-        title="New quotation received",
-        message=f"{actor.full_name or 'A provider'} submitted a quotation for {quotation.event.name}.",
         notification_type="QUOTATION",
-        action_url=f"/app/customer/events/{quotation.event_id}?tab=quotes",
-    )
+        action_url=action_url,
+    ).exists()
+    if not existing:
+        Notification.objects.create(
+            user=quotation.event.customer,
+            event=quotation.event,
+            title="New quotation submitted",
+            message=f"A submitted quotation is available for {quotation.event.name}.",
+            notification_type="QUOTATION",
+            action_url=action_url,
+        )
     return revision
 
 

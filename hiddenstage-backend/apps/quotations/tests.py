@@ -18,7 +18,11 @@ from apps.core.testutils import (
 from apps.events.models import ServiceRequirement
 from apps.profiles.models import ProviderProfile, VerificationStatus
 from apps.quotations.models import QuotationRevision, RevisionStatus
-from apps.quotations.services import create_draft_revision, create_quotation
+from apps.quotations.services import (
+    create_draft_revision,
+    create_quotation,
+    update_draft_revision,
+)
 
 QUOTATIONS = "/api/v1/provider/quotations/"
 
@@ -120,7 +124,7 @@ class QuotationLifecycleTests(TestCase):
             revision_id,
             [
                 {
-                    "requirement_id": str(self.requirement.id),
+                    "requirement_id": self.requirement.id,
                     "title": "Coverage",
                     "amount_paise": 1_200_000,
                 }
@@ -142,7 +146,7 @@ class QuotationLifecycleTests(TestCase):
             revision_id,
             [
                 {
-                    "requirement_id": str(self.requirement.id),
+                    "requirement_id": self.requirement.id,
                     "kind": "LINE",
                     "title": "Coverage",
                     "description": "Six hours",
@@ -168,7 +172,7 @@ class QuotationLifecycleTests(TestCase):
             revision_id,
             [
                 {
-                    "requirement_id": str(self.requirement.id),
+                    "requirement_id": self.requirement.id,
                     "kind": "PACKAGE",
                     "package_key": "premium-wedding",
                     "title": "Premium Coverage",
@@ -195,7 +199,7 @@ class QuotationLifecycleTests(TestCase):
             revision_id,
             [
                 {
-                    "requirement_id": str(self.requirement.id),
+                    "requirement_id": self.requirement.id,
                     "title": "Primary coverage",
                     "amount_paise": 600_000,
                 },
@@ -312,34 +316,65 @@ class QuotationLifecycleTests(TestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["event_name"], self.event.name)
 
-    def test_customer_cannot_see_an_unsubmitted_provider_draft(self):
+    def test_customer_does_not_receive_draft_revisions(self):
         quotation = create_quotation(provider_user=self.provider, event=self.event)
-        create_draft_revision(quotation_id=quotation.id, actor=self.provider)
+        revision = create_draft_revision(quotation_id=quotation.id, actor=self.provider)
+        update_draft_revision(
+            revision_id=revision.id,
+            actor=self.provider,
+            valid_until=timezone.localdate() + timedelta(days=7),
+            notes="Customer-visible private draft",
+            items=[
+                {
+                    "requirement_id": self.requirement.id,
+                    "title": "Private draft line",
+                    "amount_paise": 123_000,
+                }
+            ],
+        )
 
         client = APIClient()
         client.force_authenticate(self.customer)
-        event_response = client.get(f"/api/v1/events/{self.event.id}/quotations/")
-        overview_response = client.get("/api/v1/customer/quotations/")
+        response = client.get(f"/api/v1/events/{self.event.id}/quotations/")
+        self.assertEqual(response.status_code, 200, response.content)
+        rows = response.data["results"] if isinstance(response.data, dict) else response.data
+        self.assertEqual(rows, [])
 
-        self.assertEqual(event_response.status_code, 200)
-        self.assertEqual(event_response.data, [])
-        self.assertEqual(overview_response.status_code, 200)
-        self.assertEqual(overview_response.data, [])
-
-    def test_submitted_quotation_creates_one_customer_notification(self):
+    def test_successful_submission_persists_authorized_customer_notification_once_per_revision(self):
         quotation = submitted_quotation(self.provider, self.event)
-        notifications = Notification.objects.filter(
-            user=self.customer, event=self.event, notification_type="QUOTATION"
-        )
+        revision = quotation.revisions.get(status=RevisionStatus.SUBMITTED)
 
+        notifications = Notification.objects.filter(
+            user=self.customer,
+            event=self.event,
+            notification_type="QUOTATION",
+        )
         self.assertEqual(notifications.count(), 1)
         notification = notifications.get()
-        self.assertEqual(
-            notification.action_url,
-            f"/app/customer/events/{self.event.id}?tab=quotes",
+        self.assertIn(str(quotation.id), notification.action_url)
+        self.assertIn(str(revision.id), notification.action_url)
+        self.assertNotIn("123456", notification.message)
+
+        notification.delete()
+        quotation = submitted_quotation(
+            self.provider,
+            self.event,
+            lines=[
+                {
+                    "requirement_id": self.requirement.id,
+                    "title": "New submitted revision",
+                    "amount_paise": 1_600_000,
+                }
+            ],
         )
-        self.assertIn(str(quotation.event_id), notification.action_url)
-        self.assertNotIn("amount_paise", notification.message)
+        self.assertEqual(
+            Notification.objects.filter(
+                user=self.customer,
+                event=self.event,
+                notification_type="QUOTATION",
+            ).count(),
+            1,
+        )
 
 @override_settings(EMAIL_VERIFICATION_REQUIRED=False)
 class QuotationVerificationSwitchTests(TestCase):

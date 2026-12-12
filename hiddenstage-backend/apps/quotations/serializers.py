@@ -51,7 +51,7 @@ class QuotationRevisionSerializer(serializers.ModelSerializer):
 
 
 class QuotationSerializer(serializers.ModelSerializer):
-    revisions = QuotationRevisionSerializer(many=True, read_only=True)
+    revisions = serializers.SerializerMethodField()
     provider_display_name = serializers.SerializerMethodField()
     provider_profile_id = serializers.SerializerMethodField()
     event_name = serializers.CharField(source="event.name", read_only=True)
@@ -119,6 +119,17 @@ class QuotationSerializer(serializers.ModelSerializer):
                 for requirement in event.requirements.all()
             ],
         }
+
+    def get_revisions(self, obj) -> list:
+        revisions = obj.revisions.all()
+        request = self.context.get("request")
+        if (
+            request is not None
+            and getattr(request.user, "is_customer", False)
+            and obj.event.customer_id == request.user.id
+        ):
+            revisions = revisions.exclude(status="DRAFT")
+        return QuotationRevisionSerializer(revisions, many=True).data
 
 
 class CustomerQuotationSerializer(QuotationSerializer):

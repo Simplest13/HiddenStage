@@ -239,3 +239,104 @@ class Batch07AuthorizationSecurityTests(TestCase):
                     ],
                 )
         self.assertEqual(list(revision.items.values_list("requirement_id", flat=True)), [requirement_a.id])
+
+    def test_direct_discovery_cannot_bypass_accepted_scoped_invitation_precedence(self):
+        event = make_event(self.customer, category="dj-and-sound")
+        requirement_a = event.requirements.first()
+        requirement_a.title = "AV requirement A"
+        requirement_a.save(update_fields=["title"])
+        requirement_b = ServiceRequirement.objects.create(
+            event=event,
+            category=requirement_a.category,
+            title="AV requirement B",
+            position=1,
+        )
+        photography = ServiceCategory.objects.get(code="photography")
+        requirement_c = ServiceRequirement.objects.create(
+            event=event,
+            category=photography,
+            title="Photography requirement C",
+            position=2,
+        )
+        provider = make_provider(
+            "batch08-direct-discovery-precedence@example.com",
+            categories=("dj-and-sound", "photography"),
+        )
+        ProviderProfile.objects.filter(user=provider).update(
+            is_public=True,
+            kind=ProviderKind.MANAGER,
+            verification_status=VerificationStatus.VERIFIED,
+        )
+
+        self.assertTrue(provider_is_eligible_for_event(provider, event))
+
+        direct_quotation = create_quotation(provider_user=provider, event=event)
+        direct_revision = create_draft_revision(
+            quotation_id=direct_quotation.id,
+            actor=provider,
+        )
+        update_draft_revision(
+            revision_id=direct_revision.id,
+            actor=provider,
+            items=[
+                {
+                    "requirement_id": requirement_b.id,
+                    "title": "Direct-discovery line B",
+                    "amount_paise": 250,
+                }
+            ],
+        )
+        self.assertEqual(
+            list(direct_revision.items.values_list("requirement_id", flat=True)),
+            [requirement_b.id],
+        )
+
+        Invitation.objects.create(
+            event=event,
+            provider=provider,
+            requirement=requirement_a,
+            status=InvitationStatus.ACCEPTED,
+            responded_at=timezone.now(),
+            expires_at=timezone.now() + timedelta(days=2),
+            created_by=self.customer,
+        )
+
+        update_draft_revision(
+            revision_id=direct_revision.id,
+            actor=provider,
+            items=[
+                {
+                    "requirement_id": requirement_a.id,
+                    "title": "Invited line A",
+                    "amount_paise": 100,
+                }
+            ],
+        )
+        self.assertEqual(
+            list(direct_revision.items.values_list("requirement_id", flat=True)),
+            [requirement_a.id],
+        )
+
+        for unauthorized_requirement in (requirement_b, requirement_c):
+            with self.assertRaises(ValidationError):
+                update_draft_revision(
+                    revision_id=direct_revision.id,
+                    actor=provider,
+                    items=[
+                        {
+                            "requirement_id": unauthorized_requirement.id,
+                            "title": "Unauthorized precedence line",
+                            "amount_paise": 500,
+                        }
+                    ],
+                )
+            direct_revision.refresh_from_db()
+            self.assertEqual(
+                list(direct_revision.items.values_list("requirement_id", flat=True)),
+                [requirement_a.id],
+            )
+
+        self.assertEqual(
+            Quotation.objects.filter(provider=provider, event=event).count(),
+            1,
+        )
