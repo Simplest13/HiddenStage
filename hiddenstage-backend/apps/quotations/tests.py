@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Notification
+from apps.commitments.models import Commitment
 from apps.core.testutils import (
     invite_and_accept,
     make_customer,
@@ -317,7 +318,7 @@ class QuotationLifecycleTests(TestCase):
         self.assertEqual(response.data[0]["event_name"], self.event.name)
 
     def test_customer_does_not_receive_draft_revisions(self):
-        quotation = create_quotation(provider_user=self.provider, event=self.event)
+        quotation = submitted_quotation(self.provider, self.event)
         revision = create_draft_revision(quotation_id=quotation.id, actor=self.provider)
         update_draft_revision(
             revision_id=revision.id,
@@ -338,7 +339,19 @@ class QuotationLifecycleTests(TestCase):
         response = client.get(f"/api/v1/events/{self.event.id}/quotations/")
         self.assertEqual(response.status_code, 200, response.content)
         rows = response.data["results"] if isinstance(response.data, dict) else response.data
-        self.assertEqual(rows, [])
+        self.assertEqual(len(rows), 1)
+        revision_rows = rows[0]["revisions"]
+        self.assertTrue(revision_rows)
+        self.assertEqual({item["status"] for item in revision_rows}, {RevisionStatus.SUBMITTED})
+        self.assertNotIn("Private draft line", str(revision_rows))
+
+        intruder = make_customer("other-batch09-customer@example.com")
+        intruder_client = APIClient()
+        intruder_client.force_authenticate(intruder)
+        intruder_response = intruder_client.get(
+            f"/api/v1/events/{self.event.id}/quotations/"
+        )
+        self.assertIn(intruder_response.status_code, (401, 403, 404))
 
     def test_successful_submission_persists_authorized_customer_notification_once_per_revision(self):
         quotation = submitted_quotation(self.provider, self.event)
@@ -354,6 +367,15 @@ class QuotationLifecycleTests(TestCase):
         self.assertIn(str(quotation.id), notification.action_url)
         self.assertIn(str(revision.id), notification.action_url)
         self.assertNotIn("123456", notification.message)
+        self.assertEqual(Commitment.objects.filter(event=self.event).count(), 0)
+
+        repeat = self.client.post(
+            f"{QUOTATIONS}{quotation.id}/revisions/{revision.id}/submit/",
+            {},
+            format="json",
+        )
+        self.assertIn(repeat.status_code, (400, 409))
+        self.assertEqual(notifications.count(), 1)
 
         notification.delete()
         quotation = submitted_quotation(
@@ -375,6 +397,29 @@ class QuotationLifecycleTests(TestCase):
             ).count(),
             1,
         )
+
+    def test_failed_submission_creates_no_notification_or_commitment(self):
+        quotation = create_quotation(provider_user=self.provider, event=self.event)
+        revision = create_draft_revision(
+            quotation_id=quotation.id,
+            actor=self.provider,
+        )
+
+        response = self.client.post(
+            f"{QUOTATIONS}{quotation.id}/revisions/{revision.id}/submit/",
+            {},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            Notification.objects.filter(
+                user=self.customer,
+                event=self.event,
+                notification_type="QUOTATION",
+            ).count(),
+            0,
+        )
+        self.assertEqual(Commitment.objects.filter(event=self.event).count(), 0)
 
 @override_settings(EMAIL_VERIFICATION_REQUIRED=False)
 class QuotationVerificationSwitchTests(TestCase):

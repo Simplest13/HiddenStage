@@ -8,7 +8,7 @@ function tokens(light: ThemeTokens, dark: ThemeTokens): Record<AppearanceMode, T
 }
 
 const corporateLight: ThemeTokens = {
-  accent: '#E879A9', accentStrong: '#B2456F', secondaryAccent: '#B98A45', surface: '#FFF8FA', surfaceSubtle: '#FBE4ED', foreground: '#241923', heroBackground: '#FBE4ED', heroForeground: '#241923', decorativeSurface: '#FFFFFF', decorativeGradient: 'linear-gradient(135deg, #FBE4ED, #FFF8FA)', focus: '#B2456F', textOnAccent: '#FFFFFF',
+  accent: '#B84F77', accentStrong: '#B2456F', secondaryAccent: '#B98A45', surface: '#FFF8FA', surfaceSubtle: '#FBE4ED', foreground: '#241923', heroBackground: '#FBE4ED', heroForeground: '#241923', decorativeSurface: '#FFFFFF', decorativeGradient: 'linear-gradient(135deg, #FBE4ED, #FFF8FA)', focus: '#B2456F', textOnAccent: '#FFFFFF',
 }
 const corporateDark: ThemeTokens = {
   accent: '#F5A6C8', accentStrong: '#FFBBD5', secondaryAccent: '#F4C978', surface: '#241923', surfaceSubtle: '#342A35', foreground: '#FFF8FA', heroBackground: '#241923', heroForeground: '#FFF8FA', decorativeSurface: '#342A35', decorativeGradient: 'linear-gradient(135deg, #241923, #342A35)', focus: '#FFBBD5', textOnAccent: '#241923',

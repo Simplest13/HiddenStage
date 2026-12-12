@@ -43,6 +43,25 @@ The remote branch tip was later than the approved checkpoint but the exact check
 - Resolved-branch full Django suite: 336 discovered, 333 passed, 3 skipped, 0 failed, 0 errors, exit 0.
 - Resolved-branch critical quotation suite: 3 tests passed, exit 0.
 - Resolved-branch frontend typecheck: pass.
+- Resolved-branch frontend lint: pass with warnings.
+- Resolved-branch frontend build: pass.
+
+## 2C. Frontend contrast and quotation preflight correction
+
+- Original failure: CORPORATE/light and EXECUTIVE/light button text-on-accent contrast was 2.71:1.
+- Root cause: the landing-page stabilization commit changed corporate `accent` to `#E879A9` while retaining white `textOnAccent`; both Corporate and Executive inherit that token pair.
+- Corrective source: `hiddenstage-frontend/src/shared/theme/registry.ts`.
+- Corporate light primary changed from `#E879A9` to `#B84F77`; the existing strong rose `#B2456F` remains for hover/focus hierarchy.
+- Corrected normal primary contrast: 4.75:1 for white text.
+- Existing hover strong contrast: 5.28:1 for white text.
+- Exact theme test: 6 tests passed.
+- Full frontend suite: 18 files passed, 91 tests passed.
+- Typecheck: pass. Lint: pass with existing warnings. Build: pass. Diff check: pass.
+- Critical quotation suite: direct-discovery precedence, submitted-revision confidentiality and submission notification tests pass.
+- Full Django suite after the added security assertions: 337 discovered, 334 passed, 3 skipped, 0 failed, 0 errors, exit 0.
+- Resolved-branch full Django suite: 336 discovered, 333 passed, 3 skipped, 0 failed, 0 errors, exit 0.
+- Resolved-branch critical quotation suite: 3 tests passed, exit 0.
+- Resolved-branch frontend typecheck: pass.
 - Resolved-branch frontend lint: pass with existing warnings.
 - Resolved-branch frontend build: pass.
 - Resolved-branch full frontend Vitest: 90 passed, 1 failed. Failure: CORPORATE/light and EXECUTIVE/light button text-on-accent contrast is 2.71, below the test threshold.
