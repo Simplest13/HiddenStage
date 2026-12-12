@@ -32,6 +32,8 @@ from apps.commitments.models import (
 from apps.core.exceptions import BusinessRuleViolation, Conflict
 from apps.core.release import event_publicly_eligible
 from apps.events.models import EventStatus, RequirementStatus, mark_requirements_committed
+from apps.matching.services import provider_covers_location
+from apps.profiles.models import ProviderKind, ProviderProfile, VerificationStatus
 from apps.network.models import ChatMessage, Conversation, CustomerConnection
 from apps.quotations.models import (
     Quotation,
@@ -41,6 +43,34 @@ from apps.quotations.models import (
 )
 
 RELEASE_REASON_MAX = 1000
+
+
+def _provider_has_global_event_eligibility(provider_user, event) -> bool:
+    provider = ProviderProfile.objects.filter(user=provider_user).first()
+    if provider is None:
+        return False
+    if not provider_user.is_active:
+        return False
+    if provider.kind != ProviderKind.MANAGER:
+        return False
+    if provider.verification_status != VerificationStatus.VERIFIED:
+        return False
+    if provider.completed_at is None:
+        return False
+    categories = set(provider.declared_categories()) - {"other"}
+    if not categories:
+        return False
+    if not event.requirements.filter(
+        status=RequirementStatus.OPEN,
+        category__code__in=categories,
+    ).exclude(category__code="other").exists():
+        return False
+    return provider_covers_location(
+        provider,
+        pin_code=event.pin_code,
+        city=event.city,
+        state=event.state,
+    )
 
 
 def _resolve_selection(revision, package_keys, requirement_ids):
@@ -136,6 +166,8 @@ def accept_quotation(
         raise Conflict("This event is not eligible for the current commercial release.")
     if quotation.status != QuotationStatus.OPEN:
         raise Conflict("This quotation has been withdrawn.")
+    if not _provider_has_global_event_eligibility(quotation.provider, event):
+        raise Conflict("The provider is no longer eligible for this event.")
 
     if Commitment.objects.filter(quotation=quotation).exists():
         raise Conflict("You have already accepted a quotation for this provider.")

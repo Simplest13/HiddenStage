@@ -177,6 +177,8 @@ class AdminWorkflowTests(TestCase):
     def test_triage_inbox_lists_open_event_requests_and_provider_cases(self):
         ev = make_event(self.customer, submit=True)
         profile = self.provider.provider_profile
+        profile.verification_status = VerificationStatus.UNVERIFIED
+        profile.save(update_fields=["verification_status"])
         r = self.client.get("/api/v1/admin/triage/")
         self.assertEqual(r.status_code, 200, r.content)
         types = {row["type"] for row in r.data}

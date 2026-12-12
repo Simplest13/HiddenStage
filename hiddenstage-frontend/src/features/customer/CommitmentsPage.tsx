@@ -41,7 +41,7 @@ export default function CommitmentsPage() {
     {commitments.length > 0 && <>
       <div className="commitment-summary">
         <CardButton className="commitment-summary__card" aria-pressed={filter === 'ACTIVE'} onClick={() => setFilter('ACTIVE')}><span>Active commitments</span><strong>{active.length}</strong></CardButton>
-        <CardButton className="commitment-summary__card" aria-pressed={filter === 'ACTIVE'} onClick={() => setFilter('ACTIVE')}><span>Agreed value</span><strong>{formatPaise(activeTotal)}</strong></CardButton>
+        <Card className="commitment-summary__card"><span>Agreed value</span><strong>{formatPaise(activeTotal)}</strong></Card>
         <CardButton className="commitment-summary__card" aria-pressed={filter === 'RELEASED'} onClick={() => setFilter('RELEASED')}><span>Released</span><strong>{commitments.length - active.length}</strong></CardButton>
         <div className="segment-control" role="group" aria-label="Filter commitments">
           {(['ALL', 'ACTIVE', 'RELEASED'] as const).map((option) => <button

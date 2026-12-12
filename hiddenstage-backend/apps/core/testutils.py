@@ -20,6 +20,7 @@ from apps.profiles.models import (
     ProviderProfile,
     ProviderService,
     ServiceCategory,
+    VerificationStatus,
 )
 
 PASSWORD = "HiddenStage!2026"
@@ -94,7 +95,14 @@ def make_provider(
     ensure_categories()
     user = make_user(email, UserRole.PROVIDER, verified=verified)
     profile = ProviderProfile.objects.create(
-        user=user, display_name="Test Studio", contact="+919812345678"
+        user=user,
+        display_name="Test Studio",
+        contact="+919812345678",
+        verification_status=(
+            VerificationStatus.VERIFIED
+            if verified
+            else VerificationStatus.UNVERIFIED
+        ),
     )
     profile.business = Business.objects.create(
         name="Test Studio", organization_type="EVENT_AGENCY"

@@ -18,6 +18,17 @@ from apps.commitments.models import (
     CommitmentLine,
     CommitmentStatus,
 )
+from apps.network.models import (
+    ChatMessage,
+    CommunicationPair,
+    Conversation,
+    CustomerConnection,
+    WorkerAssignment,
+)
+from apps.commitments.models import (
+    Invoice,
+    PaymentTransaction,
+)
 from apps.commitments.services import accept_quotation, release_commitment
 from apps.core.exceptions import Conflict
 from apps.core.testutils import (
@@ -31,8 +42,18 @@ from apps.core.testutils import (
 from apps.events.models import EventCategory, EventStatus, RequirementStatus, ServiceRequirement
 from apps.events.services import create_event_with_requirements
 from apps.invitations.models import Invitation, InvitationStatus
-from apps.profiles.models import ServiceCategory
-from apps.quotations.services import create_quotation
+from apps.profiles.models import (
+    ProviderKind,
+    ProviderProfile,
+    ServiceCategory,
+    VerificationStatus,
+)
+from apps.quotations.services import (
+    create_draft_revision,
+    create_quotation,
+    submit_revision,
+    update_draft_revision,
+)
 
 ACCEPT = "/api/v1/quotations/{}/acceptance/"
 
@@ -41,6 +62,10 @@ class AcceptanceSetup(TestCase):
     def setUp(self):
         self.customer = make_customer("buyer@example.com")
         self.provider = make_provider("studio@example.com")
+        ProviderProfile.objects.filter(user=self.provider).update(
+            kind=ProviderKind.MANAGER,
+            verification_status=VerificationStatus.VERIFIED,
+        )
         self.event = make_event(self.customer)
         invite_and_accept(self.event, self.provider)
         self.requirement = self.event.requirements.first()
@@ -96,12 +121,46 @@ class SimpleAcceptanceTests(AcceptanceSetup):
         self.assertEqual(invoice.amount_paise, 1_500_000)
         self.assertTrue(Notification.objects.filter(user=self.provider).exists())
         self.assertTrue(Notification.objects.filter(user=self.customer).exists())
+        self.assertEqual(PaymentTransaction.objects.count(), 0)
+        self.assertEqual(WorkerAssignment.objects.count(), 0)
+        self.assertEqual(
+            CustomerConnection.objects.filter(
+                customer=self.customer,
+                provider=self.provider,
+                status="LEGACY_ACTIVE",
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            CommunicationPair.objects.filter(
+                customer=self.customer,
+                manager=self.provider,
+            ).count(),
+            0,
+        )
 
     def test_selection_is_required(self):
         quotation = submitted_quotation(self.provider, self.event)
         revision = quotation.revisions.get()
         response = self._accept(quotation, revision)
         self.assertEqual(response.status_code, 400)
+        from apps.accounts.models import Notification
+        self.assertEqual(
+            Notification.objects.filter(
+                event=self.event,
+                notification_type="BOOKING",
+            ).count(),
+            0,
+        )
+        self.assertEqual(Commitment.objects.count(), 0)
+        self.assertEqual(CommitmentLine.objects.count(), 0)
+        self.assertEqual(CommitmentAudit.objects.count(), 0)
+        self.assertEqual(Invoice.objects.count(), 0)
+        self.assertEqual(PaymentTransaction.objects.count(), 0)
+        self.assertEqual(CustomerConnection.objects.count(), 0)
+        self.assertEqual(Conversation.objects.count(), 0)
+        self.assertEqual(ChatMessage.objects.count(), 0)
+        self.assertEqual(WorkerAssignment.objects.count(), 0)
 
     def test_provider_cannot_accept_on_the_customers_behalf(self):
         quotation = submitted_quotation(self.provider, self.event)
@@ -153,9 +212,25 @@ class SimpleAcceptanceTests(AcceptanceSetup):
         revision = quotation.revisions.get()
         first = self._accept(quotation, revision, requirement_ids=[str(self.requirement.id)])
         self.assertEqual(first.status_code, 201, first.content)
+        from apps.accounts.models import Notification
+        provider_notifications = Notification.objects.filter(
+            user=self.provider,
+            event=self.event,
+            notification_type="BOOKING",
+        )
+        self.assertEqual(provider_notifications.count(), 1)
         second = self._accept(quotation, revision, requirement_ids=[str(self.requirement.id)])
         self.assertEqual(second.status_code, 409, second.content)
         self.assertEqual(Commitment.objects.count(), 1)
+        self.assertEqual(provider_notifications.count(), 1)
+        self.assertEqual(CommitmentLine.objects.count(), 1)
+        self.assertEqual(CommitmentAudit.objects.count(), 1)
+        self.assertEqual(Invoice.objects.count(), 1)
+        self.assertEqual(PaymentTransaction.objects.count(), 0)
+        self.assertEqual(CustomerConnection.objects.count(), 1)
+        self.assertEqual(Conversation.objects.count(), 1)
+        self.assertEqual(ChatMessage.objects.count(), 1)
+        self.assertEqual(WorkerAssignment.objects.count(), 0)
 
     def test_a_quoted_line_can_only_ever_be_committed_once(self):
         quotation = submitted_quotation(self.provider, self.event)
@@ -180,6 +255,122 @@ class SimpleAcceptanceTests(AcceptanceSetup):
         revision.save(update_fields=["status", "updated_at"])
         response = self._accept(quotation, revision, requirement_ids=[str(self.requirement.id)])
         self.assertEqual(response.status_code, 409, response.content)
+
+    def test_superseded_revision_cannot_be_accepted(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        first = quotation.revisions.get()
+        new_revision = create_draft_revision(
+            quotation_id=quotation.id,
+            actor=self.provider,
+        )
+        update_draft_revision(
+            revision_id=new_revision.id,
+            actor=self.provider,
+            valid_until=timezone.localdate() + timedelta(days=7),
+            items=[
+                {
+                    "requirement_id": self.requirement.id,
+                    "title": "New valid revision",
+                    "amount_paise": 1_600_000,
+                }
+            ],
+        )
+        submit_revision(revision_id=new_revision.id, actor=self.provider)
+
+        first.refresh_from_db()
+        self.assertEqual(first.status, "SUPERSEDED")
+        response = self._accept(
+            quotation,
+            first,
+            requirement_ids=[str(self.requirement.id)],
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(Commitment.objects.count(), 0)
+
+    def test_provider_eligibility_loss_rejects_confirmation(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        revision = quotation.revisions.get()
+        profile = ProviderProfile.objects.get(user=self.provider)
+        profile.services.all().delete()
+        response = self._accept(
+            quotation,
+            revision,
+            requirement_ids=[str(self.requirement.id)],
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(Commitment.objects.count(), 0)
+
+    def test_inactive_provider_rejects_new_award(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        revision = quotation.revisions.get()
+        self.provider.is_active = False
+        self.provider.save(update_fields=["is_active"])
+        response = self._accept(
+            quotation,
+            revision,
+            requirement_ids=[str(self.requirement.id)],
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(Commitment.objects.count(), 0)
+
+    def test_associated_provider_cannot_participate_in_corporate_award(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        revision = quotation.revisions.get()
+        ProviderProfile.objects.filter(user=self.provider).update(
+            kind=ProviderKind.ASSOCIATED_SERVICE_PROVIDER
+        )
+        response = self._accept(
+            quotation,
+            revision,
+            requirement_ids=[str(self.requirement.id)],
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(Commitment.objects.count(), 0)
+
+    def test_coverage_loss_rejects_new_award(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        revision = quotation.revisions.get()
+        profile = ProviderProfile.objects.get(user=self.provider)
+        profile.coverage.all().delete()
+        response = self._accept(
+            quotation,
+            revision,
+            requirement_ids=[str(self.requirement.id)],
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(Commitment.objects.count(), 0)
+
+    def test_verification_loss_rejects_new_award(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        revision = quotation.revisions.get()
+        ProviderProfile.objects.filter(user=self.provider).update(
+            verification_status=VerificationStatus.UNVERIFIED
+        )
+        response = self._accept(
+            quotation,
+            revision,
+            requirement_ids=[str(self.requirement.id)],
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(Commitment.objects.count(), 0)
+
+    def test_historical_commitment_remains_customer_visible_after_provider_loss(self):
+        quotation = submitted_quotation(self.provider, self.event)
+        revision = quotation.revisions.get()
+        first = self._accept(
+            quotation,
+            revision,
+            requirement_ids=[str(self.requirement.id)],
+        )
+        self.assertEqual(first.status_code, 201)
+
+        self.provider.is_active = False
+        self.provider.save(update_fields=["is_active"])
+        response = self.client.get("/api/v1/commitments/")
+        self.assertEqual(response.status_code, 200)
+        rows = response.data["results"] if isinstance(response.data, dict) else response.data
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(str(rows[0]["quotation"]), str(quotation.id))
 
     def test_release_is_audited_and_idempotency_is_refused(self):
         quotation = submitted_quotation(self.provider, self.event)
@@ -241,6 +432,10 @@ class PackageAcceptanceTests(TestCase):
         ensure_categories()
         self.customer = make_customer("packages@example.com")
         self.provider = make_provider("bundle@example.com")
+        ProviderProfile.objects.filter(user=self.provider).update(
+            kind=ProviderKind.MANAGER,
+            verification_status=VerificationStatus.VERIFIED,
+        )
         today = timezone.localdate()
         payload = {
             "name": "Anniversary",
@@ -362,6 +557,10 @@ class ConcurrentAcceptanceTests(TransactionTestCase):
     def setUp(self):
         self.customer = make_customer("race@example.com")
         self.provider = make_provider("race-studio@example.com")
+        ProviderProfile.objects.filter(user=self.provider).update(
+            kind=ProviderKind.MANAGER,
+            verification_status=VerificationStatus.VERIFIED,
+        )
         self.event = make_event(self.customer)
         invite_and_accept(self.event, self.provider)
         self.quotation = submitted_quotation(self.provider, self.event)
@@ -431,6 +630,10 @@ class AcceptanceVerificationSwitchTests(TestCase):
     """Acceptance still enforces every other rule with verification switched off."""
 
     def _accept(self, customer, provider):
+        ProviderProfile.objects.filter(user=provider).update(
+            kind=ProviderKind.MANAGER,
+            verification_status=VerificationStatus.VERIFIED,
+        )
         event = make_event(customer)
         invite_and_accept(event, provider)
         quotation = submitted_quotation(provider, event)

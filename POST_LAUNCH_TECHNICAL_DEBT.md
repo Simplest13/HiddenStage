@@ -25,6 +25,8 @@
 | Missing `NUM_PROXIES` / shared cache | BUG-11 | Throttles per worker and possibly per proxy IP | Configure Redis and the real proxy hop count; verify two-IP buckets and credential-stuffing protection |
 | Triage inbox has no pagination | triage feature | 100-case hard caps hide backlog | Add cursor pagination and filters when case volume grows |
 | Triage note metadata stored as JSON text | triage feature | Case-insensitive search is awkward | Normalise notes into a queryable column if reporting is needed |
+| Purchase-order architecture is undocumented as a live workflow | Commercial documents | The current schema has no PO model or lifecycle | Implement only after founder approval of the proposed customer-issued PO design and document-access policy |
+| GST/tax snapshot representation is missing | Commercial tax | Quotation and commitment totals cannot represent tax-inclusive, tax-exclusive or unspecified tax treatment authoritatively | Add an approved immutable tax snapshot schema after accounting/legal review |
 
 ## Priority C — coverage and process
 
