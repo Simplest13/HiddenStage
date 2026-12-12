@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMatches, useSearchParams } from 'react-router-dom'
 import { routes } from '../../app/routes/routePaths'
 import {
@@ -6,6 +6,8 @@ import {
   type AdminAuditEntry,
   type AdminBusiness,
   type AdminCommitment,
+  type AdminCommunicationReport,
+  type AdminCustomer,
   type AdminEvent,
   type AdminProvider,
   type AdminTriageCaseWithNote,
@@ -21,9 +23,12 @@ export default function AdminPages() {
   const page = (matches.at(-1)?.handle as { page?: string } | undefined)?.page ?? 'adminOverview'
 
   if (page === 'adminBusinesses') return <AdminBusinessesPage />
+  if (page === 'adminCustomers') return <AdminCustomersPage />
   if (page === 'adminReviews') return <AdminModerationPage />
   if (page === 'adminTriage') return <AdminTriagePage />
   if (page === 'adminAudit') return <AdminAuditPage />
+  if (page === 'adminReports') return <AdminReportsPage />
+  if (page === 'adminReleaseStatus') return <AdminReleaseStatusPage />
   return <AdminOverviewPage />
 }
 
@@ -1372,7 +1377,176 @@ function AdminTriagePage() {
 }
 
 // ============================================================================
-// 4. UNIFIED AUDIT TRAIL
+// 4. CORPORATE CUSTOMER CRM
+// =============================================================================
+function AdminCustomersPage() {
+  const { showToast } = useToast()
+  const [search, setSearch] = useState('')
+  const [activeFilter, setActiveFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED'>('ALL')
+  const data = useApiData(
+    () => adminApi.listCustomers({
+      q: search,
+      is_active: activeFilter === 'ALL' ? undefined : activeFilter === 'ACTIVE',
+    }),
+    [search, activeFilter],
+  )
+  const customers = useMemo(() => data.data ?? [], [data.data])
+  const [selected, setSelected] = useState<AdminCustomer | null>(null)
+  const detailRequestRef = useRef(0)
+  async function openCustomer(customer: AdminCustomer) {
+    const requestId = detailRequestRef.current + 1    detailRequestRef.current = requestId    try {
+      const detail = await adminApi.getCustomer(customer.id)
+      if (requestId !== detailRequestRef.current) return      setSelected(detail)
+    } catch (error) {
+      if (requestId !== detailRequestRef.current) return      showToast(error instanceof Error ? error.message : 'Could not load corporate customer', 'error')
+    }
+  }
+
+  return (
+    <section className="admin-page">
+      <div className="admin-page__heading">
+        <div>
+          <span className="eyebrow eyebrow--accent">CORPORATE CRM</span>
+          <h1>Corporate Customers</h1>
+          <p>Registered corporate accounts, representative context and procurement activity.</p>
+        </div>
+      </div>
+      <div className="dashboard-panel">
+        <div className="admin-filters">
+          <Input label="Search corporate customers" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Organization, representative or city" />
+          <Select label="Account status" value={activeFilter} onChange={(event) => setActiveFilter(event.target.value as 'ALL' | 'ACTIVE' | 'SUSPENDED')}>
+            <option value="ALL">All accounts</option>
+            <option value="ACTIVE">Active</option>
+            <option value="SUSPENDED">Suspended</option>
+          </Select>
+        </div>
+        {data.loading && <Spinner label="Loading corporate customers" />}
+        {data.error && <ErrorState description={data.error} onRetry={data.reload} />}
+        {!data.loading && !data.error && customers.length === 0 && (
+          <EmptyState title="No corporate customers" description="No registered corporate profiles match this search." />
+        )}
+        {customers.length > 0 && (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Organization</th>
+                  <th>Representative</th>
+                  <th>Location</th>
+                  <th>Profile</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customers.map((customer) => (
+                  <tr key={customer.id}>
+                    <td><strong>{customer.organization_name || 'Organization not set'}</strong><div style={{ fontSize: '0.76rem', color: 'var(--color-muted)' }}>{customer.email}</div></td>
+                    <td>{customer.full_name}<div style={{ fontSize: '0.76rem', color: 'var(--color-muted)' }}>{customer.representative?.designation || customer.representative?.role || 'Representative'}</div></td>
+                    <td>{[customer.city, customer.state].filter(Boolean).join(', ') || 'Not set'}</td>
+                    <td><Badge tone={customer.completed_at ? 'success' : 'neutral'}>{customer.completed_at ? 'Complete' : 'Incomplete'}</Badge></td>
+                    <td><Badge tone={customer.is_active ? 'success' : 'warning'}>{customer.is_active ? 'Active' : 'Suspended'}</Badge></td>
+                    <td style={{ textAlign: 'right' }}><button type="button" className="admin-action-btn" onClick={() => void openCustomer(customer)}>View</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {selected && (
+        <div className="admin-modal-backdrop" onClick={() => setSelected(null)}>
+          <div className="admin-modal" onClick={(event) => event.stopPropagation()}>
+            <h3>{selected.organization_name || selected.full_name}</h3>
+            <p><strong>Representative:</strong> {selected.full_name} ({selected.representative?.role || '—'})</p>
+            <p><strong>Email:</strong> {selected.email}</p>
+            <p><strong>Location:</strong> {[selected.city, selected.state].filter(Boolean).join(', ') || 'Not set'}</p>
+            {selected.procurement && (
+              <div className="admin-grid">
+                <CardLink className="admin-card" to="/app/admin/reviews"><span>Event requests</span><strong>{selected.procurement.event_count}</strong></CardLink>
+                <CardLink className="admin-card" to="/app/admin/reviews"><span>Submitted events</span><strong>{selected.procurement.submitted_event_count}</strong></CardLink>
+                <CardLink className="admin-card" to="/app/admin/reviews"><span>Commitments</span><strong>{selected.procurement.commitment_count}</strong></CardLink>
+                <CardLink className="admin-card" to="/app/admin/reviews"><span>Active commitments</span><strong>{selected.procurement.active_commitment_count}</strong></CardLink>
+              </div>
+            )}
+            <div className="admin-modal-actions"><Button variant="secondary" onClick={() => setSelected(null)}>Close</Button></div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// ============================================================================
+// 5. TRUST AND SAFETY REPORTS
+// ============================================================================
+function AdminReportsPage() {
+  const { showToast } = useToast()
+  const [status, setStatus] = useState('')
+  const data = useApiData(() => adminApi.listCommunicationReports(status || undefined), [status])
+  const [target, setTarget] = useState<AdminCommunicationReport | null>(null)
+  const [outcome, setOutcome] = useState('')
+  const [pending, setPending] = useState(false)
+  const reports = useMemo(() => data.data ?? [], [data.data])
+
+  async function review(nextStatus: 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED') {
+    if (!target) return
+    try {
+      setPending(true)
+      await adminApi.reviewCommunicationReport(target.id, { status: nextStatus, outcome })
+      showToast('Communication report updated.', 'success')
+      setTarget(null)
+      setOutcome('')
+      data.reload()
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not review report', 'error')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <section className="admin-page">
+      <div className="admin-page__heading">
+        <div><span className="eyebrow eyebrow--accent">TRUST & SAFETY</span><h1>Communication Reports</h1><p>Review restricted communication reports without enabling messaging or public communication features.</p></div>
+      </div>
+      <div className="dashboard-panel">
+        <div className="admin-filters"><Select label="Report status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All statuses</option><option value="OPEN">Open</option><option value="IN_REVIEW">In review</option><option value="RESOLVED">Resolved</option><option value="DISMISSED">Dismissed</option></Select></div>
+        {data.loading && <Spinner label="Loading reports" />}
+        {data.error && <ErrorState description={data.error} onRetry={data.reload} />}
+        {!data.loading && !data.error && reports.length === 0 && <EmptyState title="No reports" description="No communication reports match this status." />}
+        {reports.length > 0 && (
+          <div className="table-scroll"><table className="data-table"><thead><tr><th>Category</th><th>Status</th><th>Reporter</th><th>Reported user</th><th>Created</th><th style={{ textAlign: 'right' }}>Review</th></tr></thead><tbody>{reports.map((report) => (
+            <tr key={report.id}><td><strong>{report.category}</strong><div style={{ fontSize: '0.76rem', color: 'var(--color-muted)' }}>{report.description || 'No description'}</div></td><td><Badge tone={report.status === 'OPEN' ? 'warning' : report.status === 'RESOLVED' ? 'success' : 'neutral'}>{report.status}</Badge></td><td>{report.reporter_id.slice(0, 8)}...</td><td>{report.reported_user_id.slice(0, 8)}...</td><td>{formatShortDate(report.created_at)}</td><td style={{ textAlign: 'right' }}><button type="button" className="admin-action-btn" onClick={() => { setTarget(report); setOutcome(report.review_outcome || '') }}>Review</button></td></tr>
+          ))}</tbody></table></div>
+        )}
+      </div>
+      {target && (
+        <div className="admin-modal-backdrop" onClick={() => setTarget(null)}><div className="admin-modal" onClick={(event) => event.stopPropagation()}><h3>Review communication report</h3><p>{target.category} · {target.status}</p><Input label="Review outcome" value={outcome} onChange={(event) => setOutcome(event.target.value)} placeholder="Record the administrative outcome" /><div className="admin-modal-actions"><Button variant="secondary" disabled={pending} onClick={() => void review('IN_REVIEW')}>Move to review</Button><Button variant="primary" disabled={pending} onClick={() => void review('RESOLVED')}>Resolve</Button><Button variant="danger" disabled={pending} onClick={() => void review('DISMISSED')}>Dismiss</Button></div></div></div>
+      )}
+    </section>
+  )
+}
+
+// ============================================================================
+// 6. RELEASE STATUS
+// ============================================================================
+function AdminReleaseStatusPage() {
+  const data = useApiData(() => adminApi.getReleaseStatus(), [])
+  const config = data.data
+  const publicFeatures = (config?.public_features ?? {}) as Record<string, boolean>
+  return (
+    <section className="admin-page">
+      <div className="admin-page__heading"><div><span className="eyebrow eyebrow--accent">RELEASE CONTROLS</span><h1>Release Status</h1><p>Effective backend feature availability. This view does not mutate release configuration.</p></div></div>
+      {data.loading && <Spinner label="Loading release status" />}
+      {data.error && <ErrorState description={data.error} onRetry={data.reload} />}
+      {config && <div className="dashboard-panel"><div className="table-scroll"><table className="data-table"><thead><tr><th>Feature</th><th>Effective status</th></tr></thead><tbody>{Object.entries(publicFeatures).sort(([a], [b]) => a.localeCompare(b)).map(([feature, enabled]) => (<tr key={feature}><td><strong>{feature}</strong></td><td><Badge tone={enabled ? 'success' : 'neutral'}>{enabled ? 'Enabled' : 'Disabled'}</Badge></td></tr>))}</tbody></table></div></div>}
+    </section>
+  )
+}
+
+// =============================================================================
+// 7. UNIFIED AUDIT TRAIL
 // ============================================================================
 function AdminAuditPage() {
   const [source, setSource] = useState<'all' | 'admin' | 'commitments'>('all')

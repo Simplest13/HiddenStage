@@ -8,15 +8,18 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from apps.accounts.models import User, UserRole
 from apps.administration.models import AdminAuditAction, AdminAuditLog
-from apps.commitments.models import Commitment, CommitmentAudit, CommitmentStatus
+from apps.commitments.models import Commitment, CommitmentAudit, CommitmentStatus, CommitmentLine
 from apps.commitments.services import release_commitment
 from apps.core.exceptions import BusinessRuleViolation
-from apps.events.models import Event, EventStatus
 from apps.events.services import withdraw_event
-from apps.invitations.models import Invitation
+from apps.events.models import Event, EventStatus, RequirementStatus, ServiceRequirement
+from apps.invitations.models import Invitation, InvitationStatus
+from apps.matching.services import public_agency_queryset
 from apps.network.models import (
     AssignmentStatus,
     AssociationStatus,
+    CommunicationReport,
+    CommunicationReportAudit,
     NetworkAssociation,
     WorkerAssignment,
 )
@@ -26,8 +29,10 @@ from apps.profiles.models import (
     ProviderProfile,
     ServiceCategory,
     VerificationStatus,
+    CustomerProfile,
+    BusinessOrganizationType,
 )
-from apps.quotations.models import Quotation, QuotationStatus, RevisionStatus
+from apps.quotations.models import Quotation, QuotationStatus, RevisionStatus, QuotationItem
 
 
 def _log(
@@ -40,7 +45,7 @@ def _log(
     note: str = "",
     metadata: dict | None = None,
 ) -> AdminAuditLog:
-    return AdminAuditLog.objects.create(
+    log = AdminAuditLog.objects.create(
         actor=actor,
         action=action,
         target_type=target_type,
@@ -49,6 +54,8 @@ def _log(
         note=note.strip(),
         metadata=metadata or {},
     )
+    cache.delete("admin:overview_data")
+    return log
 
 
 def get_overview_metrics() -> dict:
@@ -69,6 +76,23 @@ def get_overview_metrics() -> dict:
         managers=Count("id", filter=Q(kind=ProviderKind.MANAGER)),
         workers=Count("id", filter=Q(kind=ProviderKind.WORKER)),
     )
+    corporate_customer_counts = {
+        "accounts": User.objects.filter(role=UserRole.CUSTOMER).count(),
+        "email_verified_accounts": User.objects.filter(
+            role=UserRole.CUSTOMER,
+            email_verified_at__isnull=False,
+        ).count(),
+        "completed_profiles": CustomerProfile.objects.filter(
+            completed_at__isnull=False,
+        ).count(),
+        "organizations": Business.objects.filter(
+            organization_type=BusinessOrganizationType.CUSTOMER_ORGANIZATION,
+        ).distinct().count(),
+        "active_organizations": Business.objects.filter(
+            organization_type=BusinessOrganizationType.CUSTOMER_ORGANIZATION,
+            is_active=True,
+        ).distinct().count(),
+    }
     event_counts = Event.objects.aggregate(
         total=Count("id"),
         draft=Count("id", filter=Q(status=EventStatus.DRAFT)),
@@ -88,6 +112,22 @@ def get_overview_metrics() -> dict:
         ),
         withdrawn=Count("id", filter=Q(status=QuotationStatus.WITHDRAWN)),
     )
+    now = timezone.now()
+    invitation_counts = Invitation.objects.aggregate(
+        total=Count("id"),
+        pending=Count(
+            "id",
+            filter=Q(status=InvitationStatus.PENDING, expires_at__gt=now),
+        ),
+        accepted=Count("id", filter=Q(status=InvitationStatus.ACCEPTED)),
+        declined=Count("id", filter=Q(status=InvitationStatus.DECLINED)),
+        expired=Count(
+            "id",
+            filter=Q(status=InvitationStatus.EXPIRED)
+            | Q(status=InvitationStatus.PENDING, expires_at__lte=now),
+        ),
+        withdrawn=Count("id", filter=Q(status=InvitationStatus.WITHDRAWN)),
+    )
     commitment_counts = Commitment.objects.aggregate(
         total=Count("id"),
         active=Count("id", filter=Q(status=CommitmentStatus.ACTIVE)),
@@ -102,6 +142,24 @@ def get_overview_metrics() -> dict:
         total=Count("id"),
         active=Count("id", filter=Q(is_active=True)),
     )
+    awarded_requirements = CommitmentLine.objects.values("requirement_id").distinct().count()
+    submitted_events = Event.objects.filter(status=EventStatus.SUBMITTED)
+    procurement_counts = {
+        "submitted_events": submitted_events.count(),
+        "events_with_invitations": submitted_events.filter(invitations__isnull=False).distinct().count(),
+        "events_with_accepted_invitations": submitted_events.filter(
+            invitations__status=InvitationStatus.ACCEPTED,
+        ).distinct().count(),
+        "events_with_submitted_quotations": submitted_events.filter(
+            quotations__current_revision__status=RevisionStatus.SUBMITTED,
+        ).distinct().count(),
+        "events_with_commitments": submitted_events.filter(commitments__isnull=False).distinct().count(),
+        "awarded_requirements": awarded_requirements,
+        "remaining_open_requirements": ServiceRequirement.objects.filter(
+            status=RequirementStatus.OPEN,
+            event__status=EventStatus.SUBMITTED,
+        ).exclude(commitment_lines__isnull=False).distinct().count(),
+    }
     network_counts = {
         "active_associations": NetworkAssociation.objects.filter(
             status=AssociationStatus.ACTIVE
@@ -120,10 +178,12 @@ def get_overview_metrics() -> dict:
 
     return {
         "users": user_counts,
+        "corporate_customers": corporate_customer_counts,
         "providers": provider_counts,
         "businesses": business_counts,
         "events": event_counts,
-        "invitations_total": Invitation.objects.count(),
+        "invitations": invitation_counts,
+        "procurement": procurement_counts,
         "quotations": quotation_counts,
         "commitments": {
             **commitment_counts,
@@ -268,6 +328,12 @@ def set_provider_featured(
     )
     if profile is None:
         raise NotFound("Provider profile not found.")
+
+    if is_featured:
+        if not public_agency_queryset().filter(user_id=profile.user_id).exists():
+            raise ValidationError(
+                {"is_featured": "Only an eligible, verified, complete Manager can be publicly featured."}
+            )
 
     previous = profile.is_featured
     profile.is_featured = is_featured

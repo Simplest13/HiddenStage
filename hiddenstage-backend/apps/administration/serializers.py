@@ -8,6 +8,7 @@ from apps.events.models import Event
 from apps.profiles.models import (
     Business,
     BusinessRepresentative,
+    CustomerProfile,
     ProviderProfile,
     ServiceCategory,
     VerificationStatus,
@@ -118,6 +119,54 @@ class AdminBusinessSerializer(serializers.ModelSerializer):
         model = Business
         fields = ["id", "name", "description", "city", "state", "is_active", "created_at", "representatives"]
         read_only_fields = fields
+
+
+class AdminCustomerSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source="user.email", read_only=True)
+    full_name = serializers.CharField(source="user.full_name", read_only=True)
+    is_active = serializers.BooleanField(source="user.is_active", read_only=True)
+    email_verified = serializers.BooleanField(source="user.email_verified", read_only=True)
+    organization_name = serializers.CharField(source="business.name", read_only=True, default="")
+    organization_type = serializers.CharField(source="business.organization_type", read_only=True, default="")
+    organization_active = serializers.BooleanField(source="business.is_active", read_only=True, default=False)
+    representative = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CustomerProfile
+        fields = [
+            "id",
+            "email",
+            "full_name",
+            "is_active",
+            "email_verified",
+            "organization_name",
+            "organization_type",
+            "organization_active",
+            "representative",
+            "pin_code",
+            "locality",
+            "city",
+            "state",
+            "completed_at",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+    def get_representative(self, obj) -> dict | None:
+        rep = (
+            obj.business.representatives.filter(user_id=obj.user_id, is_active=True).first()
+            if obj.business
+            else None
+        )
+        if rep is None:
+            return None
+        return {
+            "role": rep.role,
+            "designation": rep.designation,
+            "department": rep.department,
+            "is_active": rep.is_active,
+        }
 
 
 class AdminBusinessUpdateSerializer(serializers.Serializer):

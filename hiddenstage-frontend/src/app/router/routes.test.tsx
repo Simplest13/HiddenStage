@@ -120,6 +120,33 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: 'Support Triage Inbox' })).toBeInTheDocument()
   })
 
+  it('renders corporate CRM, report review and release status for staff only', async () => {
+    const admin = {
+      status: 'authenticated' as const,
+      roles: ['CUSTOMER'] as const,
+      user: {
+        id: 'admin-1',
+        fullName: 'Platform Admin',
+        email: 'admin@example.com',
+        phone: '',
+        emailVerified: true,
+        emailVerificationRequired: false,
+        profileCompleted: true,
+        accountType: 'CUSTOMER' as const,
+        isStaff: true,
+        isSuperuser: true,
+      },
+    }
+    renderRoute('/app/admin/customers', admin)
+    expect(await screen.findByRole('heading', { name: 'Corporate Customers' })).toBeInTheDocument()
+
+    renderRoute('/app/admin/reports', admin)
+    expect(await screen.findByRole('heading', { name: 'Communication Reports' })).toBeInTheDocument()
+
+    renderRoute('/app/admin/release-status', admin)
+    expect(await screen.findByRole('heading', { name: 'Release Status' })).toBeInTheDocument()
+  })
+
   it('keeps a non-staff customer out of the support triage inbox', async () => {
     renderRoute('/app/admin/triage', customer)
     expect(await screen.findByText('This space is for an approved administrator.')).toBeInTheDocument()

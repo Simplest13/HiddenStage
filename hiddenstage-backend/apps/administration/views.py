@@ -1,7 +1,9 @@
 """Protected administrative API endpoints under /api/v1/admin/."""
 
 from django.core.cache import cache
+from django.db import transaction
 from django.db.models import Count, Q
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
@@ -12,6 +14,7 @@ from apps.accounts.models import User
 from apps.administration.models import AdminAuditAction, AdminAuditLog
 from apps.administration.serializers import (
     AdminBusinessSerializer,
+    AdminCustomerSerializer,
     AdminBusinessUpdateSerializer,
     AdminCategorySerializer,
     AdminCategoryUpdateSerializer,
@@ -44,9 +47,16 @@ from apps.administration.services import (
     withdraw_event_as_admin,
 )
 from apps.commitments.models import Commitment
-from apps.core.permissions import IsStaffUser
+from apps.core.release import public_release_config
+from apps.core.permissions import (
+    IsCommunicationReportReviewer,
+    IsCommunicationReportViewer,
+    IsStaffUser,
+)
 from apps.events.models import Event
-from apps.profiles.models import Business, ProviderProfile, ServiceCategory
+from apps.network.models import CommunicationReport, CommunicationReportAudit
+from apps.profiles.models import Business, CustomerProfile, ProviderProfile, ServiceCategory
+from apps.quotations.models import Quotation, RevisionStatus
 
 
 class AdminOverviewView(APIView):
@@ -420,6 +430,169 @@ class AdminTriageListView(APIView):
 
         cases.sort(key=lambda c: c["created_at"], reverse=True)
         return Response(AdminTriageCaseSerializer(cases[:100], many=True).data)
+
+
+class AdminCustomerListView(APIView):
+    permission_classes = [IsStaffUser]
+
+    def get(self, request):
+        qs = CustomerProfile.objects.select_related("user", "business").prefetch_related(
+            "business__representatives"
+        ).order_by("-created_at")
+        q = (request.query_params.get("q") or "").strip()
+        if q:
+            qs = qs.filter(
+                Q(user__email__icontains=q)
+                | Q(user__full_name__icontains=q)
+                | Q(business__name__icontains=q)
+                | Q(city__icontains=q)
+                | Q(state__icontains=q)
+            )
+        is_active = (request.query_params.get("is_active") or "").strip().lower()
+        if is_active in {"1", "true"}:
+            qs = qs.filter(user__is_active=True)
+        elif is_active in {"0", "false"}:
+            qs = qs.filter(user__is_active=False)
+        return Response(AdminCustomerSerializer(qs[:200], many=True).data)
+
+
+class AdminCustomerDetailView(APIView):
+    permission_classes = [IsStaffUser]
+
+    def get(self, request, pk):
+        profile = (
+            CustomerProfile.objects.select_related("user", "business")
+            .prefetch_related("business__representatives")
+            .filter(pk=pk)
+            .first()
+        )
+        if profile is None:
+            raise NotFound("Customer profile not found.")
+        payload = AdminCustomerSerializer(profile).data
+        payload["procurement"] = {
+            "event_count": profile.user.events.count(),
+            "submitted_event_count": profile.user.events.filter(status="SUBMITTED").count(),
+            "commitment_count": profile.user.commitments.count(),
+            "active_commitment_count": profile.user.commitments.filter(status="ACTIVE").count(),
+        }
+        return Response(payload)
+
+
+class AdminQuotationListView(APIView):
+    permission_classes = [IsStaffUser]
+
+    def get(self, request):
+        qs = (
+            Quotation.objects.filter(
+                current_revision__status=RevisionStatus.SUBMITTED,
+            )
+            .select_related("event", "provider", "current_revision")
+            .prefetch_related("revisions__items__requirement")
+            .order_by("-updated_at")
+        )
+        q = (request.query_params.get("q") or "").strip()
+        if q:
+            qs = qs.filter(
+                Q(event__name__icontains=q)
+                | Q(provider__email__icontains=q)
+                | Q(provider__full_name__icontains=q)
+            )
+        rows = []
+        for quotation in qs[:200]:
+            revision = quotation.current_revision
+            rows.append({
+                "id": str(quotation.id),
+                "event": str(quotation.event_id),
+                "event_name": quotation.event.name,
+                "provider": str(quotation.provider_id),
+                "provider_name": quotation.provider.full_name,
+                "status": quotation.status,
+                "revision_id": str(revision.id),
+                "revision_number": revision.revision_number,
+                "revision_status": revision.status,
+                "total_paise": revision.total_paise,
+                "submitted_at": revision.submitted_at,
+                "valid_until": revision.valid_until,
+            })
+        return Response(rows)
+
+
+class AdminReleaseStatusView(APIView):
+    permission_classes = [IsStaffUser]
+
+    def get(self, request):
+        return Response(public_release_config())
+
+
+class AdminCommunicationReportListView(APIView):
+    permission_classes = [IsCommunicationReportViewer]
+
+    def get(self, request):
+        qs = CommunicationReport.objects.select_related(
+            "reporter", "reported_user", "conversation", "message"
+        ).order_by("-created_at")
+        status_filter = (request.query_params.get("status") or "").strip().upper()
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        rows = []
+        for report in qs[:200]:
+            rows.append({
+                "id": str(report.id),
+                "category": report.category,
+                "status": report.status,
+                "description": report.description,
+                "reporter_id": str(report.reporter_id),
+                "reported_user_id": str(report.reported_user_id),
+                "conversation_id": str(report.conversation_id) if report.conversation_id else None,
+                "message_id": str(report.message_id) if report.message_id else None,
+                "reviewer_id": str(report.reviewer_id) if report.reviewer_id else None,
+                "review_outcome": report.review_outcome,
+                "reviewed_at": report.reviewed_at,
+                "created_at": report.created_at,
+            })
+        return Response(rows)
+
+
+class AdminCommunicationReportReviewView(APIView):
+    permission_classes = [IsCommunicationReportReviewer]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        report = CommunicationReport.objects.select_for_update().filter(pk=pk).first()
+        if report is None:
+            raise NotFound("Communication report not found.")
+        status_value = str(request.data.get("status") or "").strip().upper()
+        outcome = str(request.data.get("outcome") or "").strip()
+        allowed = {
+            "OPEN": {"IN_REVIEW", "DISMISSED"},
+            "IN_REVIEW": {"RESOLVED", "DISMISSED"},
+        }
+        if status_value not in allowed.get(report.status, set()):
+            raise ValidationError({"status": "This report status transition is not allowed."})
+        if status_value in {"RESOLVED", "DISMISSED"} and not outcome:
+            raise ValidationError({"outcome": "A review outcome is required."})
+
+        previous = report.status
+        report.status = status_value
+        report.reviewer = request.user
+        report.review_outcome = outcome
+        report.reviewed_at = timezone.now() if status_value in {"RESOLVED", "DISMISSED"} else None
+        report.save(update_fields=["status", "reviewer", "review_outcome", "reviewed_at", "updated_at"])
+        CommunicationReportAudit.objects.create(
+            report=report,
+            actor=request.user,
+            from_status=previous,
+            to_status=status_value,
+            action="STATUS_CHANGE",
+            note=outcome[:2000],
+        )
+        return Response({
+            "id": str(report.id),
+            "status": report.status,
+            "reviewer_id": str(request.user.id),
+            "review_outcome": report.review_outcome,
+            "reviewed_at": report.reviewed_at,
+        })
 
 
 class AdminTriageNoteView(APIView):

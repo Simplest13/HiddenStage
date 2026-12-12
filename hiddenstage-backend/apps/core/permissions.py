@@ -46,7 +46,54 @@ class IsStaffUser(BasePermission):
 
     def has_permission(self, request, view):
         user = request.user
-        return bool(user and user.is_authenticated and user.is_staff)
+        if not (user and user.is_authenticated):
+            return False
+        if user.is_superuser:
+            return True
+        if not user.is_staff:
+            return False
+        if request.method in SAFE_METHODS:
+            return bool(
+                user.has_perm("administration.view_adminauditlog")
+                or user.has_perm("administration.change_adminauditlog")
+            )
+        return user.has_perm("administration.change_adminauditlog")
+
+
+class IsCommunicationReportViewer(BasePermission):
+    message = "View communication report permission is required."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (
+                user.is_superuser
+                or (
+                    user.is_staff
+                    and user.has_perm("network.view_communicationreport")
+                )
+            )
+        )
+
+
+class IsCommunicationReportReviewer(BasePermission):
+    message = "Change communication report permission is required."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (
+                user.is_superuser
+                or (
+                    user.is_staff
+                    and user.has_perm("network.change_communicationreport")
+                )
+            )
+        )
 
 
 class IsCustomerOrProvider(BasePermission):

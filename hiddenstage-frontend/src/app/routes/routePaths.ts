@@ -79,9 +79,12 @@ export const routes = {
     home: '/admin',
     login: '/admin/login',
     businesses: '/admin/businesses',
+    customers: '/admin/customers',
     reviews: '/admin/reviews',
     triage: '/admin/triage',
     audit: '/admin/audit',
+    reports: '/admin/reports',
+    releaseStatus: '/admin/release-status',
     legacyHome: '/app/admin',
   },
   forbidden: '/403',
@@ -130,9 +133,12 @@ export const routeTitles: Record<string, string> = {
   [routes.business.verification]: 'Verification',
   [routes.admin.home]: 'Admin overview',
   [routes.admin.businesses]: 'Business review',
+  [routes.admin.customers]: 'Corporate customers',
   [routes.admin.reviews]: 'Moderation queue',
   [routes.admin.triage]: 'Support triage',
   [routes.admin.audit]: 'Audit trail',
+  [routes.admin.reports]: 'Trust and safety reports',
+  [routes.admin.releaseStatus]: 'Release status',
 }
 
 export function serviceCategoryPath(categorySlug: string) {

@@ -25,6 +25,7 @@
 | Missing `NUM_PROXIES` / shared cache | BUG-11 | Throttles per worker and possibly per proxy IP | Configure Redis and the real proxy hop count; verify two-IP buckets and credential-stuffing protection |
 | Triage inbox has no pagination | triage feature | 100-case hard caps hide backlog | Add cursor pagination and filters when case volume grows |
 | Triage note metadata stored as JSON text | triage feature | Case-insensitive search is awkward | Normalise notes into a queryable column if reporting is needed |
+| Corporate prospect CRM persistence is missing | Batch 10 | Unregistered leads must not reuse customer profiles or fake accounts | Founder approval for additive lead, stage-history and follow-up schema |
 | Purchase-order architecture is undocumented as a live workflow | Commercial documents | The current schema has no PO model or lifecycle | Implement only after founder approval of the proposed customer-issued PO design and document-access policy |
 | GST/tax snapshot representation is missing | Commercial tax | Quotation and commitment totals cannot represent tax-inclusive, tax-exclusive or unspecified tax treatment authoritatively | Add an approved immutable tax snapshot schema after accounting/legal review |
 
@@ -58,3 +59,10 @@ The B07-29 quotation authorization correction is implemented and locally verifie
 - **BUG-01 rotation** is not technical debt — it is an open P0 security action owned by the account owner.
 
 No production data, migration, credential or deployment was modified while producing this backlog.
+
+## Batch 10 checkpoint handover
+
+- Administration cache isolation after logout/account switching and delayed responses is covered by controlled-promise frontend regressions; cross-process Redis behavior remains unverified.
+- Dedicated administration frontend component coverage is complete; responsive/browser validation remains open.
+- Server-side pagination for the registered-customer array contract remains deferred pending a compatible API decision.
+- Granular staff/reviewer permissions remain a founder-approved policy decision; communication-report viewer/reviewer permissions are already separate and executable.

@@ -124,6 +124,66 @@ export type AdminCommitment = {
   release_reason: string
 }
 
+export type AdminCustomer = {
+  id: string
+  email: string
+  full_name: string
+  is_active: boolean
+  email_verified: boolean
+  organization_name: string
+  organization_type: string
+  organization_active: boolean
+  representative: {
+    role: string
+    designation: string
+    department: string
+    is_active: boolean
+  } | null
+  pin_code: string
+  locality: string
+  city: string
+  state: string
+  completed_at: string | null
+  created_at: string
+  updated_at: string
+  procurement?: {
+    event_count: number
+    submitted_event_count: number
+    commitment_count: number
+    active_commitment_count: number
+  }
+}
+
+export type AdminQuotation = {
+  id: string
+  event: string
+  event_name: string
+  provider: string
+  provider_name: string
+  status: string
+  revision_id: string
+  revision_number: number
+  revision_status: string
+  total_paise: number
+  submitted_at: string | null
+  valid_until: string | null
+}
+
+export type AdminCommunicationReport = {
+  id: string
+  category: string
+  status: 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED'
+  description: string
+  reporter_id: string
+  reported_user_id: string
+  conversation_id: string | null
+  message_id: string | null
+  reviewer_id: string | null
+  review_outcome: string
+  reviewed_at: string | null
+  created_at: string
+}
+
 export type AdminAuditEntry = {
   id: string
   source: string
@@ -232,6 +292,37 @@ export const adminApi = {
     return apiRequest<AdminCommitment>(`/admin/commitments/${commitmentId}/release/`, {
       method: 'POST',
       ...jsonBody({ reason: reason ?? '' }),
+    })
+  },
+  listCustomers(params?: { q?: string; is_active?: boolean }) {
+    const query = new URLSearchParams()
+    if (params?.q) query.set('q', params.q)
+    if (params?.is_active !== undefined) query.set('is_active', String(params.is_active))
+    const qs = query.toString()
+    return apiRequest<AdminCustomer[]>(`/admin/customers/${qs ? `?${qs}` : ''}`)
+  },
+  getCustomer(customerProfileId: string) {
+    return apiRequest<AdminCustomer>(`/admin/customers/${encodeURIComponent(customerProfileId)}/`)
+  },
+  listQuotations(params?: { q?: string }) {
+    const query = new URLSearchParams()
+    if (params?.q) query.set('q', params.q)
+    const qs = query.toString()
+    return apiRequest<AdminQuotation[]>(`/admin/quotations/${qs ? `?${qs}` : ''}`)
+  },
+  getReleaseStatus() {
+    return apiRequest<Record<string, unknown>>('/admin/release-status/')
+  },
+  listCommunicationReports(status?: string) {
+    const query = new URLSearchParams()
+    if (status) query.set('status', status)
+    const qs = query.toString()
+    return apiRequest<AdminCommunicationReport[]>(`/admin/reports/${qs ? `?${qs}` : ''}`)
+  },
+  reviewCommunicationReport(reportId: string, payload: { status: 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED'; outcome?: string }) {
+    return apiRequest<AdminCommunicationReport>(`/admin/reports/${encodeURIComponent(reportId)}/review/`, {
+      method: 'POST',
+      ...jsonBody(payload),
     })
   },
   listCategories() {

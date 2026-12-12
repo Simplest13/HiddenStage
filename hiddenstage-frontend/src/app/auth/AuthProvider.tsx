@@ -129,6 +129,7 @@ export function AuthProvider({ children, state }: { children: ReactNode; state?:
 
   const register = useCallback(async (input: RegisterInput) => {
     const response = await sessionApi.register(input)
+    clearApiDataCache()
     const user = toSessionUser(response)
     setCachedSessionUser(user)
     setAuthState(authenticated(user))
@@ -137,6 +138,7 @@ export function AuthProvider({ children, state }: { children: ReactNode; state?:
 
   const login = useCallback(async (input: LoginInput) => {
     const user = toSessionUser(await sessionApi.login(input))
+    clearApiDataCache()
     setCachedSessionUser(user)
     setAuthState(authenticated(user))
     return user
@@ -152,6 +154,7 @@ export function AuthProvider({ children, state }: { children: ReactNode; state?:
 
   const verifyEmail = useCallback(async (token: string) => {
     const user = toSessionUser(await sessionApi.verifyEmail(token))
+    clearApiDataCache()
     setCachedSessionUser(user)
     setAuthState(authenticated(user))
     return user

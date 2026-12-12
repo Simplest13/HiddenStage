@@ -28,6 +28,16 @@ urlpatterns = [
         name="event-withdraw",
     ),
     path("commitments/", views.AdminCommitmentListView.as_view(), name="commitments"),
+    path("customers/", views.AdminCustomerListView.as_view(), name="customers"),
+    path("customers/<uuid:pk>/", views.AdminCustomerDetailView.as_view(), name="customer-detail"),
+    path("quotations/", views.AdminQuotationListView.as_view(), name="quotations"),
+    path("release-status/", views.AdminReleaseStatusView.as_view(), name="release-status"),
+    path("reports/", views.AdminCommunicationReportListView.as_view(), name="communication-reports"),
+    path(
+        "reports/<uuid:pk>/review/",
+        views.AdminCommunicationReportReviewView.as_view(),
+        name="communication-report-review",
+    ),
     path(
         "commitments/<uuid:pk>/release/",
         views.AdminCommitmentReleaseView.as_view(),

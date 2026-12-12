@@ -27,9 +27,12 @@ const customerItems: NavItem[] = [
 const adminItems: NavItem[] = [
   { href: routes.admin.home, label: 'Overview', icon: 'layoutDashboard' },
   { href: routes.admin.businesses, label: 'Business review', icon: 'building' },
+  { href: routes.admin.customers, label: 'Corporate CRM', icon: 'users' },
   { href: routes.admin.reviews, label: 'Moderation', icon: 'shield' },
   { href: routes.admin.triage, label: 'Support triage', icon: 'circleAlert' },
   { href: routes.admin.audit, label: 'Audit trail', icon: 'listChecks' },
+  { href: routes.admin.reports, label: 'Trust & safety', icon: 'message' },
+  { href: routes.admin.releaseStatus, label: 'Release status', icon: 'settings' },
 ]
 
 export const workspaceConfig: Record<WorkspaceAudience, WorkspaceSettings> = {

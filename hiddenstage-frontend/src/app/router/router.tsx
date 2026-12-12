@@ -136,9 +136,12 @@ const protectedChildren: RouteObject[] = [
   { path: relativePath(routes.appBase, routes.admin.legacyHome), element: <RequireAdmin />, children: [{ element: <WorkspaceLayout audience="admin" />, children: [
     { index: true, element: lazyPage(AdminPages), handle: { page: 'adminOverview' } },
     { path: legacyChildPath(routes.admin.businesses), element: lazyPage(AdminPages), handle: { page: 'adminBusinesses' } },
+    { path: legacyChildPath(routes.admin.customers), element: lazyPage(AdminPages), handle: { page: 'adminCustomers' } },
     { path: legacyChildPath(routes.admin.reviews), element: lazyPage(AdminPages), handle: { page: 'adminReviews' } },
     { path: legacyChildPath(routes.admin.triage), element: lazyPage(AdminPages), handle: { page: 'adminTriage' } },
     { path: legacyChildPath(routes.admin.audit), element: lazyPage(AdminPages), handle: { page: 'adminAudit' } },
+    { path: legacyChildPath(routes.admin.reports), element: lazyPage(AdminPages), handle: { page: 'adminReports' } },
+    { path: legacyChildPath(routes.admin.releaseStatus), element: lazyPage(AdminPages), handle: { page: 'adminReleaseStatus' } },
   ] }] },
 ]
 
@@ -156,9 +159,12 @@ export const routeConfig: RouteObject[] = [
         children: [
           { index: true, element: lazyPage(AdminPages), handle: { page: 'adminOverview' } },
           { path: relativePath(routes.admin.home, routes.admin.businesses), element: lazyPage(AdminPages), handle: { page: 'adminBusinesses' } },
+          { path: relativePath(routes.admin.home, routes.admin.customers), element: lazyPage(AdminPages), handle: { page: 'adminCustomers' } },
           { path: relativePath(routes.admin.home, routes.admin.reviews), element: lazyPage(AdminPages), handle: { page: 'adminReviews' } },
           { path: relativePath(routes.admin.home, routes.admin.triage), element: lazyPage(AdminPages), handle: { page: 'adminTriage' } },
           { path: relativePath(routes.admin.home, routes.admin.audit), element: lazyPage(AdminPages), handle: { page: 'adminAudit' } },
+          { path: relativePath(routes.admin.home, routes.admin.reports), element: lazyPage(AdminPages), handle: { page: 'adminReports' } },
+          { path: relativePath(routes.admin.home, routes.admin.releaseStatus), element: lazyPage(AdminPages), handle: { page: 'adminReleaseStatus' } },
         ],
       },
     ],
