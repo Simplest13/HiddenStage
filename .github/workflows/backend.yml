@@ -46,6 +46,9 @@ jobs:
       DJANGO_ALLOWED_HOSTS: 'localhost,127.0.0.1'
       DJANGO_SECURE_SSL_REDIRECT: '0'
       EMAIL_VERIFICATION_REQUIRED: '1'
+      # Single-process test run: the network limiter keeps its windows in memory
+      # instead of failing when no Redis endpoint is configured.
+      HIDDENSTAGE_LOCAL_RUNTIME: '1'
       POSTGRES_DB: hiddenstage_ci
       POSTGRES_USER: hiddenstage
       POSTGRES_PASSWORD: hiddenstage_ci_only
