@@ -13,23 +13,20 @@
   transform: translateY(-1px);
 }
 
+/* The supplied logo is a wide wordmark (about 4.8:1). Size it by height so
+   the mark keeps its proportion in the header, sidebar and auth pages. */
 .brand__logo {
-  width: 9.5rem;
-  height: 2.55rem;
-  max-width: none;
+  width: auto;
+  height: 2.2rem;
+  max-width: 11.5rem;
   object-fit: contain;
   object-position: left center;
   display: block;
 }
 
 .workspace-sidebar__brand .brand__logo {
-  width: 9.5rem;
-  height: 2.65rem;
-}
-
-.site-nav .brand__logo {
-  width: 9.5rem;
-  height: 2.55rem;
+  width: auto;
+  height: 2.2rem;
 }
 
 .brand__word {
@@ -166,14 +163,20 @@
   display: flex;
   min-height: var(--header-height);
   align-items: center;
-  gap: 2rem;
+  gap: 1.5rem;
+}
+
+/* The wide wordmark needs a little less height than the reserved row, so the
+   navigation keeps its room on smaller laptops. */
+.site-header .brand__logo {
+  height: 2rem;
 }
 
 .site-nav {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: clamp(1rem, 2vw, 1.9rem);
+  gap: clamp(0.85rem, 1.5vw, 1.6rem);
 }
 
 .site-nav>a {
@@ -185,6 +188,11 @@
   text-decoration: none;
   white-space: nowrap;
   transition: color 140ms ease;
+}
+
+.site-nav__actions .button,
+.site-nav__login {
+  white-space: nowrap;
 }
 
 .site-nav>a::after {
@@ -220,6 +228,7 @@
 }
 
 .site-nav__login {
+  flex: 0 0 auto;
   padding: 0.5rem 0.6rem;
   color: var(--color-indigo);
   font-size: 0.875rem;
@@ -1295,7 +1304,8 @@
 .account-pfp-link .avatar {
   width: 2rem;
   height: 2rem;
-  color: var(--color-espresso-dark);
+  /* Rose avatar: the initials stay plum in both themes for contrast. */
+  color: var(--hs-color-text-on-primary, #241923);
 }
 
 .account-pfp-link:hover {
@@ -1468,11 +1478,9 @@
   }
 }
 
-@media (max-width: 860px) {
-  .topbar {
-    display: none;
-  }
-
+/* The full navigation row needs about 1150px; below that it switches to the
+   menu so links and buttons never wrap inside the sticky header. */
+@media (max-width: 1180px) {
   .mobile-menu-button {
     display: inline-flex;
   }
@@ -1516,7 +1524,13 @@
   }
 
   .site-nav__actions .button {
-    flex: 1;
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .topbar {
+    display: none;
   }
 
   .site-footer__links {
@@ -1598,6 +1612,11 @@
     gap: 1.25rem;
   }
 
+  /* Two CTA buttons do not fit side by side on a phone; stack them. */
+  .site-nav__actions .button {
+    flex: 1 1 100%;
+  }
+
   .site-footer__bottom {
     flex-direction: column;
   }
@@ -1628,13 +1647,13 @@
    ========================================================================== */
 
 [data-theme="dark"] .topbar {
-  background: #1a1219;
-  border-bottom: 1px solid #3e3140;
-  color: #9699A6;
+  background: var(--color-tint);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-muted);
 }
 
 [data-theme="dark"] .topbar__links a {
-  color: #9699A6;
+  color: var(--color-muted);
 }
 
 [data-theme="dark"] .topbar__links a:hover {
@@ -1651,7 +1670,7 @@
 }
 
 [data-theme="dark"] .site-nav>a {
-  color: #D5D6DE;
+  color: var(--color-espresso);
 }
 
 [data-theme="dark"] .site-nav>a:hover {
@@ -1667,7 +1686,7 @@
 }
 
 [data-theme="dark"] .site-nav__login {
-  color: #D5D6DE;
+  color: var(--color-espresso);
 }
 
 [data-theme="dark"] .site-nav__login:hover {
@@ -1680,33 +1699,14 @@
   color: #FFFFFF;
 }
 
-[data-theme="dark"] .site-footer {
-  background: #1a1219;
-  border-top: 3px solid #f5a6c8;
-  color: #D5D6DE;
-}
-
-[data-theme="dark"] .site-footer__brand>p {
-  color: #9699A6;
-}
-
-[data-theme="dark"] .site-footer__brand .badge {
-  background: rgba(245, 166, 200, 0.12);
-  color: #f5a6c8;
-  border: 1px solid rgba(245, 166, 200, 0.3);
-}
-
-[data-theme="dark"] .site-footer__links a {
-  color: #9699A6;
-}
-
-[data-theme="dark"] .site-footer__links a:hover {
-  color: #f5a6c8;
-}
-
-[data-theme="dark"] .site-footer__bottom {
-  border-top-color: #3e3140;
-  color: #9699A6;
+/* The footer keeps one plum identity in both themes, so it needs no
+   per-theme colour overrides: the base footer rules already resolve well
+   against the plum surface. */
+[data-theme="dark"] .account-control-btn,
+[data-theme="dark"] .theme-toggle-btn,
+[data-theme="dark"] .notification-bell-btn {
+  border-color: var(--color-line-strong);
+  background: var(--color-surface-elevated, #342a35);
 }
 
 /* Workspace Sidebar & Navigation in Dark Mode */
@@ -2479,8 +2479,9 @@
   }
 
   .auth-layout__top .brand__logo {
-    width: 8rem;
-    height: 2.1rem;
+    width: auto;
+    height: 1.85rem;
+    max-width: 8.5rem;
   }
 
   .auth-layout__back {
@@ -2490,6 +2491,11 @@
 }
 
 @media (max-width: 620px) {
+  /* A little larger on phones so the tagline stays legible. */
+  .site-header .brand__logo {
+    height: 2.4rem;
+  }
+
   .auth-card::before {
     right: 1rem;
     left: 1rem;

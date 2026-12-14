@@ -9,9 +9,10 @@
 .experience-index__intro p { max-width: 42rem; color: var(--color-muted); font-size: 1.1rem; line-height: 1.7; }
 .experience-index__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding-bottom: 5rem; }
 .experience-card__scope { min-height: 25rem; border-radius: 1.15rem; overflow: hidden; }
-.experience-card { position: relative; display: block; min-height: 25rem; overflow: hidden; color: #fff; text-decoration: none; background: var(--hs-vibe-hero-background, #14243A); }
+.experience-card { position: relative; display: block; min-height: 25rem; overflow: hidden; color: #fff; text-decoration: none; background: var(--hs-vibe-hero-background, var(--color-plum)); transition: transform var(--motion-duration-slow) var(--motion-ease-standard), box-shadow var(--motion-duration-slow) var(--motion-ease-standard); }
 .experience-card img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; transition: transform var(--motion-duration-slow) var(--motion-ease-standard); }
-.experience-card__veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,36,58,0.05) 18%, rgba(20,36,58,0.9) 100%); }
+.experience-card__veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(36,25,35,0.08) 14%, rgba(36,25,35,0.92) 100%); }
+.experience-card:focus-visible { outline: 3px solid var(--color-champagne); outline-offset: 3px; }
 .experience-card__body { position: absolute; right: 1.25rem; bottom: 1.25rem; left: 1.25rem; display: grid; gap: 0.35rem; }
 .experience-card__index { color: var(--color-champagne-gold); font: 700 0.72rem var(--font-mono); }
 .experience-card strong { font: 400 clamp(1.55rem, 2.4vw, 2.15rem)/1 var(--font-display); }
@@ -43,7 +44,7 @@
 .experience-page__service-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; }
 .experience-page__service-list a { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; background: var(--color-paper); }
 .experience-page__service-list a:hover, .experience-page__service-list a:focus-visible { border-color: var(--color-accent); }
-.experience-page__final { padding: 5rem 0; color: #fff; background: #14243A; }
+.experience-page__final { padding: 5rem 0; color: #fff; background: var(--color-plum); }
 .experience-page__final h2 { max-width: 12ch; }
 .experience-page__final p { max-width: 35rem; color: rgba(255,255,255,0.76); line-height: 1.65; }
 @media (max-width: 800px) {

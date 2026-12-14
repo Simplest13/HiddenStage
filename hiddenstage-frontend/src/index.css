@@ -180,6 +180,12 @@
   outline-offset: 2px;
 }
 
+/* Focus rings on plum marketing surfaces need a light accent to stay visible. */
+.stage-cta :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--color-champagne);
+}
+
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -187,6 +193,8 @@
 html {
   min-width: 320px;
   scroll-behavior: smooth;
+  /* Keep in-page anchors clear of the sticky site header. */
+  scroll-padding-top: calc(var(--header-height) + 1.25rem);
   -webkit-text-size-adjust: 100%;
   scrollbar-color: var(--color-line-strong) var(--color-canvas);
   scrollbar-width: thin;
