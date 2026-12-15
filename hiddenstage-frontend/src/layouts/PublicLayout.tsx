@@ -39,6 +39,10 @@ export function PublicLayout() {
       ? routes.provider.home
       : routes.customer.home
     : routes.customer.home
+  const showCustomerLinks = !isLoading && (!isAuthenticated || auth.user.accountType === 'CUSTOMER')
+  const showProviderRegistration = !isLoading && !isAuthenticated
+  const showProviderWorkspace = isAuthenticated && auth.user.accountType === 'PROVIDER'
+  const showBecomePartner = !isLoading && (!isAuthenticated || auth.user.accountType === 'CUSTOMER')
 
   return <div className="public-site">
     <a className="skip-link" href="#main-content">Skip to content</a>
@@ -80,56 +84,58 @@ export function PublicLayout() {
       </div>
     </header>
     <main id="main-content"><Outlet /></main>
-    <footer className="site-footer">
+    <footer className="site-footer" aria-label="HiddenStage footer">
       <div className="wrap site-footer__main">
         <div className="site-footer__brand">
           <Brand inverse />
-          <p>HiddenStage helps corporate teams discover event partners, compare proposals and make better event decisions.</p>
-          <span className="badge">Corporate pilot preview</span>
+          <p className="site-footer__tagline">Behind every exceptional event.</p>
+          <p className="site-footer__description">HiddenStage helps corporate teams discover event partners, compare proposals and simplify corporate event procurement through one structured workspace.</p>
+          <p className="site-footer__location"><Icon name="mapPin" size={16} />Bengaluru, India</p>
+          <span className="badge">Bengaluru-first corporate platform</span>
         </div>
-        <div className="site-footer__links">
+        <nav className="site-footer__links" aria-label="Footer navigation">
           <div>
-            <span className="eyebrow">Discover</span>
-            <Link to={routes.experiences}>Corporate experiences</Link>
-            <Link to={routes.services}>All services</Link>
-            <Link to={routes.providers}>Event professionals</Link>
-            <Link to={routes.howItWorks}>How it works</Link>
+            <span className="eyebrow">Explore</span>
+            <Link to={routes.experiences}>Corporate Experiences</Link>
+            <Link to={routes.services}>Event Services</Link>
+            <Link to={routes.providers}>Event Professionals</Link>
+            <Link to={routes.howItWorks}>How It Works</Link>
           </div>
           <div>
-            <span className="eyebrow">Organisers</span>
-            <Link to={routes.customer.newRequest}>Request quotes</Link>
-            {!isLoading && (
-              isAuthenticated ? (
-                <Link to={workspacePath}>My workspace</Link>
-              ) : (
-                <Link to={routes.auth.login}>Log in</Link>
-              )
+            <span className="eyebrow">For Companies</span>
+            {showCustomerLinks && (
+              <>
+                <Link to={routes.customer.newRequest}>Plan an Event</Link>
+                <Link to={routes.customer.requests}>Request Proposals</Link>
+              </>
             )}
-            <Link to={routes.help}>Help &amp; support</Link>
+            {isAuthenticated && <Link to={workspacePath}>My Workspace</Link>}
+            <Link to={routes.help}>Help &amp; Support</Link>
           </div>
           <div>
-            <span className="eyebrow">Professionals</span>
-            <Link to={routes.forProfessionals}>Supply a service</Link>
-            {!isLoading && (
-              isAuthenticated && auth.user.accountType === 'PROVIDER' ? (
-                <Link to={routes.provider.home}>Provider workspace</Link>
-              ) : (
-                <Link to={routes.auth.register}>Create an account</Link>
-              )
+            <span className="eyebrow">For Event Partners</span>
+            {showBecomePartner && <Link to={routes.forProfessionals}>Become a Partner</Link>}
+            {showProviderRegistration && <Link to={routes.auth.register}>List Your Services</Link>}
+            {showProviderWorkspace && (
+              <>
+                <Link to={routes.provider.services}>List Your Services</Link>
+                <Link to={routes.provider.home}>Partner Workspace</Link>
+              </>
             )}
-            <Link to={routes.contact}>Contact us</Link>
+            <Link to={routes.help}>Partner Support</Link>
           </div>
           <div>
             <span className="eyebrow">HiddenStage</span>
-            <Link to={routes.about}>About</Link>
-            <Link to={routes.privacy}>Privacy (draft)</Link>
-            <Link to={routes.terms}>Terms (draft)</Link>
+            <Link to={routes.about}>About Us</Link>
+            <Link to={routes.contact}>Contact Us</Link>
+            <Link to={routes.privacy}>Privacy Policy</Link>
+            <Link to={routes.terms}>Terms &amp; Conditions</Link>
           </div>
-        </div>
+        </nav>
       </div>
       <div className="wrap site-footer__bottom">
-        <span>© {COPYRIGHT_YEAR} HiddenStage. Corporate pilot preview.</span>
-        <span>Sample content is illustrative and not a live marketplace claim.</span>
+        <span>© {COPYRIGHT_YEAR} HiddenStage. All rights reserved.</span>
+        <span className="site-footer__bottom-tagline">Made for the business of events.</span>
       </div>
     </footer>
   </div>

@@ -181,9 +181,12 @@
 }
 
 /* Focus rings on plum marketing surfaces need a light accent to stay visible. */
-.stage-cta :focus-visible,
-.site-footer :focus-visible {
+.stage-cta :focus-visible {
   outline-color: var(--color-champagne);
+}
+
+.site-footer :focus-visible {
+  outline-color: var(--color-rose);
 }
 
 *,

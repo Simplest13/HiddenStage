@@ -259,64 +259,101 @@
 
 /* Footer */
 .site-footer {
-  padding: 3.5rem 0 0;
-  color: #f7ecf2;
+  padding: clamp(3rem, 5vw, 4.25rem) 0 0;
+  color: var(--color-warm-white);
   background:
-    radial-gradient(680px 300px at 6% 0%, rgba(232, 121, 169, 0.22), transparent 62%),
-    #241923;
-  border-top: 1px solid #3e3140;
+    radial-gradient(620px 280px at 8% 0%, color-mix(in srgb, var(--color-rose-pink) 18%, transparent), transparent 68%),
+    linear-gradient(135deg, var(--color-plum) 0%, var(--color-plum-charcoal) 100%);
+  border-top: 1px solid color-mix(in srgb, var(--color-warm-white) 14%, transparent);
 }
 
 .site-footer__main {
   display: grid;
-  grid-template-columns: 1.15fr 2fr;
-  gap: 3rem;
-  padding-bottom: 2.75rem;
+  grid-template-columns: minmax(15rem, 1.12fr) repeat(4, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding-bottom: clamp(2.25rem, 4vw, 3.25rem);
 }
 
-.site-footer__brand>p {
-  max-width: 19rem;
-  margin: 1rem 0 1.25rem;
-  color: #c9b8c3;
+.site-footer__brand {
+  min-width: 0;
+}
+
+.site-footer .brand__logo {
+  height: 2.65rem;
+  max-width: none;
+}
+
+.site-footer__tagline {
+  max-width: 20rem;
+  margin: 1.25rem 0 0.55rem;
+  color: var(--color-warm-white);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.site-footer__description {
+  max-width: 20rem;
+  margin: 0 0 1.1rem;
+  color: color-mix(in srgb, var(--color-warm-white) 74%, transparent);
   font-size: 0.875rem;
-  line-height: 1.7;
+  line-height: 1.65;
+}
+
+.site-footer__location {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 1.2rem;
+  color: color-mix(in srgb, var(--color-warm-white) 82%, transparent);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .site-footer__brand .badge {
-  background: rgba(245, 166, 200, 0.14);
-  color: #f5a6c8;
-  border: 1px solid rgba(245, 166, 200, 0.3);
+  background: color-mix(in srgb, var(--color-rose) 14%, transparent);
+  color: var(--color-rose);
+  border: 1px solid color-mix(in srgb, var(--color-rose) 34%, transparent);
 }
 
 .site-footer__links {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.25rem;
+  display: contents;
 }
 
 .site-footer__links>div {
   display: grid;
   align-content: start;
-  gap: 0.55rem;
+  min-width: 0;
+  gap: 0.45rem;
 }
 
 .site-footer__links .eyebrow {
-  margin-bottom: 0.2rem;
-  color: #f4c978;
-  font-size: 0.64rem;
+  margin: 0 0 0.75rem;
+  color: var(--color-rose);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
 }
 
 .site-footer__links a {
-  color: #dcccd6;
+  display: inline-flex;
+  width: fit-content;
+  min-height: 1.75rem;
+  align-items: center;
+  color: color-mix(in srgb, var(--color-warm-white) 78%, transparent);
   font-size: 0.875rem;
+  line-height: 1.45;
   text-decoration: none;
-  transition: color 140ms ease;
+  transition: color 160ms ease, transform 160ms ease;
 }
 
-.site-footer__links a:hover {
-  color: #f5a6c8;
+.site-footer__links a:hover,
+.site-footer__links a:focus-visible {
+  color: var(--color-rose);
   text-decoration: underline;
   text-underline-offset: 3px;
+  transform: translateX(2px);
 }
 
 .site-footer__bottom {
@@ -324,10 +361,14 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1.1rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  color: #a08c98;
+  padding: 1.15rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-warm-white) 12%, transparent);
+  color: color-mix(in srgb, var(--color-warm-white) 64%, transparent);
   font-size: 0.78rem;
+}
+
+.site-footer__bottom-tagline {
+  text-align: right;
 }
 
 /* Authentication shell --------------------------------------------------- */
@@ -1457,7 +1498,13 @@
 @media (max-width: 1020px) {
   .site-footer__main {
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 2.25rem;
+  }
+
+  .site-footer__links {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
   }
 
   .auth-layout {
@@ -1534,8 +1581,9 @@
   }
 
   .site-footer__links {
-    grid-template-columns: repeat(2, 1fr);
-    row-gap: 1.6rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    row-gap: 2rem;
   }
 
   .workspace-sidebar {
@@ -1607,9 +1655,14 @@
     padding-top: 2.5rem;
   }
 
+  .site-footer__main {
+    gap: 2rem;
+    padding-bottom: 2rem;
+  }
+
   .site-footer__links {
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
   }
 
   /* Two CTA buttons do not fit side by side on a phone; stack them. */
@@ -1619,6 +1672,12 @@
 
   .site-footer__bottom {
     flex-direction: column;
+    align-items: flex-start;
+    padding: 1rem 0;
+  }
+
+  .site-footer__bottom-tagline {
+    text-align: left;
   }
 
   .workspace-page__heading {

@@ -4,12 +4,13 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { routeConfig } from '../../app/router/router'
 import { AppProviders } from '../../app/providers/AppProviders'
+import type { AuthState } from '../../app/auth/authTypes'
 
 configure({ asyncUtilTimeout: 10000 })
 
-function renderRoute(path: string) {
+function renderRoute(path: string, authState?: AuthState) {
   const router = createMemoryRouter(routeConfig, { initialEntries: [path] })
-  return render(<AppProviders><RouterProvider router={router}/></AppProviders>)
+  return render(<AppProviders authState={authState}><RouterProvider router={router}/></AppProviders>)
 }
 
 describe('public discovery pages', () => {
@@ -64,6 +65,36 @@ describe('public discovery pages', () => {
     expect(screen.getByRole('link', { name: /Brand Activation/i })).toHaveAttribute('href', '/experiences/brand_activation')
     expect(screen.getByRole('link', { name: /Innovation/i })).toHaveAttribute('href', '/experiences/innovation')
     expect(screen.getByText(/Bengaluru-first pilot/i)).toBeInTheDocument()
+  })
+
+  it('renders the finalized footer content and dynamic copyright', async () => {
+    renderRoute('/', { status: 'anonymous' })
+    expect(await screen.findByText('Behind every exceptional event.')).toBeInTheDocument()
+    expect(screen.getByText('Bengaluru, India')).toBeInTheDocument()
+    expect(screen.getByText('Bengaluru-first corporate platform')).toBeInTheDocument()
+    expect(screen.getByText(`© ${new Date().getFullYear()} HiddenStage. All rights reserved.`)).toBeInTheDocument()
+    expect(screen.getByText('Made for the business of events.')).toBeInTheDocument()
+    expect(screen.queryByText('Corporate pilot preview')).not.toBeInTheDocument()
+  })
+
+  it('keeps footer workspace links role-aware for authenticated users', async () => {
+    renderRoute('/', {
+      status: 'authenticated',
+      roles: ['PROVIDER'],
+      user: {
+        id: 'provider-1',
+        fullName: 'Provider User',
+        email: 'provider@example.com',
+        phone: '',
+        emailVerified: true,
+        emailVerificationRequired: false,
+        profileCompleted: true,
+        accountType: 'PROVIDER',
+      },
+    })
+    expect(await screen.findByRole('link', { name: 'Partner Workspace' })).toHaveAttribute('href', '/app/provider')
+    expect(screen.getByRole('link', { name: 'My Workspace' })).toHaveAttribute('href', '/app/provider')
+    expect(screen.queryByRole('link', { name: 'Create an account' })).not.toBeInTheDocument()
   })
 
   it('renders a shared corporate experience page and safely falls back to the index', async () => {
