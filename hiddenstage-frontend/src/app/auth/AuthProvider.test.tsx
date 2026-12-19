@@ -1,9 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useContext, type ReactNode } from 'react'
-import { AuthProvider } from './AuthProvider'
+import { AuthProvider, toSessionUser } from './AuthProvider'
 import { AuthContext } from './AuthContext'
 import { clearApiDataCache, useApiData } from '../../shared/api/backend/useApiData'
+import type { ApiUser } from '../../shared/api/backend/types'
 
 const sessionApi = vi.hoisted(() => ({
   login: vi.fn(), logout: vi.fn().mockResolvedValue(undefined),
@@ -24,6 +25,33 @@ describe('AuthProvider cache isolation', () => {
   afterEach(() => {
     clearApiDataCache()
     vi.clearAllMocks()
+  })
+
+  describe('theme preference mapping', () => {
+    it.each([
+      ['LIGHT', 'light'],
+      ['DARK', 'dark'],
+      ['SYSTEM', 'light'],
+    ] as const)('maps backend preference %s to a supported appearance', (themePreference, expected) => {
+      const apiUser: ApiUser = {
+        id: 'customer-1',
+        email: 'customer@example.test',
+        username: null,
+        full_name: 'Demo Customer',
+        phone: '',
+        avatar_url: null,
+        theme_preference: themePreference,
+        role: 'CUSTOMER',
+        email_verified: true,
+        email_verification_required: false,
+        email_verified_at: null,
+        profile_completed: true,
+        terms_accepted_at: null,
+        date_joined: '2026-01-01T00:00:00Z',
+      }
+
+      expect(toSessionUser(apiUser).themePreference).toBe(expected)
+    })
   })
 
   it('clears identity-scoped data when administrator A switches to administrator B', async () => {

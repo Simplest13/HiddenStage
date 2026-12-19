@@ -15,7 +15,7 @@ export function toSessionUser(user: ApiUser): SessionUser {
     email: user.email,
     phone: user.phone,
     avatarUrl: resolveMediaUrl(user.avatar_url),
-    themePreference: user.theme_preference ?? 'light',
+    themePreference: user.theme_preference?.toLowerCase() === 'dark' ? 'dark' : 'light',
     emailVerified: user.email_verified,
     // Older backends omit the field; required is the safe default.
     emailVerificationRequired: user.email_verification_required !== false,

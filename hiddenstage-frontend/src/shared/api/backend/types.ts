@@ -14,7 +14,7 @@ export type ApiUser = {
   full_name: string
   phone: string
   avatar_url?: string | null
-  theme_preference?: 'light' | 'dark'
+  theme_preference?: 'light' | 'dark' | 'system' | 'LIGHT' | 'DARK' | 'SYSTEM'
   role: AccountRole
   is_staff?: boolean
   is_superuser?: boolean
