@@ -147,7 +147,7 @@ function DashboardPage() {
       <div className="dashboard-panel__head">
         <div>
           <h2>{data.profile.data?.organization?.name || 'Corporate identity'}</h2>
-          <p>{data.profile.data?.completion_state.commercially_eligible
+          <p>{data.profile.data?.completion_state?.commercially_eligible
             ? 'Your verified corporate identity is ready for event procurement.'
             : 'Complete your corporate identity before submitting a request.'}</p>
         </div>
